@@ -1,3 +1,20 @@
+dde-calendar (6.6.11) unstable; urgency=medium
+
+  * docs(calendar): add Portuguese help manual
+  * fix(calendar-view): dark theme selected day text color to white
+  * fix(myscheduleview): enable scrolling for overflowing schedule detail
+  * fix(about-dialog): app icon follows icon theme
+  * i18n: Translate dde-calendar_en_US.ts in de
+  * i18n: Translate dde-calendar-service_en_US.ts in de
+  * chore: update SPDX copyright/license headers for CI check
+  * fix(test): add lcov 2.x version-gated --ignore-errors for coverage scripts
+  * fix(calendar): harden input validation and numeric boundaries for fuzz-reported security issues
+  * chore: add libgmock-dev to build-depends
+  * test: fix calendar service UT batch against current product APIs
+  * fix(huangli): download holiday data with Qt Network and prefer cached files
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 01 Dec 2026 16:28:34 +0800
+
 dde-calendar (6.6.10) unstable; urgency=medium
 
   * feat: add calendarkernel
