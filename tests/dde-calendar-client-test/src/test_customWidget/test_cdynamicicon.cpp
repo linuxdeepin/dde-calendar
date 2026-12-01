@@ -120,3 +120,38 @@ TEST_F(test_cdynamicicon, paintPixmap)
     EXPECT_FALSE(pixmap->isNull());
     delete pixmap;
 }
+
+// PMS384615: setIcon() uses themed icon (QIcon::fromTheme) with fallback to dynamic pixmap
+// Captures the icon passed to setProductIcon for verification
+static QIcon g_capturedProductIcon;
+void stub_setProductIcon_capture(void *obj, const QIcon &icon)
+{
+    Q_UNUSED(obj)
+    g_capturedProductIcon = icon;
+}
+
+TEST_F(test_cdynamicicon, setIcon_ThemedIconWithFallback)
+{
+    Stub stub;
+
+    typedef void (*fptr_setProductIcon)(DApplication*, const QIcon&);
+    fptr_setProductIcon f_setProductIcon = (fptr_setProductIcon)(&DApplication::setProductIcon);
+    stub.set(f_setProductIcon, stub_setProductIcon_capture);
+
+    typedef DAboutDialog* (*fptr_aboutDialog)(const DApplication*);
+    fptr_aboutDialog f_aboutDialog = (fptr_aboutDialog)(&DApplication::aboutDialog);
+    stub.set(f_aboutDialog, stub_aboutDialog);
+
+    DTitlebar *titlebar = new DTitlebar();
+    mDynamicicon->setTitlebar(titlebar);
+
+    mDynamicicon->setIcon();
+
+    // productIcon should be set: either the themed icon or the fallback dynamic pixmap
+    EXPECT_FALSE(g_capturedProductIcon.isNull());
+
+    // titlebar icon is set via setTitlebar + setIcon; verify the member is linked
+    EXPECT_EQ(mDynamicicon->m_Titlebar, titlebar);
+
+    delete titlebar;
+}

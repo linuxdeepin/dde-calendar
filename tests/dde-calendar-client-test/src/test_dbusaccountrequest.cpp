@@ -20,6 +20,8 @@
 #include <QEventLoop>
 #include <QObject>
 #include <QSignalSpy>
+typedef QMap<QDate, DSchedule::List> ScheduleDateMap;
+Q_DECLARE_METATYPE(ScheduleDateMap)
 #include <QTimer>
 
 #include <gtest/gtest.h>
