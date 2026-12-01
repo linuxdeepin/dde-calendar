@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2021-2026 UnionTech Software Technology Co., Ltd.
+#
+# SPDX-License-Identifier: LGPL-3.0-or-later
 utdir=build-ut
 rm -r $utdir
 rm -r ../$utdir
