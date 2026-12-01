@@ -155,3 +155,10 @@ TEST_F(test_weekheadview, destructor)
     CWeekHeadView *view = new CWeekHeadView();
     delete view;
 }
+
+// PMS384617: Dark theme (type 2) CWeekHeadView current day text color must be #FFFFFF
+TEST_F(test_weekheadview, setTheMe_Dark_CurrentDayTextColor_White)
+{
+    mWeekHeadView->setTheMe(2);
+    EXPECT_EQ(mWeekHeadView->m_currentDayTextColor, QColor("#FFFFFF"));
+}

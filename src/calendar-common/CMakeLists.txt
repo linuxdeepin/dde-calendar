@@ -46,3 +46,7 @@ target_link_libraries(${PROJECT_NAME}
     PkgConfig::LIBICAL
     Dtk${DTK_VERSION_MAJOR}::Core
 )
+
+
+# PMS383739/PMS384615/PMS384617 UT: dschedule.cpp uses std::as_const (C++17)
+set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

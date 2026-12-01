@@ -217,3 +217,10 @@ TEST_F(test_cmonthdayitem, Paint_CurrentDate)
     QStyleOptionGraphicsItem option;
     mItem->paint(&painter, &option);
 }
+
+// PMS384617: Dark theme (type 2) selected/current day text color must be #FFFFFF
+TEST_F(test_cmonthdayitem, SetTheMe_Dark_CurrentDayColor_White)
+{
+    mItem->setTheMe(2);
+    EXPECT_EQ(mItem->m_dayNumCurrentColor, QColor("#FFFFFF"));
+}

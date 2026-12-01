@@ -509,3 +509,10 @@ TEST_F(test_monthwidget, resizeEvent)
     // Assert
     SUCCEED();
 }
+
+// PMS384617: Dark theme (type 2) CMonthRect current day text color must be #FFFFFF
+TEST_F(test_monthrect, setTheMe_dark_CurrentDayTextColor_White)
+{
+    CMonthRect::setTheMe(2);
+    EXPECT_EQ(CMonthRect::m_currentDayTextColor, QColor("#FFFFFF"));
+}

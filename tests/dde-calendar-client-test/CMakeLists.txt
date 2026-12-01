@@ -33,6 +33,10 @@ QT_INCLUDE_GUI_PRIVATE_DIRS()
 if(SUPPORT_QT6)
     include_directories(${Qt6Widgets_PRIVATE_INCLUDE_DIRS})
 endif()
+# Qt5 私有头路径
+if(NOT SUPPORT_QT6)
+    include_directories(${Qt5Widgets_PRIVATE_INCLUDE_DIRS})
+endif()
 
 set(CALENDAR_CLIENT_TEST_SRC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/client_main.cpp
@@ -114,3 +118,7 @@ target_link_libraries(${APP_BIN_NAME}
     pthread
     commondata
 )
+
+
+# PMS383739/PMS384615/PMS384617 UT: dschedule.cpp uses std::as_const (C++17)
+set_target_properties(${APP_BIN_NAME} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

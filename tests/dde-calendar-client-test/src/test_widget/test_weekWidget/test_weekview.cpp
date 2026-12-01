@@ -207,3 +207,10 @@ TEST_F(test_weeknumwidget, destructor)
     CWeekNumWidget *widget = new CWeekNumWidget(&testGetWeekNumOfYear, nullptr);
     delete widget;
 }
+
+// PMS384617: Dark theme (type 2) CWeekNumWidget current day text color must be #FFFFFF
+TEST_F(test_weeknumwidget, setTheMe_Dark_CurrentDayTextColor_White)
+{
+    mWeekNumWidget->setTheMe(2);
+    EXPECT_EQ(mWeekNumWidget->m_currentDayTextColor, QColor("#FFFFFF"));
+}

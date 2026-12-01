@@ -328,3 +328,10 @@ TEST_F(test_daymonthview, widget_eventFilter)
     QTest::qWait(50);
     mDayMonthWidget->hide();
 }
+
+// PMS384617: Dark theme (type 2) CDayMonthWidget selected text color must be #FFFFFF
+TEST_F(test_daymonthview, widget_setTheMe_Dark_SelectedTextColor_White)
+{
+    mDayMonthWidget->setTheMe(2);
+    EXPECT_EQ(mDayMonthWidget->m_selectedTextColor, QColor("#FFFFFF"));
+}

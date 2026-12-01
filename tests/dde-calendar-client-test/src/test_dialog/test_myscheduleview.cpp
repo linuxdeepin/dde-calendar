@@ -133,3 +133,45 @@ TEST_F(test_myscheduleview, slotAccountStateChange)
 {
     mScheduleView->slotAccountStateChange();
 }
+
+// PMS383739: Long schedule text should enable scrollbar (ScrollBarAsNeeded) and set content margins
+TEST_F(test_myscheduleview, slotAutoFeed_LongText_EnableScroll)
+{
+    DSchedule::Ptr schedule(new DSchedule());
+    QString longText = QStringLiteral("这是一段非常长的日程描述文本用于测试当日程描述内容超出显示区域时是否能够正确启用滚动条功能需要超过最大行数限制才能触发溢出逻辑所以这里需要足够长的文字来确保文本会换行成多行从而超出kMaxContentHeight限制");
+    schedule->setSummary(longText);
+    QDateTime dt = QDateTime::currentDateTime();
+    schedule->setDtStart(dt);
+    schedule->setDtEnd(dt.addDays(1));
+    schedule->setAllDay(true);
+    schedule->setLunar(false);
+    schedule->setScheduleTypeID("1");
+
+    mScheduleView->setSchedules(schedule);
+
+    QFont font;
+    mScheduleView->slotAutoFeed(font);
+
+    // When content overflows, scrollbar should be enabled
+    EXPECT_EQ(mScheduleView->area->verticalScrollBarPolicy(), Qt::ScrollBarAsNeeded);
+    // Content margins should be (0, 8, 0, 8) when overflowing
+    QMargins margins = mScheduleView->m_scheduleLabel->contentsMargins();
+    EXPECT_EQ(margins.top(), 8);
+    EXPECT_EQ(margins.bottom(), 8);
+    // Label height should be full content height, not clamped to kMaxContentHeight(100)
+    EXPECT_GT(mScheduleView->m_scheduleLabel->height(), 100);
+}
+
+// PMS383739: Short schedule text should keep scrollbar off (ScrollBarAlwaysOff) and zero margins
+TEST_F(test_myscheduleview, slotAutoFeed_ShortText_NoScroll)
+{
+    QFont font;
+    mScheduleView->slotAutoFeed(font);
+
+    // When content fits, scrollbar should be off
+    EXPECT_EQ(mScheduleView->area->verticalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+    // Content margins should be (0, 0, 0, 0) when not overflowing
+    QMargins margins = mScheduleView->m_scheduleLabel->contentsMargins();
+    EXPECT_EQ(margins.top(), 0);
+    EXPECT_EQ(margins.bottom(), 0);
+}
