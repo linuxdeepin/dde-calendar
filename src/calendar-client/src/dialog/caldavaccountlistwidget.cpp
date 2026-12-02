@@ -183,6 +183,8 @@ void CalDavAccountListWidget::rebuildCards()
 
         Dtk::Widget::DPushButton *addButton = new Dtk::Widget::DPushButton(tr("Add"), emptyRow);
         addButton->setFixedSize(98, 36);
+        addButton->setObjectName("AddButton");
+        addButton->setAccessibleName("AddButton");
         connect(addButton, &Dtk::Widget::DPushButton::clicked,
                 this, &CalDavAccountListWidget::addAccountRequested);
         emptyRowLayout->addWidget(addButton);

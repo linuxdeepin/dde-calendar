@@ -75,6 +75,8 @@ void SidebarCalendarWidget::initView()
     for (int i = 0; i < 42; ++i) {
         SidebarCalendarKeyButton *button = new SidebarCalendarKeyButton();
         button->setFocusPolicy(Qt::NoFocus);
+        button->setObjectName(QString("SidebarCalendarKeyButton_%1").arg(i));
+        button->setAccessibleName(QString("SidebarCalendarKeyButton_%1").arg(i));
         m_keyButtonList.push_back(button);
         m_keyLayout->addWidget(button, i/7, i%7, 1, 1, Qt::AlignCenter);
         connect(button, &SidebarCalendarKeyButton::signaClicked, this, &SidebarCalendarWidget::slotKeyButtonClicked);
@@ -374,4 +376,3 @@ void SidebarCalendarKeyButton::paintEvent(QPaintEvent *event)
     painter.drawText(rectf, text, QTextOption(Qt::AlignCenter));
     QWidget::paintEvent(event);
 }
-

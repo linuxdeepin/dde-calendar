@@ -789,6 +789,8 @@ void CSettingDialog::slotDeleteCalDavAccount()
     message->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     QCheckBox *deleteLocalData = new QCheckBox(
         tr("Also remove synced events from this calendar"), content);
+    deleteLocalData->setObjectName("DeleteLocalDataCheckBox");
+    deleteLocalData->setAccessibleName("DeleteLocalDataCheckBox");
     deleteLocalData->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     deleteLocalData->setChecked(true);
 
