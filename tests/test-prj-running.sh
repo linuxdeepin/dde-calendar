@@ -44,6 +44,9 @@ mkdir -p report
 # 直接报错中断，任一阶段失败都会导致覆盖率无法产出。
 # 因此每一步 lcov/genhtml 都需要带上 --ignore-errors
 # （lcov 1.x 不支持 --ignore-errors，保持原行为）。
+# CI 容器中 /tmp 可能在测试期间被容器层回收（geninfo 的 tempdir() 报
+# "Parent directory (/tmp) does not exist"），此处防御性确保其存在。
+mkdir -p /tmp
 LCOV_MAJOR=$(lcov --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1 | cut -d. -f1)
 LCOV_IGN=""
 if [ "${LCOV_MAJOR:-0}" -ge 2 ]; then
