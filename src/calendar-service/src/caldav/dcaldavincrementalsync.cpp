@@ -8,8 +8,6 @@
 #include "dcaldavutils.h"
 #include "commondef.h"
 
-#include <QXmlStreamReader>
-
 
 namespace {
 
@@ -71,64 +69,11 @@ QString uidFromCalendarData(const QString &calendarData)
     return uidFromLogicalLine(logicalLine);
 }
 
-bool isEventResource(const DCalDavCalendarQuery::Resource &resource)
-{
-    if (resource.contentType.contains(QStringLiteral("vevent"), Qt::CaseInsensitive)) {
-        return true;
-    }
-    return resource.contentType.isEmpty()
-        && resource.href.endsWith(QStringLiteral(".ics"), Qt::CaseInsensitive);
-}
-
 bool hasEventComponent(const QString &calendarData)
 {
     return calendarData.contains(QStringLiteral("BEGIN:VEVENT"), Qt::CaseInsensitive);
 }
 
-bool hasValidSyncTokenError(const QByteArray &body)
-{
-    QXmlStreamReader reader(body);
-    while (!reader.atEnd()) {
-        reader.readNext();
-        if (reader.isStartElement()
-            && reader.name() == QStringLiteral("valid-sync-token")) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool overlapsInitialSyncRange(const DSchedule::Ptr &schedule, const QDateTime &referenceTime)
-{
-    if (schedule.isNull()) {
-        return false;
-    }
-    const QDateTime rangeStart = referenceTime.addMonths(-1);
-    const QDateTime rangeEnd = referenceTime.addMonths(6);
-    const QDateTime scheduleStart = schedule->dtStart();
-    const QDateTime scheduleEnd = schedule->dtEnd();
-    if (scheduleStart.isValid() && scheduleEnd.isValid()
-        && !(scheduleEnd < rangeStart || scheduleStart > rangeEnd)) {
-        return true;
-    }
-    if (!schedule->recurs() || schedule->recurrence() == nullptr) {
-        return false;
-    }
-
-    qint64 duration = 0;
-    if (scheduleStart.isValid() && scheduleEnd.isValid()) {
-        duration = qMax<qint64>(0, scheduleStart.secsTo(scheduleEnd));
-    }
-    const QList<QDateTime> occurrences = schedule->recurrence()->timesInInterval(
-        rangeStart.addSecs(-duration), rangeEnd);
-    for (const QDateTime &occurrence : occurrences) {
-        if (occurrence.isValid() && occurrence <= rangeEnd
-            && occurrence.addSecs(duration) >= rangeStart) {
-            return true;
-        }
-    }
-    return false;
-}
 
 } // namespace
 
@@ -164,13 +109,13 @@ void DCalDavIncrementalSync::start(const Request &request, const Callback &callb
     m_callback = callback;
     m_result = Result();
     m_pendingResources.clear();
+    m_getFallbackResources.clear();
+    m_getFallbackNextIndex = 0;
+    m_getFallbackInFlight = 0;
+    m_getFallbackFailed = false;
     m_mappingByHref.clear();
     m_remoteHrefs.clear();
     m_resourceIndex = 0;
-    m_fallbackAttempted = false;
-    m_resourceListHasEventFilter = false;
-    m_syncCollectionMode = false;
-    m_resourceInventoryOnly = false;
     m_hasCompleteRemoteResourceList = false;
     m_running = true;
 
@@ -185,39 +130,21 @@ void DCalDavIncrementalSync::start(const Request &request, const Callback &callb
         }
     }
 
-    // The first sync must use the product-defined range. Some providers return
-    // empty calendar-data for that query, so matching resources are fetched by GET.
-    const bool firstSync = !request.initialSyncCompleted;
-    const bool providerHasNoSyncToken = request.syncToken == kNoSyncTokenMarker;
-    if (firstSync) {
-        sendResourceListRequest(true);
-    } else if (request.syncToken.isEmpty() || providerHasNoSyncToken) {
-        // Providers without sync tokens need a complete resource inventory to
-        // detect remote deletions. Fetch that inventory separately because the
-        // product-defined range query intentionally omits older events.
-        sendResourceListRequest(false, true);
-    } else {
-        sendRequest(false);
-    }
+    // Always reconcile against the complete calendar inventory so sync
+    // completion means local resources match the server's current resource set.
+    sendResourceListRequest();
 }
 
-void DCalDavIncrementalSync::sendResourceListRequest(bool firstSync, bool inventoryOnly)
+void DCalDavIncrementalSync::sendResourceListRequest()
 {
-    m_resourceListHasEventFilter = firstSync;
-    m_resourceInventoryOnly = inventoryOnly;
-    const QDateTime referenceTime = m_request.referenceTime.isValid()
-        ? m_request.referenceTime
-        : QDateTime::currentDateTimeUtc();
-    const DCalDavTransport::Request request = firstSync
-        ? DCalDavCalendarQuery::firstSyncRequest(
-              m_request.calendarUrl, m_request.username, m_request.password, referenceTime)
-        : DCalDavCalendarQuery::resourceListRequest(
-              m_request.calendarUrl, m_request.username, m_request.password);
+    const DCalDavTransport::Request request = DCalDavCalendarQuery::resourceListRequest(
+        m_request.calendarUrl, m_request.username, m_request.password);
     m_transport.send(request, [this](const DCalDavTransport::Response &response) {
         if (response.httpStatus == 404) {
             m_hasCompleteRemoteResourceList = true;
             m_remoteHrefs.clear();
             appendDeletedResources();
+            m_result.syncToken = kNoSyncTokenMarker;
             finish(true);
             return;
         }
@@ -247,7 +174,10 @@ void DCalDavIncrementalSync::sendResourceListRequest(bool firstSync, bool invent
         for (DCalDavCalendarQuery::Resource resource : resources) {
             resource.href = DCalDavDiscovery::resolveHref(baseUrl, resource.href).toString();
             if (resource.href.isEmpty()) {
-                continue;
+                qCWarning(ServiceLogger) << "CalDAV inventory contains an invalid resource URL"
+                                         << "calendarEndpoint:" << DCalDavTransport::urlForLog(m_request.calendarUrl);
+                finish(false, parseFailureMessage(), DCalDavErrorCode::ParseError);
+                return;
             }
             const QUrl resourceUrl(resource.href);
             if (resourceUrl == m_request.calendarUrl || resourceUrl.path().endsWith(QLatin1Char('/'))) {
@@ -258,37 +188,23 @@ void DCalDavIncrementalSync::sendResourceListRequest(bool firstSync, bool invent
                 ++metadataOnlyResourceCount;
             }
             m_remoteHrefs.insert(resource.href);
-            if (m_resourceInventoryOnly) {
-                continue;
-            }
-            if (!m_resourceListHasEventFilter && !isEventResource(resource)) {
-                continue;
-            }
             const auto mapping = m_mappingByHref.constFind(resource.href);
-            if (mapping == m_mappingByHref.constEnd() || mapping->etag != resource.etag) {
+            if (mapping == m_mappingByHref.constEnd() || resource.etag.isEmpty()
+                || mapping->etag != resource.etag) {
                 m_pendingResources.append(resource);
                 ++pendingResourceCount;
             }
         }
 
+        // Only treat the inventory as complete after every resource URL has
+        // been validated; otherwise missing mappings must not be deleted.
+        m_hasCompleteRemoteResourceList = true;
         qCDebug(ServiceLogger) << "CalDAV resource list processed"
                                << "calendarEndpoint:" << DCalDavTransport::urlForLog(m_request.calendarUrl)
                                << "responseResourceCount:" << resources.size()
                                << "collectionResourceCount:" << collectionResourceCount
                                << "metadataOnlyResourceCount:" << metadataOnlyResourceCount
-                               << "pendingResourceCount:" << pendingResourceCount
-                               << "inventoryOnly:" << m_resourceInventoryOnly;
-        if (m_resourceInventoryOnly) {
-            // The inventory is complete, but its metadata may not contain
-            // usable calendar data. The next range query will fetch only the
-            // events needed for the current UI window.
-            m_hasCompleteRemoteResourceList = true;
-            m_resourceInventoryOnly = false;
-            m_pendingResources.clear();
-            m_resourceIndex = 0;
-            sendResourceListRequest(true);
-            return;
-        }
+                               << "pendingResourceCount:" << pendingResourceCount;
         fetchNextResource();
     });
 }
@@ -351,14 +267,6 @@ void DCalDavIncrementalSync::appendRemoteEvent(DCalDavCalendarQuery::RemoteEvent
         return;
     }
     m_result.clearedSkippedResourceHrefs.append(event.href);
-    if (m_resourceListHasEventFilter) {
-        const QDateTime referenceTime = m_request.referenceTime.isValid()
-            ? m_request.referenceTime
-            : QDateTime::currentDateTimeUtc();
-        if (!overlapsInitialSyncRange(schedule, referenceTime)) {
-            return;
-        }
-    }
     m_result.remoteEvents.append(event);
     m_result.schedules.append(schedule);
 }
@@ -366,7 +274,13 @@ void DCalDavIncrementalSync::appendRemoteEvent(DCalDavCalendarQuery::RemoteEvent
 void DCalDavIncrementalSync::fetchNextResource()
 {
     if (m_resourceIndex >= m_pendingResources.size()) {
-        if (m_hasCompleteRemoteResourceList && !m_syncCollectionMode) {
+        if (!m_result.skippedResources.isEmpty()) {
+            finish(false,
+                   QStringLiteral("One or more CalDAV event resources could not be imported."),
+                   DCalDavErrorCode::ParseError);
+            return;
+        }
+        if (m_hasCompleteRemoteResourceList) {
             appendDeletedResources();
         }
         if (m_result.syncToken.isEmpty()) {
@@ -418,7 +332,7 @@ void DCalDavIncrementalSync::requestCalendarDataBatch(
                                      << "resourceCount:" << resources.size()
                                      << "httpStatus:" << response.httpStatus;
             m_result.failureResponse = DCalDavTransport::Response();
-            fetchResourceByGet(resources, 0);
+            fetchResourceByGet(resources);
             return;
         }
         if (response.error != DCalDavTransport::NoError) {
@@ -484,7 +398,7 @@ void DCalDavIncrementalSync::requestCalendarDataBatch(
                                << "calendarDataCount:" << fetchedCount
                                << "getFallbackCount:" << fallbackResources.size();
         if (!fallbackResources.isEmpty()) {
-            fetchResourceByGet(fallbackResources, 0);
+            fetchResourceByGet(fallbackResources);
             return;
         }
         fetchNextResource();
@@ -492,41 +406,71 @@ void DCalDavIncrementalSync::requestCalendarDataBatch(
 }
 
 void DCalDavIncrementalSync::fetchResourceByGet(
-    const DCalDavCalendarQuery::ResourceList &resources, int index)
+    const DCalDavCalendarQuery::ResourceList &resources)
 {
-    if (index >= resources.size()) {
-        fetchNextResource();
-        return;
+    m_getFallbackResources = resources;
+    m_getFallbackNextIndex = 0;
+    m_getFallbackInFlight = 0;
+    m_getFallbackFailed = false;
+    pumpResourceGetFallback();
+}
+
+void DCalDavIncrementalSync::pumpResourceGetFallback()
+{
+    // Bound parallelism to reduce serial GET fallback latency without
+    // overwhelming CalDAV servers that reject calendar-multiget.
+    constexpr int kMaximumConcurrentGets = 3;
+    while (m_running && !m_getFallbackFailed
+           && m_getFallbackInFlight < kMaximumConcurrentGets
+           && m_getFallbackNextIndex < m_getFallbackResources.size()) {
+        const DCalDavCalendarQuery::Resource resource =
+            m_getFallbackResources.at(m_getFallbackNextIndex++);
+        qCDebug(ServiceLogger) << "CalDAV event requires GET fallback after calendar-multiget"
+                               << "calendarEndpoint:" << DCalDavTransport::urlForLog(m_request.calendarUrl)
+                               << "resourcePresent:" << !resource.href.isEmpty()
+                               << "contentType:" << resource.contentType
+                               << "etagPresent:" << !resource.etag.isEmpty();
+        const DCalDavTransport::Request request = DCalDavCalendarQuery::resourceGetRequest(
+            QUrl(resource.href), m_request.username, m_request.password);
+        ++m_getFallbackInFlight;
+        m_transport.send(request, [this, resource](const DCalDavTransport::Response &response) {
+            if (!m_running) {
+                return;
+            }
+            --m_getFallbackInFlight;
+            if (response.httpStatus == 404) {
+                appendDeletedResource(resource);
+            } else if (response.error != DCalDavTransport::NoError) {
+                qCWarning(ServiceLogger) << "CalDAV event GET fallback failed"
+                                         << "calendarEndpoint:" << DCalDavTransport::urlForLog(m_request.calendarUrl)
+                                         << "resourcePresent:" << !resource.href.isEmpty()
+                                         << "httpStatus:" << response.httpStatus
+                                         << "transportError:" << static_cast<int>(response.error);
+                if (!m_getFallbackFailed) {
+                    m_getFallbackFailed = true;
+                    m_result.failureResponse = response;
+                    m_result.errorMessage = DCalDavUtils::transportErrorText(response);
+                }
+            } else {
+                appendResourceCalendarData(resource, QString::fromUtf8(response.body));
+            }
+
+            if (m_getFallbackFailed) {
+                if (m_getFallbackInFlight == 0) {
+                    finish(false, m_result.errorMessage);
+                }
+                return;
+            }
+            pumpResourceGetFallback();
+        });
     }
 
-    const DCalDavCalendarQuery::Resource resource = resources.at(index);
-    qCDebug(ServiceLogger) << "CalDAV event requires GET fallback after calendar-multiget"
-                             << "calendarEndpoint:" << DCalDavTransport::urlForLog(m_request.calendarUrl)
-                             << "resourcePresent:" << !resource.href.isEmpty()
-                             << "contentType:" << resource.contentType
-                             << "etagPresent:" << !resource.etag.isEmpty();
-    const DCalDavTransport::Request request = DCalDavCalendarQuery::resourceGetRequest(
-        QUrl(resource.href), m_request.username, m_request.password);
-    m_transport.send(request, [this, resources, index, resource](const DCalDavTransport::Response &response) {
-        if (response.httpStatus == 404) {
-            appendDeletedResource(resource);
-            fetchResourceByGet(resources, index + 1);
-            return;
-        }
-        if (response.error != DCalDavTransport::NoError) {
-            qCWarning(ServiceLogger) << "CalDAV event GET fallback failed"
-                                     << "calendarEndpoint:" << DCalDavTransport::urlForLog(m_request.calendarUrl)
-                                     << "resourcePresent:" << !resource.href.isEmpty()
-                                     << "httpStatus:" << response.httpStatus
-                                     << "transportError:" << static_cast<int>(response.error);
-            m_result.failureResponse = response;
-            finish(false, DCalDavUtils::transportErrorText(response));
-            return;
-        }
-
-        appendResourceCalendarData(resource, QString::fromUtf8(response.body));
-        fetchResourceByGet(resources, index + 1);
-    });
+    if (m_running && !m_getFallbackFailed && m_getFallbackInFlight == 0
+        && m_getFallbackNextIndex >= m_getFallbackResources.size()) {
+        m_getFallbackResources.clear();
+        m_getFallbackNextIndex = 0;
+        fetchNextResource();
+    }
 }
 
 void DCalDavIncrementalSync::appendDeletedResource(
@@ -566,84 +510,6 @@ void DCalDavIncrementalSync::appendDeletedResources()
     }
 }
 
-void DCalDavIncrementalSync::sendRequest(bool fullRange)
-{
-    DCalDavTransport::Request request;
-    if (fullRange) {
-        const QDateTime referenceTime = m_request.referenceTime.isValid()
-            ? m_request.referenceTime
-            : QDateTime::currentDateTimeUtc();
-        request = DCalDavCalendarQuery::firstSyncRequest(
-            m_request.calendarUrl, m_request.username, m_request.password, referenceTime);
-    } else {
-        request = DCalDavCalendarQuery::incrementalSyncRequest(
-            m_request.calendarUrl, m_request.username, m_request.password, m_request.syncToken);
-    }
-
-    m_transport.send(request, [this, fullRange](const DCalDavTransport::Response &response) {
-        if (response.httpStatus == 404) {
-            m_remoteHrefs.clear();
-            appendDeletedResources();
-            finish(true);
-            return;
-        }
-        if (response.error != DCalDavTransport::NoError) {
-            if (!fullRange && shouldFallbackToFullRange(response)) {
-                m_fallbackAttempted = true;
-                m_result.usedFullRangeFallback = true;
-                sendResourceListRequest(false, true);
-            } else {
-                m_result.failureResponse = response;
-                finish(false, DCalDavUtils::transportErrorText(response));
-            }
-            return;
-        }
-
-        if (!fullRange && hasValidSyncTokenError(response.body)) {
-            m_fallbackAttempted = true;
-            m_result.usedFullRangeFallback = true;
-            sendResourceListRequest(false, true);
-            return;
-        }
-
-        DCalDavCalendarQuery::RemoteEventList events;
-        QString syncToken;
-        QString errorMessage;
-        if (!DCalDavCalendarQuery::parseResponseWithSyncToken(
-                response.body, events, &syncToken, &errorMessage)) {
-            qCWarning(ServiceLogger) << "Unable to parse CalDAV sync response"
-                                     << "details:" << errorMessage;
-            finish(false, parseFailureMessage(), DCalDavErrorCode::ParseError);
-            return;
-        }
-
-        const QUrl baseUrl = response.finalUrl.isValid() ? response.finalUrl : m_request.calendarUrl;
-        m_syncCollectionMode = true;
-        m_result.syncToken = syncToken;
-        for (DCalDavCalendarQuery::RemoteEvent event : events) {
-            event.href = DCalDavDiscovery::resolveHref(baseUrl, event.href).toString();
-            if (event.href.isEmpty()) {
-                continue;
-            }
-            if (event.deleted) {
-                m_result.clearedSkippedResourceHrefs.append(event.href);
-                m_result.remoteEvents.append(event);
-                continue;
-            }
-            if (event.calendarData.isEmpty()) {
-                DCalDavCalendarQuery::Resource resource;
-                resource.href = event.href;
-                resource.etag = event.etag;
-                resource.contentType = event.contentType;
-                m_pendingResources.append(resource);
-                continue;
-            }
-            appendRemoteEvent(event);
-        }
-        fetchNextResource();
-    });
-}
-
 void DCalDavIncrementalSync::finish(bool success, const QString &errorMessage,
                                     DCalDavErrorCode failureCode)
 {
@@ -661,15 +527,4 @@ void DCalDavIncrementalSync::finish(bool success, const QString &errorMessage,
         m_callback = Callback();
         callback(m_result);
     }
-}
-
-bool DCalDavIncrementalSync::shouldFallbackToFullRange(const DCalDavTransport::Response &response) const
-{
-    if (m_fallbackAttempted) {
-        return false;
-    }
-    if (response.httpStatus == 409) {
-        return true;
-    }
-    return response.httpStatus == 403 && hasValidSyncTokenError(response.body);
 }

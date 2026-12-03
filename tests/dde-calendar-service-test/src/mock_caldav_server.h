@@ -30,6 +30,7 @@ public:
     QUrl url() const;
     const QList<Request> &requests() const;
     int connectionCount() const;
+    int maximumConcurrentConnections() const;
     void setResponseStatus(int status);
     void setResponseStatusForMethod(const QByteArray &method, int status);
     void clearResponseStatusForMethod(const QByteArray &method);
@@ -68,6 +69,8 @@ private:
     QByteArray m_redirectLocation;
     QList<Request> m_requests;
     int m_connectionCount = 0;
+    int m_activeConnectionCount = 0;
+    int m_maximumConcurrentConnections = 0;
     QHash<QSslSocket *, QByteArray> m_buffers;
 };
 

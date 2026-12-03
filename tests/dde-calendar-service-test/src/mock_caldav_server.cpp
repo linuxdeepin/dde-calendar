@@ -107,6 +107,11 @@ int MockCalDavServer::connectionCount() const
     return m_connectionCount;
 }
 
+int MockCalDavServer::maximumConcurrentConnections() const
+{
+    return m_maximumConcurrentConnections;
+}
+
 void MockCalDavServer::setResponseStatus(int status)
 {
     m_responseStatus = status;
@@ -180,6 +185,9 @@ void MockCalDavServer::incomingConnection(qintptr socketDescriptor)
         socket->deleteLater();
         return;
     }
+    ++m_activeConnectionCount;
+    m_maximumConcurrentConnections = qMax(m_maximumConcurrentConnections,
+                                          m_activeConnectionCount);
 
     QSslConfiguration configuration = QSslConfiguration::defaultConfiguration();
     configuration.setLocalCertificate(QSslCertificate(m_certificate, QSsl::Pem));
@@ -188,6 +196,7 @@ void MockCalDavServer::incomingConnection(qintptr socketDescriptor)
     m_buffers.insert(socket, QByteArray());
     connect(socket, &QSslSocket::readyRead, this, [this, socket]() { processSocket(socket); });
     connect(socket, &QSslSocket::disconnected, this, [this, socket]() {
+        --m_activeConnectionCount;
         m_buffers.remove(socket);
         socket->deleteLater();
     });

@@ -442,6 +442,13 @@ void DCalDavAccountSync::syncNextCalendar()
     m_calendarSync.start(syncRequest, [this, calendar, existingMappings](
                                         const DCalDavIncrementalSync::Result &syncResult) {
         if (!syncResult.success) {
+            for (const DCalDavSkippedResource &resource : syncResult.skippedResources) {
+                if (!m_request.accountManagerDatabase->upsertCalDavSkippedResource(
+                        m_request.accountID, resource)) {
+                    fail(QStringLiteral("Failed to save malformed CalDAV resource record."));
+                    return;
+                }
+            }
             qCWarning(ServiceLogger) << "CalDAV calendar sync failed"
                                      << "account:" << m_request.accountID
                                      << "calendar:" << calendar.calendar.displayName
