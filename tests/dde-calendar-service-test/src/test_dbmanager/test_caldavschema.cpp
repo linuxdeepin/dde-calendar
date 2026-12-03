@@ -2919,13 +2919,64 @@ TEST(CalDavIntegration, FetchesMetadataOnlyCalendarQueryWithMultiGet)
     ASSERT_EQ(2, server.requests().size());
     EXPECT_EQ(QByteArray("REPORT"), server.requests().at(0).method);
     EXPECT_TRUE(server.requests().at(0).body.contains("calendar-query"));
-    EXPECT_TRUE(server.requests().at(0).body.contains("time-range"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("time-range"));
     EXPECT_EQ(QByteArray("REPORT"), server.requests().at(1).method);
     EXPECT_TRUE(server.requests().at(1).body.contains("calendar-multiget"));
     EXPECT_FALSE(server.requests().at(1).body.contains("https://localhost"));
 }
 
-TEST(CalDavIntegration, DetectsRemoteDeletionWithoutSyncTokenOutsideQueryRange)
+TEST(CalDavIntegration, ImportsRecurrenceMasterOutsideDisplayWindow)
+{
+    if (!QSslSocket::supportsSsl()) {
+        GTEST_SKIP() << "Qt SSL backend is unavailable";
+    }
+
+    QByteArray certificate;
+    QByteArray privateKey;
+    ASSERT_TRUE(createMockTlsCredentials(certificate, privateKey));
+    trustMockCertificate(certificate);
+
+    MockCalDavServer server;
+    ASSERT_TRUE(server.start(certificate, privateKey));
+    server.setCalendarQueryReturnsCalendarData(false);
+    server.setCalendarMultiGetResponseStatus(403);
+    server.setResponseBodyForTarget(
+        "/calendars/user/",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+        "<d:multistatus xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\">"
+        "<d:response><d:href>/calendars/user/mock-event-1.ics</d:href>"
+        "<d:propstat><d:prop><d:getetag>\"mock-etag-1\"</d:getetag>"
+        "<d:getcontenttype>text/calendar</d:getcontenttype></d:prop>"
+        "<d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
+        "</d:multistatus>");
+    server.setResponseBodyForTarget(
+        "/calendars/user/mock-event-1.ics",
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "UID:weekly-outside-window\r\nDTSTART:20261102T013000Z\r\n"
+        "DTEND:20261102T020000Z\r\n"
+        "RRULE:FREQ=WEEKLY;UNTIL=20300531T013000Z;BYDAY=MO\r\n"
+        "SUMMARY:Weekly meeting\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+
+    DCalDavIncrementalSync::Request request;
+    QUrl calendarUrl = server.url();
+    calendarUrl.setPath(QStringLiteral("/calendars/user/"));
+    request.calendarUrl = calendarUrl;
+    request.username = QStringLiteral("user");
+    request.password = QStringLiteral("pass");
+    request.referenceTime = QDateTime(QDate(2026, 12, 3), QTime(0, 0), Qt::UTC);
+
+    DCalDavIncrementalSync::Result result;
+    ASSERT_TRUE(runIncrementalSync(request, &result));
+    ASSERT_TRUE(result.success);
+    ASSERT_EQ(1, result.schedules.size());
+    EXPECT_EQ(QStringLiteral("weekly-outside-window"), result.schedules.first()->uid());
+    EXPECT_EQ(QDate(2026, 11, 2), result.schedules.first()->dtStart().date());
+    ASSERT_NE(nullptr, result.schedules.first()->recurrence()->defaultRRuleConst());
+    ASSERT_GE(server.requests().size(), 3);
+    EXPECT_FALSE(server.requests().first().body.contains("time-range"));
+}
+
+TEST(CalDavIntegration, ReconcilesFullInventoryAndDetectsRemoteDeletion)
 {
     if (!QSslSocket::supportsSsl()) {
         GTEST_SKIP() << "Qt SSL backend is unavailable";
@@ -2986,10 +3037,10 @@ TEST(CalDavIntegration, DetectsRemoteDeletionWithoutSyncTokenOutsideQueryRange)
 
     ASSERT_TRUE(callbackCalled);
     ASSERT_TRUE(result.success);
-    ASSERT_EQ(2, server.requests().size());
+    ASSERT_EQ(1, server.requests().size());
     EXPECT_TRUE(server.requests().at(0).body.contains("getetag"));
     EXPECT_TRUE(server.requests().at(0).body.contains("<c:comp-filter name=\"VEVENT\"/>"));
-    EXPECT_TRUE(server.requests().at(1).body.contains("time-range"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("time-range"));
 
     bool deletedEventFound = false;
     for (const DCalDavCalendarQuery::RemoteEvent &event : result.remoteEvents) {
@@ -3010,7 +3061,7 @@ TEST(CalDavIntegration, DetectsRemoteDeletionWithoutSyncTokenOutsideQueryRange)
     EXPECT_EQ(deletedMapping.localScheduleID, actions.first().existingMapping.localScheduleID);
 }
 
-TEST(CalDavIntegration, DetectsRemoteDeletionAfterInvalidSyncTokenFallback)
+TEST(CalDavIntegration, ReconcilesFullInventoryWhenSyncTokenIsPresent)
 {
     if (!QSslSocket::supportsSsl()) {
         GTEST_SKIP() << "Qt SSL backend is unavailable";
@@ -3023,7 +3074,6 @@ TEST(CalDavIntegration, DetectsRemoteDeletionAfterInvalidSyncTokenFallback)
 
     MockCalDavServer server;
     ASSERT_TRUE(server.start(certificate, privateKey));
-    server.setInvalidSyncTokenOnce(true);
 
     DCalDavIncrementalSync synchronizer;
     DCalDavIncrementalSync::Request request;
@@ -3072,12 +3122,12 @@ TEST(CalDavIntegration, DetectsRemoteDeletionAfterInvalidSyncTokenFallback)
 
     ASSERT_TRUE(callbackCalled);
     ASSERT_TRUE(result.success);
-    EXPECT_TRUE(result.usedFullRangeFallback);
-    ASSERT_EQ(3, server.requests().size());
-    EXPECT_TRUE(server.requests().at(0).body.contains("sync-collection"));
-    EXPECT_TRUE(server.requests().at(1).body.contains("getetag"));
-    EXPECT_FALSE(server.requests().at(1).body.contains("time-range"));
-    EXPECT_TRUE(server.requests().at(2).body.contains("time-range"));
+    EXPECT_FALSE(result.usedFullRangeFallback);
+    EXPECT_EQ(QStringLiteral("dde-calendar:no-sync-token"), result.syncToken);
+    ASSERT_EQ(1, server.requests().size());
+    EXPECT_TRUE(server.requests().at(0).body.contains("getetag"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("sync-collection"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("time-range"));
 
     const auto deletedEvent = std::find_if(
         result.remoteEvents.cbegin(), result.remoteEvents.cend(),
@@ -3086,6 +3136,57 @@ TEST(CalDavIntegration, DetectsRemoteDeletionAfterInvalidSyncTokenFallback)
         });
     EXPECT_NE(result.remoteEvents.cend(), deletedEvent);
     EXPECT_TRUE(result.schedules.isEmpty());
+}
+
+TEST(CalDavIntegration, FetchesCalendarMultiGetFallbacksConcurrently)
+{
+    if (!QSslSocket::supportsSsl()) {
+        GTEST_SKIP() << "Qt SSL backend is unavailable";
+    }
+
+    QByteArray certificate;
+    QByteArray privateKey;
+    ASSERT_TRUE(createMockTlsCredentials(certificate, privateKey));
+    trustMockCertificate(certificate);
+
+    MockCalDavServer server;
+    ASSERT_TRUE(server.start(certificate, privateKey));
+    server.setCalendarMultiGetResponseStatus(403);
+    server.setResponseDelay(150);
+
+    QByteArray inventory = "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                           "<d:multistatus xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\">";
+    constexpr int eventCount = 8;
+    for (int i = 0; i < eventCount; ++i) {
+        const QByteArray href = "/calendars/user/event-" + QByteArray::number(i) + ".ics";
+        const QByteArray etag = "\"etag-" + QByteArray::number(i) + "\"";
+        inventory += "<d:response><d:href>" + href + "</d:href>"
+                     "<d:propstat><d:prop><d:getetag>" + etag
+            + "</d:getetag><d:getcontenttype>text/calendar</d:getcontenttype></d:prop>"
+              "<d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
+
+        const QByteArray uid = "parallel-event-" + QByteArray::number(i);
+        const QByteArray ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:"
+            + uid + "\r\nDTSTART:20260831T120000Z\r\nDTEND:20260831T130000Z\r\n"
+              "SUMMARY:Parallel event\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        server.setResponseStatusForTarget(href, 200);
+        server.setResponseBodyForTarget(href, ics);
+    }
+    inventory += "</d:multistatus>";
+    server.setResponseBodyForTarget("/calendars/user/", inventory);
+
+    DCalDavIncrementalSync::Request request;
+    QUrl calendarUrl = server.url();
+    calendarUrl.setPath(QStringLiteral("/calendars/user/"));
+    request.calendarUrl = calendarUrl;
+    request.username = QStringLiteral("user");
+    request.password = QStringLiteral("pass");
+
+    DCalDavIncrementalSync::Result result;
+    ASSERT_TRUE(runIncrementalSync(request, &result));
+    ASSERT_TRUE(result.success) << result.errorMessage.toStdString();
+    EXPECT_EQ(eventCount, result.schedules.size());
+    EXPECT_GE(server.maximumConcurrentConnections(), 2);
 }
 
 TEST(CalDavIntegration, FallsBackToGetWhenCalendarMultiGetIsForbidden)
@@ -3138,7 +3239,7 @@ TEST(CalDavIntegration, FallsBackToGetWhenCalendarMultiGetIsForbidden)
     ASSERT_EQ(3, server.requests().size());
     EXPECT_EQ(QByteArray("REPORT"), server.requests().at(0).method);
     EXPECT_TRUE(server.requests().at(0).body.contains("calendar-query"));
-    EXPECT_TRUE(server.requests().at(0).body.contains("time-range"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("time-range"));
     EXPECT_EQ(QByteArray("REPORT"), server.requests().at(1).method);
     EXPECT_TRUE(server.requests().at(1).body.contains("calendar-multiget"));
     EXPECT_FALSE(server.requests().at(1).body.contains("https://localhost"));
@@ -3146,7 +3247,7 @@ TEST(CalDavIntegration, FallsBackToGetWhenCalendarMultiGetIsForbidden)
     EXPECT_EQ(QByteArray("/calendars/user/mock-event-1.ics"), server.requests().at(2).target);
 }
 
-TEST(CalDavIntegration, SkipsMalformedRemoteEventWithoutFailingSync)
+TEST(CalDavIntegration, ReportsIncompleteSyncForMalformedRemoteEvent)
 {
     if (!QSslSocket::supportsSsl()) {
         GTEST_SKIP() << "Qt SSL backend is unavailable";
@@ -3179,9 +3280,9 @@ TEST(CalDavIntegration, SkipsMalformedRemoteEventWithoutFailingSync)
 
     DCalDavIncrementalSync::Result result;
     ASSERT_TRUE(runIncrementalSync(request, &result));
-    EXPECT_TRUE(result.success);
-    EXPECT_EQ(DCalDavErrorCode::NoError, result.failureCode);
-    EXPECT_TRUE(result.errorMessage.isEmpty());
+    EXPECT_FALSE(result.success);
+    EXPECT_EQ(DCalDavErrorCode::ParseError, result.failureCode);
+    EXPECT_FALSE(result.errorMessage.isEmpty());
     EXPECT_TRUE(result.schedules.isEmpty());
     EXPECT_TRUE(result.remoteEvents.isEmpty());
     ASSERT_EQ(1, result.skippedResources.size());
@@ -3237,8 +3338,9 @@ TEST(CalDavIntegration, SkipsRemoteEventsWithoutVeventOrWithInvalidIcs)
 
         DCalDavIncrementalSync::Result result;
         ASSERT_TRUE(runIncrementalSync(request, &result));
-        EXPECT_TRUE(result.success);
-        EXPECT_EQ(DCalDavErrorCode::NoError, result.failureCode);
+        EXPECT_FALSE(result.success);
+        EXPECT_EQ(DCalDavErrorCode::ParseError, result.failureCode);
+        EXPECT_FALSE(result.errorMessage.isEmpty());
         EXPECT_TRUE(result.schedules.isEmpty());
         EXPECT_TRUE(result.remoteEvents.isEmpty());
         ASSERT_EQ(1, result.skippedResources.size());
@@ -3345,7 +3447,8 @@ TEST(CalDavIntegration, PersistsAndClearsMalformedResourceAcrossAccountSync)
 
     DCalDavAccountSync::Result firstResult;
     ASSERT_TRUE(runAccountSync(&firstResult));
-    ASSERT_TRUE(firstResult.success) << firstResult.errorMessage.toStdString();
+    EXPECT_FALSE(firstResult.success);
+    EXPECT_EQ(DCalDavErrorCode::ParseError, firstResult.failureCode);
     EXPECT_EQ(0, firstResult.createdCount);
 
     DCalDavSkippedResource::List skippedResources;
@@ -3353,7 +3456,7 @@ TEST(CalDavIntegration, PersistsAndClearsMalformedResourceAcrossAccountSync)
         account->accountID(), calendar.calendarId, skippedResources));
     ASSERT_EQ(1, skippedResources.size());
     EXPECT_EQ(QStringLiteral("missing-vevent-uid"), skippedResources.first().reason);
-    EXPECT_EQ(QStringLiteral("mock-token-1"),
+    EXPECT_EQ(QStringLiteral("sync-token-123"),
               accountManagerDatabase.getCalDavCalendarByIDIncludingDisabled(
                   account->accountID(), calendar.calendarId).syncToken);
 
@@ -4273,7 +4376,7 @@ TEST(CalDavIntegration, ProcessesOutboxCreateModifyConflictRetryAndDelete)
     EXPECT_TRUE(mixedBody.contains("DTEND;VALUE=DATE:20260902\r\n"));
 }
 
-TEST(CalDavIntegration, FallsBackToFullRangeOnForbiddenSyncToken)
+TEST(CalDavIntegration, UsesFullInventoryRegardlessOfStoredSyncToken)
 {
     if (!QSslSocket::supportsSsl()) {
         GTEST_SKIP() << "Qt SSL backend is unavailable";
@@ -4286,7 +4389,6 @@ TEST(CalDavIntegration, FallsBackToFullRangeOnForbiddenSyncToken)
 
     MockCalDavServer server;
     ASSERT_TRUE(server.start(certificate, privateKey));
-    server.setForbiddenSyncTokenOnce(true);
 
     DCalDavIncrementalSync::Request request;
     QUrl calendarUrl = server.url();
@@ -4301,10 +4403,59 @@ TEST(CalDavIntegration, FallsBackToFullRangeOnForbiddenSyncToken)
     DCalDavIncrementalSync::Result result;
     ASSERT_TRUE(runIncrementalSync(request, &result));
     ASSERT_TRUE(result.success);
-    EXPECT_TRUE(result.usedFullRangeFallback);
-    ASSERT_GE(server.requests().size(), 2);
-    EXPECT_TRUE(server.requests().at(0).body.contains("sync-collection"));
-    EXPECT_FALSE(server.requests().at(1).body.contains("sync-collection"));
+    EXPECT_FALSE(result.usedFullRangeFallback);
+    ASSERT_EQ(1, server.requests().size());
+    EXPECT_TRUE(server.requests().at(0).body.contains("calendar-query"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("sync-collection"));
+    EXPECT_FALSE(server.requests().at(0).body.contains("time-range"));
+}
+
+TEST(CalDavIntegration, DoesNotDeleteMappingsForInvalidInventoryHref)
+{
+    if (!QSslSocket::supportsSsl()) {
+        GTEST_SKIP() << "Qt SSL backend is unavailable";
+    }
+
+    QByteArray certificate;
+    QByteArray privateKey;
+    ASSERT_TRUE(createMockTlsCredentials(certificate, privateKey));
+    trustMockCertificate(certificate);
+
+    MockCalDavServer server;
+    ASSERT_TRUE(server.start(certificate, privateKey));
+    server.setResponseBodyForTarget(
+        "/calendars/user/",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+        "<d:multistatus xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\">"
+        "<d:response><d:href>https://other.example/event.ics</d:href>"
+        "<d:propstat><d:prop><d:getetag>\"remote-etag\"</d:getetag>"
+        "<d:getcontenttype>text/calendar</d:getcontenttype></d:prop>"
+        "<d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
+        "</d:multistatus>");
+
+    DCalDavIncrementalSync::Request request;
+    QUrl calendarUrl = server.url();
+    calendarUrl.setPath(QStringLiteral("/calendars/user/"));
+    request.calendarUrl = calendarUrl;
+    request.username = QStringLiteral("user");
+    request.password = QStringLiteral("pass");
+
+    DCalDavEventMappingInfo existingMapping;
+    existingMapping.accountID = QStringLiteral("account");
+    existingMapping.calendarID = QStringLiteral("calendar");
+    existingMapping.localScheduleID = QStringLiteral("local-event");
+    existingMapping.uid = QStringLiteral("mock-event-1");
+    existingMapping.href = calendarUrl.resolved(QUrl(QStringLiteral("mock-event-1.ics"))).toString();
+    existingMapping.etag = QStringLiteral("\"local-etag\"");
+    request.existingMappings.append(existingMapping);
+
+    DCalDavIncrementalSync::Result result;
+    ASSERT_TRUE(runIncrementalSync(request, &result));
+    EXPECT_FALSE(result.success);
+    EXPECT_EQ(DCalDavErrorCode::ParseError, result.failureCode);
+    EXPECT_TRUE(result.remoteEvents.isEmpty());
+    EXPECT_TRUE(result.schedules.isEmpty());
+    ASSERT_EQ(1, server.requests().size());
 }
 
 TEST(CalDavIntegration, ReportsParseErrorWhenResourceListIsMalformed)

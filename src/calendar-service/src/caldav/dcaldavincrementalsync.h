@@ -53,8 +53,8 @@ public:
     explicit DCalDavIncrementalSync(QObject *parent = nullptr);
 
     /**
-     * @brief Fetches and reconciles one remote CalDAV calendar incrementally.
-     * @param request Calendar endpoint, credentials, and persisted sync token.
+     * @brief Fetches and reconciles the complete remote CalDAV calendar.
+     * @param request Calendar endpoint, credentials, and existing local mappings.
      * @param callback Invoked exactly once with remote changes or a failure.
      */
     void start(const Request &request, const Callback &callback);
@@ -65,11 +65,11 @@ public:
     void cancel(bool notifyCallback = true);
 
 private:
-    void sendRequest(bool fullRange);
-    void sendResourceListRequest(bool firstSync, bool inventoryOnly = false);
+    void sendResourceListRequest();
     void fetchNextResource();
     void requestCalendarDataBatch(const DCalDavCalendarQuery::ResourceList &resources);
-    void fetchResourceByGet(const DCalDavCalendarQuery::ResourceList &resources, int index);
+    void fetchResourceByGet(const DCalDavCalendarQuery::ResourceList &resources);
+    void pumpResourceGetFallback();
     void appendResourceCalendarData(const DCalDavCalendarQuery::Resource &resource,
                                     const QString &calendarData);
     void appendSkippedResource(const DCalDavCalendarQuery::RemoteEvent &event,
@@ -79,21 +79,20 @@ private:
     void appendDeletedResources();
     void finish(bool success, const QString &errorMessage = QString(),
                 DCalDavErrorCode failureCode = DCalDavErrorCode::NoError);
-    bool shouldFallbackToFullRange(const DCalDavTransport::Response &response) const;
 
     DCalDavTransport m_transport;
     Request m_request;
     Callback m_callback;
     Result m_result;
     DCalDavCalendarQuery::ResourceList m_pendingResources;
+    DCalDavCalendarQuery::ResourceList m_getFallbackResources;
     QHash<QString, DCalDavEventMappingInfo> m_mappingByHref;
     QSet<QString> m_remoteHrefs;
     int m_resourceIndex = 0;
+    int m_getFallbackNextIndex = 0;
+    int m_getFallbackInFlight = 0;
+    bool m_getFallbackFailed = false;
     bool m_running = false;
-    bool m_fallbackAttempted = false;
-    bool m_resourceListHasEventFilter = false;
-    bool m_syncCollectionMode = false;
-    bool m_resourceInventoryOnly = false;
     bool m_hasCompleteRemoteResourceList = false;
 };
 
