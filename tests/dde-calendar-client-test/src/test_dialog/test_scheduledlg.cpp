@@ -6,6 +6,12 @@
 
 #include "../dialog_stub.h"
 
+#include "accountmanager.h"
+#include "accountitem.h"
+#include "daccount.h"
+#include "dcaldavaccountstatus.h"
+#include "dcaldavprofile.h"
+
 #include <QEvent>
 #include <QApplication>
 #include <QShowEvent>
@@ -15,6 +21,39 @@
 #include <QDate>
 
 static void stub_resize(void *) {}
+
+// ---- Helpers for slotAccountUpdate tests ----
+static void stub_initJobTypeComboBox(void *) {}
+
+static DAccount::Ptr makeTestAccount(DAccount::Type type, const QString &id, const QString &displayName)
+{
+    DAccount::Ptr account(new DAccount(type));
+    account->setAccountID(id);
+    account->setAccountName(displayName);
+    account->setDisplayName(displayName);
+    return account;
+}
+
+static AccountItem::Ptr makeTestAccountItem(DAccount::Type type, const QString &id, const QString &displayName)
+{
+    return AccountItem::Ptr(new AccountItem(makeTestAccount(type, id, displayName)));
+}
+
+static void clearAccountManager()
+{
+    AccountManager *mgr = AccountManager::getInstance();
+    mgr->m_localAccountItem.clear();
+    mgr->m_unionAccountItem.clear();
+    mgr->m_calDavAccountItems.clear();
+    mgr->m_calDavAccountStatuses.clear();
+}
+
+static void stubInitJobTypeComboBox(Stub &stub)
+{
+    typedef void (*fptr_initJobType)(CScheduleDlg *);
+    fptr_initJobType p = (fptr_initJobType)(&CScheduleDlg::initJobTypeComboBox);
+    stub.set(p, stub_initJobTypeComboBox);
+}
 
 static void setResizeStub(Stub &stub)
 {
@@ -280,9 +319,110 @@ TEST_F(test_scheduledlg, slotAccountStateChange)
 }
 
 // void CScheduleDlg::slotAccountUpdate()
-TEST_F(test_scheduledlg, slotAccountUpdate)
+// Verify: Account_Local shows tr("Local calendar"), all other types show displayName()
+// (commit 0808487: UnionID no longer hardcodes "UOS ID", uses displayName())
+TEST_F(test_scheduledlg, slotAccountUpdate_UnionIDShowsDisplayName)
 {
-    GTEST_SKIP() << "Requires gAccountManager->getAccountList()";
+    clearAccountManager();
+    AccountManager *mgr = AccountManager::getInstance();
+    mgr->m_unionAccountItem = makeTestAccountItem(DAccount::Account_UnionID, "union-001", "Alice");
+
+    Stub stub;
+    stubInitJobTypeComboBox(stub);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->count(), 1);
+    int idx = mScheduleDlg->m_accountComBox->findData("union-001");
+    ASSERT_GE(idx, 0);
+    // UnionID must show displayName "Alice", NOT "UOS ID"
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(idx), QStringLiteral("Alice"));
+
+    clearAccountManager();
+}
+
+TEST_F(test_scheduledlg, slotAccountUpdate_LocalShowsLocalCalendar)
+{
+    clearAccountManager();
+    AccountManager *mgr = AccountManager::getInstance();
+    mgr->m_localAccountItem = makeTestAccountItem(DAccount::Account_Local, "local-001", "My Local");
+
+    Stub stub;
+    stubInitJobTypeComboBox(stub);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->count(), 1);
+    int idx = mScheduleDlg->m_accountComBox->findData("local-001");
+    ASSERT_GE(idx, 0);
+    // Local account shows tr("Local calendar"), NOT its displayName
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(idx), QStringLiteral("Local calendar"));
+
+    clearAccountManager();
+}
+
+TEST_F(test_scheduledlg, slotAccountUpdate_CalDavShowsDisplayName)
+{
+    clearAccountManager();
+    AccountManager *mgr = AccountManager::getInstance();
+    mgr->m_calDavAccountItems.append(
+        makeTestAccountItem(DAccount::Account_CalDav, "caldav-001", "Bob Calendar"));
+
+    DCalDavAccountStatus status;
+    status.providerType = static_cast<int>(DCalDavProviderProfile::Provider_Other);
+    mgr->m_calDavAccountStatuses.insert("caldav-001", status);
+
+    Stub stub;
+    stubInitJobTypeComboBox(stub);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->count(), 1);
+    int idx = mScheduleDlg->m_accountComBox->findData("caldav-001");
+    ASSERT_GE(idx, 0);
+    // CalDAV label = providerName(Provider_Other) + "-" + displayName
+    QString expected = DCalDavProviderProfile::providerName(
+        DCalDavProviderProfile::Provider_Other) + QStringLiteral("-") + QStringLiteral("Bob Calendar");
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(idx), expected);
+
+    clearAccountManager();
+}
+
+TEST_F(test_scheduledlg, slotAccountUpdate_MixedAccounts)
+{
+    clearAccountManager();
+    AccountManager *mgr = AccountManager::getInstance();
+    mgr->m_localAccountItem = makeTestAccountItem(DAccount::Account_Local, "local-001", "Local Account");
+    mgr->m_unionAccountItem = makeTestAccountItem(DAccount::Account_UnionID, "union-001", "Alice");
+    mgr->m_calDavAccountItems.append(
+        makeTestAccountItem(DAccount::Account_CalDav, "caldav-001", "Bob Calendar"));
+
+    DCalDavAccountStatus status;
+    status.providerType = static_cast<int>(DCalDavProviderProfile::Provider_DingTalk);
+    mgr->m_calDavAccountStatuses.insert("caldav-001", status);
+
+    Stub stub;
+    stubInitJobTypeComboBox(stub);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->count(), 3);
+
+    // Order: local, union, caldav
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(0), QStringLiteral("Local calendar"));
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemData(0).toString(), QStringLiteral("local-001"));
+
+    // UnionID shows displayName, not "UOS ID"
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(1), QStringLiteral("Alice"));
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemData(1).toString(), QStringLiteral("union-001"));
+
+    // CalDAV shows provider-prefixed displayName
+    QString caldavExpected = DCalDavProviderProfile::providerName(
+        DCalDavProviderProfile::Provider_DingTalk) + QStringLiteral("-") + QStringLiteral("Bob Calendar");
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(2), caldavExpected);
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemData(2).toString(), QStringLiteral("caldav-001"));
+
+    clearAccountManager();
 }
 
 // void CScheduleDlg::slotAccoutBoxActivated(const QString &accountID)
