@@ -1,3 +1,14 @@
+dde-calendar (6.6.12) unstable; urgency=medium
+
+  * fix(at-spi): add AccessibleName for 3 missing widgets in dde-calendar
+  * fix: show display name for UnionID accounts in calendar dropdown
+  * fix(caldav): reconcile full calendar inventory on every sync
+  * fix(ut): ensure /tmp exists before lcov geninfo in test script
+  * test: supplement UT for dark-theme/icon/scroll fixes
+  * fix(ut): suppress lcov 2.x unused error for extract patterns
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 08 Dec 2026 20:56:31 +0800
+
 dde-calendar (6.6.11) unstable; urgency=medium
 
   * docs(calendar): add Portuguese help manual
