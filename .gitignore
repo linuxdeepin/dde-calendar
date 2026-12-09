@@ -44,3 +44,4 @@ obj-x86_64-linux-gnu/
 .promptx/
 .spec-workflow/
 .codegraph/
+.ut/

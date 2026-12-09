@@ -912,3 +912,40 @@ TEST_F(TestAccountManager, SlotGetAccountListFinish_UnionSyncStateChangeLambda)
     emit mgr->m_unionAccountItem->signalSyncStateChange(DAccount::Sync_Normal);
     EXPECT_GE(spy3.count(), 1);
 }
+
+// PMS: https://pms.uniontech.com/bug-view-382579.html
+// Bug: Sync success/failure has no notification — when the CalDAV sync callback
+// receives an error (result.code != 0), the code removes the manual flag and only
+// emits signalCalDavSyncPendingChanged instead of signalCalDavAccountStatusChanged.
+// This means slotCalDavAccountStatusChanged is never called, so no failure toast
+// is shown to the user.
+TEST_F(TestAccountManager, BUG382579_CalDavSyncFailureCallbackShouldNotify)
+{
+    g_capturedCallback = nullptr;
+    stub.reset(ADDR(DbusAccountManagerRequest, setCallbackFunc));
+    stub.set(ADDR(DbusAccountManagerRequest, setCallbackFunc), stub_setCallbackFunc_capture);
+
+    AccountItem::Ptr item(new AccountItem(makeCalDavAccount(), mgr));
+    mgr->m_calDavAccountItems.append(item);
+
+    QSignalSpy statusChangedSpy(mgr, &AccountManager::signalCalDavAccountStatusChanged);
+
+    CallbackFunc originalCb = [](CallMessge) {};
+    mgr->downloadByAccountID("caldav-001", originalCb);
+
+    ASSERT_TRUE((bool)g_capturedCallback);
+    EXPECT_TRUE(mgr->m_manualCalDavSyncAccounts.contains("caldav-001"));
+
+    CallMessge msg;
+    msg.code = 1;
+    g_capturedCallback(msg);
+
+    // BUG 382579: When sync fails, the user should be notified via toast.
+    // Expected: signalCalDavAccountStatusChanged should be emitted so that
+    // slotCalDavAccountStatusChanged can show a failure toast.
+    // Actual: Only signalCalDavSyncPendingChanged is emitted — no notification.
+    EXPECT_GE(statusChangedSpy.count(), 1);
+
+    stub.reset(ADDR(DbusAccountManagerRequest, setCallbackFunc));
+    stub.set(ADDR(DbusAccountManagerRequest, setCallbackFunc), stub_void_callback);
+}
