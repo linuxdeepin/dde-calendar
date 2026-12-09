@@ -14,6 +14,10 @@
 #include <QDateTime>
 #include <QDate>
 
+#include "accountmanager.h"
+#include "accountitem.h"
+#include "daccount.h"
+
 static void stub_resize(void *) {}
 
 static void setResizeStub(Stub &stub)
@@ -282,7 +286,65 @@ TEST_F(test_scheduledlg, slotAccountStateChange)
 // void CScheduleDlg::slotAccountUpdate()
 TEST_F(test_scheduledlg, slotAccountUpdate)
 {
-    GTEST_SKIP() << "Requires gAccountManager->getAccountList()";
+    Stub stub;
+    typedef void (*fptr_initJobType)(CScheduleDlg *);
+    fptr_initJobType p_initJobType = (fptr_initJobType)(&CScheduleDlg::initJobTypeComboBox);
+    stub.set(p_initJobType, stub_resize);
+    mScheduleDlg->slotAccountUpdate();
+}
+
+// PMS: https://pms.uniontech.com/bug-view-385353.html  commit: 08084873
+// Bug: UnionID accounts showed "UOS ID" instead of display name in calendar dropdown
+// Fix: slotAccountUpdate() now uses displayName() for all non-Local accounts
+TEST_F(test_scheduledlg, BUG385353_UnionIDDisplayNameInDropdown)
+{
+    AccountManager *mgr = AccountManager::getInstance();
+
+    DAccount::Ptr unionAccount(new DAccount(DAccount::Account_UnionID));
+    unionAccount->setAccountID("union-bug385353");
+    unionAccount->setAccountName("UnionAccount385353");
+    unionAccount->setDisplayName("张三的日历");
+    unionAccount->setDbusPath("/com/deepin/dataserver/Calendar/Union");
+    unionAccount->setDbusInterface("com.deepin.dataserver.Calendar.Union");
+    AccountItem::Ptr unionItem(new AccountItem(unionAccount, mgr));
+    mgr->m_unionAccountItem = unionItem;
+
+    DAccount::Ptr localAccount(new DAccount(DAccount::Account_Local));
+    localAccount->setAccountID("local-bug385353");
+    localAccount->setAccountName("LocalAccount385353");
+    localAccount->setDisplayName("My Local");
+    localAccount->setDbusPath("/com/deepin/dataserver/Calendar/Local");
+    localAccount->setDbusInterface("com.deepin.dataserver.Calendar.Local");
+    AccountItem::Ptr localItem(new AccountItem(localAccount, mgr));
+    mgr->m_localAccountItem = localItem;
+
+    Stub stub;
+    typedef void (*fptr_initJobType)(CScheduleDlg *);
+    fptr_initJobType p_initJobType = (fptr_initJobType)(&CScheduleDlg::initJobTypeComboBox);
+    stub.set(p_initJobType, stub_resize);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    bool foundUnion = false;
+    bool foundLocal = false;
+    for (int i = 0; i < mScheduleDlg->m_accountComBox->count(); ++i) {
+        QString label = mScheduleDlg->m_accountComBox->itemText(i);
+        QString id = mScheduleDlg->m_accountComBox->itemData(i).toString();
+        if (id == "union-bug385353") {
+            EXPECT_EQ(label.toStdString(), "张三的日历");
+            EXPECT_NE(label.toStdString(), "UOS ID");
+            foundUnion = true;
+        }
+        if (id == "local-bug385353") {
+            EXPECT_EQ(label.toStdString(), "Local calendar");
+            foundLocal = true;
+        }
+    }
+    EXPECT_TRUE(foundUnion);
+    EXPECT_TRUE(foundLocal);
+
+    mgr->m_unionAccountItem.clear();
+    mgr->m_localAccountItem.clear();
 }
 
 // void CScheduleDlg::slotAccoutBoxActivated(const QString &accountID)
