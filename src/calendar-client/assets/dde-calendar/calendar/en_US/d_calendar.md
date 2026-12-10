@@ -88,7 +88,7 @@ The sidebar shows calendar accounts and a mini-calendar view.
 </tr>
 <tr>
    <td>Calendar Account</td>
-   <td>Defaults to **Local Calendar**; after you log in to deepin ID or add a third-party account, **deepin ID** and the third-party accounts also appear in the list.</td>
+   <td>Defaults to **Local Calendar**; after you add a third-party account, the third-party account also appears in the list.</td>
 </tr>
 <tr>
    <td>Type</td>
@@ -261,27 +261,7 @@ Access management settings, view privacy policy, switch themes, view help, or le
 Click ![icon_menu](../common/icon_menu.svg) > **Manage** to:
 - Manage schedule types
 - Add third-party accounts
-- Sync schedule data/calendar settings to cloud via deepin ID
 - Configure general settings
-
-#### Cloud Sync
-
-Sync schedule data and settings to cloud via deepin ID.
-
-> ![notes](../common/notes.svg) Note: Not available on older deepin versions.
-
-**Logging In/Out**
-
-1. Click **Log In** in Account Settings.
-2. Log in via deepin ID/password, SMS, or WeChat scan.
-3. Click **Log Out** to sign out.
-
-**Sync Settings**
-1. While logged in, toggle **Schedules** and **General Settings** to enable/disable sync.
-2. Select sync frequency or choose **Manual Sync**.
-3. Click **Sync Now** for immediate sync.
-
-> ![notes](../common/notes.svg) Note: Requires enabling **deepin Cloud Sync** in Control Center.
 
 #### Adding a Third-Party Account
 
