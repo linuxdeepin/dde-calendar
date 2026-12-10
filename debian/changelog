@@ -1,3 +1,10 @@
+dde-calendar (6.6.13) unstable; urgency=medium
+
+  * docs: remove deepin ID cloud sync from calendar manual
+  * test: add bug-driven UT for PMS 385353 and 382579 in dde-calendar
+
+ -- Wang Yu <wangyu@uniontech.com>  Thu, 10 Dec 2026 15:56:16 +0800
+
 dde-calendar (6.6.12) unstable; urgency=medium
 
   * fix(at-spi): add AccessibleName for 3 missing widgets in dde-calendar
