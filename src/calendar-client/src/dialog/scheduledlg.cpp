@@ -1447,7 +1447,10 @@ void CScheduleDlg::slotAccountUpdate()
         const DAccount::Ptr account = item->getAccount();
         QString label = account->accountType() == DAccount::Account_Local
             ? tr("Local calendar")
-            : account->displayName();
+            : (account->accountType() == DAccount::Account_UnionID
+                ? account->accountName()
+                : (account->displayName().isEmpty() ? account->accountName()
+                                                    : account->displayName()));
         if (account->accountType() == DAccount::Account_CalDav) {
             const DCalDavAccountStatus status = gAccountManager->getCalDavAccountStatus(account->accountID());
             label = DCalDavProviderProfile::accountDisplayName(
