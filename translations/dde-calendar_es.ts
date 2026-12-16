@@ -79,7 +79,7 @@
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="271"/>
         <source>Sync Failed</source>
-        <translation>Error en la sincronización</translation>
+        <translation>Error de sincronización</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="238"/>
