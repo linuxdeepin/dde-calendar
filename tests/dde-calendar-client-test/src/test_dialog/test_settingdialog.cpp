@@ -4,6 +4,10 @@
 
 #include "test_settingdialog.h"
 
+// Free function defined in settingdialog.cpp — exposed for unit testing the
+// control-center page-path logic without DBus or dialog construction.
+extern QString controlCenterPagePathForVersion(int majorVersion);
+
 
 test_settingdialog::test_settingdialog()
 {
@@ -362,12 +366,26 @@ TEST_F(test_settingdialog, createTimeTypeWidget)
 }
 
 // void CSettingDialog::createControlCenterLink(QObject *obj)
-TEST_F(test_settingdialog, createControlCenterLink)
+// Tests the extracted page-path logic (controlCenterPagePathForVersion) which
+// determines the DBus ShowPage argument based on system major version.
+TEST_F(test_settingdialog, createControlCenterLink_V25_pagePath)
 {
-    if (!mConstructed) {
-        GTEST_SKIP() << "Requires constructed CSettingDialog instance";
-    }
-    GTEST_SKIP() << "Requires m_controlCenterProxy DBus connection";
+    // V25+ should navigate to "system/langAndFormat" (语言和区域),
+    // not "system/datetime" (时间和日期).
+    EXPECT_EQ(controlCenterPagePathForVersion(25), "system/langAndFormat");
+    EXPECT_NE(controlCenterPagePathForVersion(25), "system/datetime");
+}
+
+TEST_F(test_settingdialog, createControlCenterLink_V24_pagePath)
+{
+    // V24 (boundary: ver > 23) should also use the new path.
+    EXPECT_EQ(controlCenterPagePathForVersion(24), "system/langAndFormat");
+}
+
+TEST_F(test_settingdialog, createControlCenterLink_V23_pagePath)
+{
+    // V23 and below should use the legacy "datetime/region" path (regression protection).
+    EXPECT_EQ(controlCenterPagePathForVersion(23), "datetime/region");
 }
 
 // void CSettingDialog::createAccountCombobox(QObject *obj)
