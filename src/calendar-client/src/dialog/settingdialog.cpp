@@ -47,6 +47,16 @@ const QString ControlCenterDBusName = "org.deepin.dde.ControlCenter1";
 const QString ControlCenterDBusPath = "/org/deepin/dde/ControlCenter1";
 const QString ControlCenterPage = "datetime/region";
 
+// Returns the control-center page path for the given major version.
+// V25+ uses "system/langAndFormat" (语言和区域); older versions use "datetime/region".
+QString controlCenterPagePathForVersion(int majorVersion)
+{
+    if (majorVersion > 23) {
+        return QStringLiteral("system/langAndFormat");
+    }
+    return ControlCenterPage;
+}
+
 constexpr int kDeleteAccountContentSpacing = 3;
 constexpr int kSettingsDialogWidthIncrease = 100;
 
@@ -1331,13 +1341,8 @@ QWidget *CSettingDialog::createControlCenterLink(QObject *obj)
     myLabel->setFixedHeight(36);
     connect(myLabel, &DLabel::linkActivated, this, [this]{
         qCDebug(ClientLogger) << "Opening control center";
-        QString datePage = ControlCenterPage;
-        auto ver = DSysInfo::majorVersion().toInt();
-        if (ver > 23) {
-            // v25 control center has changed the datetime page.
-            datePage = "system/datetime";
-            qCDebug(ClientLogger) << "Using v25+ control center page:" << datePage;
-        }
+        QString datePage = controlCenterPagePathForVersion(DSysInfo::majorVersion().toInt());
+        qCDebug(ClientLogger) << "Using control center page:" << datePage;
         this->m_controlCenterProxy->ShowPage(datePage);
     });
     auto w = new QWidget(this);
