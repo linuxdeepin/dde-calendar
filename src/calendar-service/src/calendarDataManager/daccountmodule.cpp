@@ -507,11 +507,9 @@ bool DAccountModule::deleteScheduleTypeByID(const QString &typeID)
         && scheduleType->description() == QStringLiteral("CalDAV calendar")) {
         return deleteCalDavCalendarByScheduleTypeID(typeID);
     }
-    if (m_account->accountType() == DAccount::Account_CalDav
-        && scheduleType->description() == QStringLiteral("CalDAV category")) {
-        qCWarning(ServiceLogger) << "CalDAV category types cannot be deleted independently.";
-        return false;
-    }
+    // CalDAV category types: allow local soft-delete only.
+    // The remote category is not modified; the type is hidden locally.
+    // Next sync may re-create it if the remote category still exists.
     qCDebug(ServiceLogger) << "Deleting schedule type by ID:" << typeID << "for account:" << m_account->accountID();
     //如果日程类型被使用需要删除对应到日程信息
     if (m_accountDB->scheduleTypeByUsed(typeID)) {
@@ -605,10 +603,14 @@ bool DAccountModule::updateScheduleType(const QString &typeInfo)
     }
 
     // Remote CalDAV collection/category metadata is read-only, but the local
-    // display state must remain user-configurable and persistent across restarts.
+    // displayName, typeColor and showState must remain user-configurable and
+    // persistent across restarts. Only local fields are updated; the remote
+    // protocol fields (typeName, typePath, description) are never modified.
     if (m_account->accountType() == DAccount::Account_CalDav
         && isCalDavRemoteScheduleType(*oldScheduleType)) {
         const DScheduleType::ShowState oldShowState = oldScheduleType->showState();
+        oldScheduleType->setDisplayName(scheduleType->displayName());
+        oldScheduleType->setTypeColor(scheduleType->typeColor());
         oldScheduleType->setShowState(scheduleType->showState());
         oldScheduleType->setDtUpdate(QDateTime::currentDateTime());
         const bool isSucc = m_accountDB->updateScheduleType(oldScheduleType);
@@ -619,7 +621,7 @@ bool DAccountModule::updateScheduleType(const QString &typeInfo)
                 emit signalScheduleUpdate();
             }
         }
-        qCDebug(ServiceLogger) << "CalDAV schedule type display state update result:" << isSucc;
+        qCDebug(ServiceLogger) << "CalDAV schedule type local update result:" << isSucc;
         return isSucc;
     }
     qCDebug(ServiceLogger) << "oldScheduleType:" << oldScheduleType->typeID();

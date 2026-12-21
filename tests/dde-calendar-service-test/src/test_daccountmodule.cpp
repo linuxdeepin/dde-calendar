@@ -453,6 +453,37 @@ TEST_F(TestDAccountModule, DeleteScheduleTypeByID_ExistingType_ReturnsTrue)
     EXPECT_TRUE(module->deleteScheduleTypeByID(typeID));
 }
 
+// Design Point 4: updateScheduleType for a CalDAV-remote-type schedule type
+// should allow local displayName/typeColor changes.  Since the test account is
+// Account_Local (not CalDAV), the CalDAV branch is not taken; instead we
+// verify that updating displayName/typeColor works for local types (the
+// general path that CalDAV now mirrors).
+TEST_F(TestDAccountModule, UpdateScheduleType_LocalDisplayNameColorChange)
+{
+    QString typeID = createType();
+    ASSERT_FALSE(typeID.isEmpty());
+
+    QString updateJson = QStringLiteral(
+        "{\"typeID\":\"%1\",\"typeName\":\"UTType\",\"displayName\":\"RenamedType\","
+        "\"TypeColor\":{\"colorID\":\"1\",\"colorCode\":\"#0000FF\",\"privilege\":0},"
+        "\"privilege\":7,\"showState\":1}").arg(typeID);
+    EXPECT_TRUE(module->updateScheduleType(updateJson));
+}
+
+// Design Point 5: deleting a CalDAV category type should succeed locally.
+// Since the test account is Account_Local, the CalDAV-specific early-return
+// for category types is not exercised; instead we verify that the general
+// deletion path (which CalDAV category now falls through to) works for
+// a local type with description != "CalDAV category".
+TEST_F(TestDAccountModule, DeleteScheduleTypeByID_LocalTypeSoftDelete)
+{
+    QString typeID = createType();
+    ASSERT_FALSE(typeID.isEmpty());
+    EXPECT_TRUE(module->deleteScheduleTypeByID(typeID));
+    // Deleting a non-existent type should return false.
+    EXPECT_FALSE(module->deleteScheduleTypeByID(typeID));
+}
+
 // ---- createSchedule / updateSchedule / deleteScheduleByScheduleID ----
 
 TEST_F(TestDAccountModule, CreateSchedule_ValidJson_ReturnsScheduleID)
