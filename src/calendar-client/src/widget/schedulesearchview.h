@@ -11,6 +11,7 @@
 #include <DLabel>
 #include <DMenu>
 #include <DListWidget>
+#include <QHash>
 
 DWIDGET_USE_NAMESPACE
 class QVBoxLayout;
@@ -57,6 +58,7 @@ protected:
 
 private:
     void updateDateShow();
+    void updateLunarSearchItems(const QDate &start, const QDate &end);
     void createItemWidget(DSchedule::Ptr info, QDate date, int rtype);
     QListWidgetItem *createItemWidget(QDate date);
 private:
@@ -79,6 +81,7 @@ private:
     bool    keyPressUP = false;
     CScheduleSearchItem *m_selectItem = nullptr;
     QVector<CScheduleSearchItem *> m_scheduleSearchItem{};
+    QMultiHash<QDate, CScheduleSearchItem *> m_lunarSearchItems;
 };
 
 class CScheduleListWidget : public DListWidget
@@ -109,6 +112,8 @@ public:
     void setText(QColor tColor, QFont font);
     void setTimeC(QColor tColor, QFont font);
     void setData(DSchedule::Ptr vScheduleInfo, QDate date);
+    void setLunarDateText(const QString &text);
+    int preferredHeight() const;
     void setRoundtype(int rtype);
     void setTheMe(int type = 0);
     void setDurationSize(QFont font);
@@ -159,6 +164,7 @@ private:
     QColor m_tTextColor;
     QFont m_tFont;
     QDate m_date;
+    QString m_lunarDateText;
     MouseStatus m_mouseStatus;
     DMenu *m_rightMenu = nullptr;
     int m_roundtype = 1;

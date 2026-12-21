@@ -23,6 +23,7 @@
 
 DWIDGET_USE_NAMESPACE
 class CTimeEdit;
+class QGridLayout;
 class CScheduleDlg : public DCalendarDDialog
 {
     Q_OBJECT
@@ -162,6 +163,7 @@ private:
     void setWidgetEnabled(bool isEnabled);
 
     void resize();
+    void updateDateTimeLayout(bool showLunar);
 
     /**
      * @brief setOkBtnEnabled   根据选项设置保存按钮是否有效
@@ -179,6 +181,9 @@ private:
     ColorSeletorWidget *m_colorSeletorWideget = nullptr; //颜色选择器
     QLabel *m_contentLabel = nullptr;
     DTextEdit *m_textEdit = nullptr;
+    QGridLayout *m_beginDateTimeLayout = nullptr;
+    QGridLayout *m_endDateTimeLayout = nullptr;
+    QGridLayout *m_endRepeatLayout = nullptr;
     QLabel *m_beginTimeLabel = nullptr;
     CDateEdit *m_beginDateEdit = nullptr;
     CTimeEdit *m_beginTimeEdit = nullptr;
@@ -210,6 +215,7 @@ private:
     bool m_setAccept {false}; //是否设置返回代码为Rejected
     qint64 m_timeDiff = 0;             //开始时间和结束时间差，不算日期
     bool m_isMoreThenOneDay = false;
+    bool m_lunarDateTimeLayout = false;
 private:
     //日程
     DSchedule::Ptr m_scheduleDataInfo;

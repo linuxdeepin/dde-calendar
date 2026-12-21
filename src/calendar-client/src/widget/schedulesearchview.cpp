@@ -13,6 +13,8 @@
 #include "calendarmanage.h"
 #include "calendarglobalenv.h"
 #include "commondef.h"
+#include "lunarmanager.h"
+#include "units.h"
 
 
 #include <DPalette>
@@ -31,6 +33,13 @@
 #include <QShortcut>
 
 DGUI_USE_NAMESPACE
+
+namespace {
+constexpr int kSearchRowHeight = 35;
+constexpr int kSearchRowGap = 1;
+constexpr int kLunarRowPadding = 6;
+}
+
 CScheduleSearchItem::CScheduleSearchItem(QWidget *parent)
     : DLabel(parent)
     , m_rightMenu(new DMenu(this))
@@ -87,6 +96,20 @@ void CScheduleSearchItem::setData(DSchedule::Ptr vScheduleInfo, QDate date)
     m_ScheduleInfo = vScheduleInfo;
     m_date = date;
     update();
+}
+
+void CScheduleSearchItem::setLunarDateText(const QString &text)
+{
+    m_lunarDateText = text;
+    update();
+}
+
+int CScheduleSearchItem::preferredHeight() const
+{
+    if (!m_ScheduleInfo || !m_ScheduleInfo->lunar() || !isChineseEnv()) {
+        return kSearchRowHeight;
+    }
+    return kSearchRowHeight + QFontMetrics(m_timefont).height() + kLunarRowPadding;
 }
 
 void CScheduleSearchItem::setRoundtype(int rtype)
@@ -290,7 +313,7 @@ void CScheduleSearchItem::paintEvent(QPaintEvent *e)
     if (m_ScheduleInfo->allDay()) {
         datestr = tr("All Day");
     }
-    painter.drawText(QRect(12, 8, m_durationSize, labelBottomY - 16), flag, datestr);
+    painter.drawText(QRect(12, 8, m_durationSize, kSearchRowHeight - 16), flag, datestr);
 
     painter.save();
     DScheduleType::Ptr type =  gScheduleManager->getScheduleTypeByScheduleId(m_ScheduleInfo->scheduleTypeID());
@@ -301,7 +324,7 @@ void CScheduleSearchItem::paintEvent(QPaintEvent *e)
     pen.setWidth(2);
     painter.setPen(pen);
     //由于绘制的矩形大小的改变，所以需要调整起始和截止y坐标
-    painter.drawLine(m_durationSize + 17, m_borderframewY, m_durationSize + 17, labelBottomY);
+    painter.drawLine(m_durationSize + 17, m_borderframewY, m_durationSize + 17, kSearchRowHeight);
     painter.restore();
 
     painter.setFont(m_tFont);
@@ -329,8 +352,14 @@ void CScheduleSearchItem::paintEvent(QPaintEvent *e)
     if (tStr != str) {
         tStr = tStr + "...";
     }
-    this->setToolTip(str);
-    painter.drawText(QRect(m_durationSize + 17 + 9, 6, tilenameW, labelBottomY), Qt::AlignLeft, tStr);
+    setToolTip(m_lunarDateText.isEmpty() ? str : str + QLatin1Char('\n') + m_lunarDateText);
+    painter.drawText(QRect(m_durationSize + 17 + 9, 6, tilenameW, kSearchRowHeight - 6), Qt::AlignLeft, tStr);
+    if (!m_lunarDateText.isEmpty()) {
+        painter.setFont(m_timefont);
+        painter.setPen(textcolor);
+        painter.drawText(QRect(12, kSearchRowHeight - 2, width() - 24, labelBottomY - kSearchRowHeight),
+                         Qt::AlignLeft | Qt::AlignVCenter, m_lunarDateText);
+    }
 
     //存在焦点时绘制边框
     if (m_tabFocus) {
@@ -502,6 +531,10 @@ CScheduleSearchView::CScheduleSearchView(QWidget *parent)
 
     connect(m_gradientItemList, &CScheduleListWidget::signalListWidgetClicked, this, &CScheduleSearchView::slotListWidgetClicked);
     connect(gScheduleManager, &ScheduleManager::signalSearchScheduleUpdate, this, &CScheduleSearchView::slotScearedScheduleUpdate);
+    connect(gLunarManager, &LunarManager::lunarInfoReady, this, &CScheduleSearchView::updateLunarSearchItems);
+    connect(gLunarManager, &LunarManager::huangLiDayReady, this, [this](const QDate &date) {
+        updateLunarSearchItems(date, date);
+    });
 }
 
 CScheduleSearchView::~CScheduleSearchView()
@@ -552,6 +585,7 @@ void CScheduleSearchView::clearSearch()
     qCDebug(ClientLogger) << "CScheduleSearchView::clearSearch";
     m_searchStr.clear();
     m_vlistData.clear();
+    m_lunarSearchItems.clear();
     m_scheduleSearchItem.clear();
     //窗口隐藏后初始化对应的状态
     hasScheduleShow = false;
@@ -623,6 +657,7 @@ void CScheduleSearchView::updateDateShow()
         }
     }
 
+    m_lunarSearchItems.clear();
     m_gradientItemList->clear();
     m_labellist.clear();
     m_scheduleSearchItem.clear();
@@ -744,8 +779,18 @@ void CScheduleSearchView::createItemWidget(DSchedule::Ptr info, QDate date, int 
     timeFont.setWeight(QFont::Light);
 
     gwi->setTimeC(m_btimecolor, timeFont);
-    gwi->setFixedSize(m_maxWidth - 15, 35);
     gwi->setData(gd, date);
+    const int rowHeight = gwi->preferredHeight();
+    gwi->setFixedSize(m_maxWidth - 15, rowHeight);
+    if (gd->lunar() && isChineseEnv()) {
+        const bool firstItemForDate = !m_lunarSearchItems.contains(date);
+        m_lunarSearchItems.insert(date, gwi);
+        if (gLunarManager->hasHuangLiDay(date)) {
+            gwi->setLunarDateText(gLunarManager->getHuangLiFullName(date));
+        } else if (firstItemForDate) {
+            gLunarManager->getHuangLiDayAsync(date);
+        }
+    }
     gwi->setRoundtype(rtype);
     //将搜索到的日程添加到容器
     m_scheduleSearchItem.append(gwi);
@@ -753,11 +798,34 @@ void CScheduleSearchView::createItemWidget(DSchedule::Ptr info, QDate date, int 
     connect(gwi, &CScheduleSearchItem::signalSelectCurrentItem, this, &CScheduleSearchView::slotSelectCurrentItem);
 
     QListWidgetItem *listItem = new QListWidgetItem;
-    listItem->setSizeHint(QSize(m_maxWidth - 15, 36)); //每次改变Item的高度
+    listItem->setSizeHint(QSize(m_maxWidth - 15, rowHeight + kSearchRowGap));
     listItem->setFlags(Qt::ItemIsAutoTristate);
     m_gradientItemList->addItem(listItem);
     m_gradientItemList->setItemWidget(listItem, gwi);
     m_labellist.append(gwi);
+}
+
+void CScheduleSearchView::updateLunarSearchItems(const QDate &start, const QDate &end)
+{
+    const auto updateDate = [this](const QDate &date) {
+        auto it = m_lunarSearchItems.constFind(date);
+        if (it == m_lunarSearchItems.constEnd() || !gLunarManager->hasHuangLiDay(date)) {
+            return;
+        }
+        const QString text = gLunarManager->getHuangLiFullName(date);
+        for (; it != m_lunarSearchItems.constEnd() && it.key() == date; ++it) {
+            it.value()->setLunarDateText(text);
+        }
+    };
+    if (start == end) {
+        updateDate(start);
+        return;
+    }
+    for (const QDate &date : m_lunarSearchItems.uniqueKeys()) {
+        if (date >= start && date <= end) {
+            updateDate(date);
+        }
+    }
 }
 
 QListWidgetItem *CScheduleSearchView::createItemWidget(QDate date)
@@ -874,19 +942,18 @@ void CScheduleSearchView::slotListWidgetClicked()
 void CScheduleSearchView::resizeEvent(QResizeEvent *event)
 {
     // qCDebug(ClientLogger) << "CScheduleSearchView::resizeEvent";
-    for (int i = 0; i < m_gradientItemList->count(); i++) {
-        QListWidgetItem *item11 = m_gradientItemList->item(i);
-        item11->setSizeHint(QSize(m_maxWidth - 5, 36)); //每次改变Item的高度
-    }
-    for (int i = 0; i < m_labellist.count(); i++) {
-        m_labellist.at(i)->setFixedSize(m_maxWidth - 20, 35);
-        m_labellist.at(i)->update();
-    }
-    if (m_gradientItemList->count() == 1) {
-        QListWidgetItem *item11 = m_gradientItemList->item(0);
-        item11->setSizeHint(QSize(m_maxWidth - 20, qRound(height() * 0.7978))); //每次改变Item的高度
-        m_labellist.at(0)->setFixedSize(m_maxWidth - 20, qRound(height() * 0.7978));
-        m_labellist.at(0)->update();
+    for (int i = 0; i < m_gradientItemList->count(); ++i) {
+        auto *row = m_gradientItemList->item(i);
+        auto *widget = m_gradientItemList->itemWidget(row);
+        if (!widget) {
+            continue;
+        }
+        const auto *scheduleItem = qobject_cast<CScheduleSearchItem *>(widget);
+        const int rowHeight = !hasScheduleShow ? qRound(height() * 0.7978)
+                                              : (scheduleItem ? scheduleItem->preferredHeight() : kSearchRowHeight);
+        row->setSizeHint(QSize(m_maxWidth - 5, rowHeight + kSearchRowGap));
+        widget->setFixedSize(m_maxWidth - 20, rowHeight);
+        widget->update();
     }
     if (m_gradientItemList->count() > 1) {
         if (m_currentItem != nullptr) {

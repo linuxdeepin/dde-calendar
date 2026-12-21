@@ -37,6 +37,7 @@ static bool stub_getFestivalMonth(void*, quint32, quint32, FestivalInfo &info)
 static bool stub_getHuangLiDay_ymd(void*, quint32, quint32, quint32, CaHuangLiDayInfo &info)
 {
     info.mGanZhiYear = "甲子";
+    info.mZodiac = "鼠";
     info.mLunarMonthName = "正月";
     info.mLunarDayName = "初一";
     return true;
@@ -241,6 +242,117 @@ TEST_F(TestLunarManager, GetHuangLiShortName)
     QDate date(2025, 6, 15);
     QString name = manager->getHuangLiShortName(date);
     EXPECT_FALSE(name.isEmpty());
+}
+// getHuangLiFullName - normal date (uses default stub: 甲子/鼠/正月/初一)
+TEST_F(TestLunarManager, GetHuangLiFullNameNormal)
+{
+    QDate date(2026, 12, 31);
+    EXPECT_EQ(manager->getHuangLiFullName(date), QStringLiteral("甲子鼠年 正月初一"));
+}
+
+// getHuangLiFullName - spring festival boundary (before Spring Festival: 丙午马年 腊月初八)
+TEST_F(TestLunarManager, GetHuangLiFullNameSpringFestivalBefore)
+{
+    QDate date(2027, 1, 15);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QString::fromUtf8("丙午");
+    info.mZodiac = QString::fromUtf8("马");
+    info.mLunarMonthName = QString::fromUtf8("腊月");
+    info.mLunarDayName = QString::fromUtf8("初八");
+    manager->m_lunarInfoMap[date] = info;
+    QString name = manager->getHuangLiFullName(date);
+    EXPECT_TRUE(name.contains(QString::fromUtf8("丙午")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("马")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("腊月")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("初八")));
+}
+
+// getHuangLiFullName - spring festival boundary (Spring Festival day: 丁未羊年 正月初一)
+TEST_F(TestLunarManager, GetHuangLiFullNameSpringFestivalDay)
+{
+    QDate date(2027, 2, 6);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QString::fromUtf8("丁未");
+    info.mZodiac = QString::fromUtf8("羊");
+    info.mLunarMonthName = QString::fromUtf8("正月");
+    info.mLunarDayName = QString::fromUtf8("初一");
+    manager->m_lunarInfoMap[date] = info;
+    QString name = manager->getHuangLiFullName(date);
+    EXPECT_TRUE(name.contains(QString::fromUtf8("丁未")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("羊")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("正月")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("初一")));
+}
+
+// getHuangLiFullName - leap month (contains 闰)
+TEST_F(TestLunarManager, GetHuangLiFullNameLeapMonth)
+{
+    QDate date(2023, 4, 5);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QString::fromUtf8("癸卯");
+    info.mZodiac = QString::fromUtf8("兔");
+    info.mLunarMonthName = QString::fromUtf8("闰二月");
+    info.mLunarDayName = QString::fromUtf8("十五");
+    manager->m_lunarInfoMap[date] = info;
+    QString name = manager->getHuangLiFullName(date);
+    EXPECT_TRUE(name.contains(QString::fromUtf8("癸卯")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("兔")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("闰")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("二月")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("十五")));
+}
+
+// getHuangLiShortName - regression test (unchanged behavior)
+TEST_F(TestLunarManager, GetHuangLiShortNameUnchanged)
+{
+    QDate date(2025, 6, 15);
+    QString name = manager->getHuangLiShortName(date);
+    EXPECT_FALSE(name.isEmpty());
+    EXPECT_FALSE(name.contains(QString::fromUtf8("甲子")));
+    EXPECT_FALSE(name.contains(QString::fromUtf8("鼠")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("正月")));
+    EXPECT_TRUE(name.contains(QString::fromUtf8("初一")));
+}
+
+// getHuangLiFullName - winter month 23 (bug report: 2026-12-31 should show 冬月廿三)
+TEST_F(TestLunarManager, GetHuangLiFullNameWinterMonth23)
+{
+    QDate date(2026, 12, 31);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QString::fromUtf8("丙午");
+    info.mZodiac = QString::fromUtf8("马");
+    info.mLunarMonthName = QString::fromUtf8("冬月");
+    info.mLunarDayName = QString::fromUtf8("廿三");
+    manager->m_lunarInfoMap[date] = info;
+    EXPECT_EQ(manager->getHuangLiFullName(date), QStringLiteral("丙午马年 冬月廿三"));
+}
+
+TEST_F(TestLunarManager, GetHuangLiFullNameWithoutZodiac)
+{
+    const QDate date(2026, 12, 31);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QStringLiteral("丙午");
+    info.mLunarMonthName = QStringLiteral("冬月");
+    info.mLunarDayName = QStringLiteral("廿三");
+    manager->m_lunarInfoMap[date] = info;
+
+    EXPECT_TRUE(manager->getHuangLiFullName(date).isEmpty());
+}
+
+// hasHuangLiDay - cached vs uncached (search view preloading pattern)
+TEST_F(TestLunarManager, HasHuangLiDayCachedVsUncached)
+{
+    QDate cachedDate(2027, 1, 15);
+    QDate uncachedDate(2027, 2, 6);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QString::fromUtf8("丙午");
+    info.mZodiac = QString::fromUtf8("马");
+    info.mLunarMonthName = QString::fromUtf8("腊月");
+    info.mLunarDayName = QString::fromUtf8("初八");
+    manager->m_lunarInfoMap[cachedDate] = info;
+
+    EXPECT_TRUE(manager->hasHuangLiDay(cachedDate));
+    EXPECT_FALSE(manager->hasHuangLiDay(uncachedDate));
 }
 
 // getHuangLiDayMap

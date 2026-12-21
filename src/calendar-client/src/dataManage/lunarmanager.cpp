@@ -188,6 +188,24 @@ QString LunarManager::getHuangLiShortName(const QDate &date)
 }
 
 /**
+ * @brief LunarManager::getHuangLiFullName
+ * 获取当天的农历完整名（干支年+生肖年+农历月日）
+ * @param date 请求日期
+ * @return 农历完整名（如「丙午马年 冬月廿三」）
+ */
+QString LunarManager::getHuangLiFullName(const QDate &date)
+{
+    qCDebug(ClientLogger) << "Getting HuangLi full name for date:" << date.toString();
+    CaHuangLiDayInfo info = getHuangLiDay(date);
+    if (!isValidHuangLiDayInfo(info) || info.mZodiac.isEmpty()) {
+        return {};
+    }
+    QString fullName = info.mGanZhiYear + info.mZodiac + QStringLiteral("年 ") + info.mLunarMonthName + info.mLunarDayName;
+    qCDebug(ClientLogger) << "HuangLi full name:" << fullName;
+    return fullName;
+}
+
+/**
  * @brief LunarManager::queryLunarInfo
  * 查询农历信息
  * @param startDate 开始时间

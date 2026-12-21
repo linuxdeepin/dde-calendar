@@ -202,7 +202,7 @@ void CDayWindow::updateShowLunar()
 
     if (gLunarManager->hasHuangLiDay(currentDate)) {
         CaHuangLiDayInfo _huangLiInfo = getLunarInfo();
-        m_LunarLabel->setText(tr("Lunar") + _huangLiInfo.mLunarMonthName + _huangLiInfo.mLunarDayName);
+        m_LunarLabel->setText(gLunarManager->getHuangLiFullName(currentDate));
         m_daymonthView->setHuangLiInfo(_huangLiInfo);
     } else {
         m_LunarLabel->clear();

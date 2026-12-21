@@ -210,7 +210,7 @@ void CDateEdit::slotSelectionChanged()
 
 QString CDateEdit::getLunarName(const QDate &date)
 {
-    QString lunarName = gLunarManager->getHuangLiShortName(date);
+    QString lunarName = gLunarManager->getHuangLiFullName(date);
     // qCDebug(ClientLogger) << "CDateEdit::getLunarName - Date:" << date << "Lunar name:" << lunarName;
     return lunarName;
 }
