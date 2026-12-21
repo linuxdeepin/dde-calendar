@@ -45,6 +45,9 @@ public:
     //获取所有帐户信息
     QString getAccountList();
 
+    //导出全部日程（跳过节假日类型）
+    bool exportAllSchedules(const QString &icsFilePath);
+
     //获取通用设置
     QString getCalendarGeneralSettings();
     //设置通用设置

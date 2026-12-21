@@ -10,6 +10,7 @@
 #include "dcalendargeneralsettings.h"
 #include "units.h"
 #include "dbus_call_stub.h"
+#include "dscheduletype.h"
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -19,6 +20,9 @@
 #include <QTimer>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
+#include <QFile>
+#include <QTextStream>
 
 // Test fixture for DAccountManageModule
 // The constructor is complex: it creates SyncFileManage (DBus),
@@ -1137,4 +1141,127 @@ TEST_F(TestDAccountManageModule, CtorLambda_AccountSyncFinished_NoPending_NoCras
         emit s_module->m_calDavSyncJobManager.accountSyncFinished(
             "ut-no-such-acc", true, QString(),
             DCalDavTransport::Response{}, DCalDavErrorCode::NoError, false));
+}
+
+// ---- exportAllSchedules ----
+
+TEST_F(TestDAccountManageModule, ExportAllSchedules_InvalidPath_ReturnsFalse)
+{
+    EXPECT_FALSE(s_module->exportAllSchedules("/nonexistent/path/file.ics"));
+}
+
+TEST_F(TestDAccountManageModule, ExportAllSchedules_WithSchedule_ReturnsTrue)
+{
+    if (s_module->m_accountModuleMap.isEmpty()) {
+        GTEST_SKIP() << "No account modules available";
+    }
+    auto module = s_module->m_accountModuleMap.first();
+    ASSERT_NE(module, nullptr);
+
+    // Create a user schedule type (privilege = 7 = Read|Write|Delete)
+    QString typeJson = QStringLiteral(
+        "{\"typeName\":\"UTExportAll\",\"displayName\":\"UTExportAll\","
+        "\"TypeColor\":{\"colorID\":\"\",\"colorCode\":\"#FF0000\",\"privilege\":0},"
+        "\"privilege\":7,\"showState\":1}");
+    QString typeID = module->createScheduleType(typeJson);
+    ASSERT_FALSE(typeID.isEmpty());
+
+    // Create a schedule in the type
+    QString ics = QStringLiteral(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "UID:export-all-test-%1\r\n"
+        "DTSTART:20260831T120000Z\r\n"
+        "DTEND:20260831T130000Z\r\n"
+        "SUMMARY:ExportAllTestEvent\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n").arg(QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
+    QString schedJson = QStringLiteral("{\"schedule\":\"%1\",\"type\":\"%2\"}")
+                            .arg(QString(ics).replace("\"", "\\\"").replace("\r\n", "\\r\\n"))
+                            .arg(typeID);
+    QString scheduleID = module->createSchedule(schedJson);
+    ASSERT_FALSE(scheduleID.isEmpty());
+
+    // Export all schedules
+    QTemporaryFile tmpFile;
+    ASSERT_TRUE(tmpFile.open());
+    QString icsPath = tmpFile.fileName();
+    tmpFile.close();
+
+    EXPECT_TRUE(s_module->exportAllSchedules(icsPath));
+
+    // Verify the file exists and contains VEVENT
+    QFile file(icsPath);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    QString fileContent = QString::fromUtf8(file.readAll());
+    file.close();
+    EXPECT_TRUE(fileContent.contains("BEGIN:VEVENT"));
+    EXPECT_TRUE(fileContent.contains("ExportAllTestEvent"));
+}
+
+TEST_F(TestDAccountManageModule, ExportAllSchedules_HolidayTypeExcluded)
+{
+    if (s_module->m_accountModuleMap.isEmpty()) {
+        GTEST_SKIP() << "No account modules available";
+    }
+    auto module = s_module->m_accountModuleMap.first();
+    ASSERT_NE(module, nullptr);
+
+    // Create a holiday type (privilege = 0 = None, should be excluded)
+    QString holidayJson = QStringLiteral(
+        "{\"typeName\":\"UTHoliday\",\"displayName\":\"UTHoliday\","
+        "\"TypeColor\":{\"colorID\":\"\",\"colorCode\":\"#00FF00\",\"privilege\":0},"
+        "\"privilege\":0,\"showState\":1}");
+    QString holidayTypeID = module->createScheduleType(holidayJson);
+    ASSERT_FALSE(holidayTypeID.isEmpty());
+
+    // Create a schedule in the holiday type
+    QString holidayIcs = QStringLiteral(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "UID:export-holiday-test-%1\r\n"
+        "DTSTART:20260101T000000Z\r\n"
+        "DTEND:20260101T235959Z\r\n"
+        "SUMMARY:HolidayEventShouldBeExcluded\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n").arg(QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
+    QString holidaySchedJson = QStringLiteral("{\"schedule\":\"%1\",\"type\":\"%2\"}")
+                                   .arg(QString(holidayIcs).replace("\"", "\\\"").replace("\r\n", "\\r\\n"))
+                                   .arg(holidayTypeID);
+    QString holidaySchedID = module->createSchedule(holidaySchedJson);
+    ASSERT_FALSE(holidaySchedID.isEmpty());
+
+    // Create a user type (privilege = 7)
+    QString userJson = QStringLiteral(
+        "{\"typeName\":\"UTUser\",\"displayName\":\"UTUser\","
+        "\"TypeColor\":{\"colorID\":\"\",\"colorCode\":\"#0000FF\",\"privilege\":0},"
+        "\"privilege\":7,\"showState\":1}");
+    QString userTypeID = module->createScheduleType(userJson);
+    ASSERT_FALSE(userTypeID.isEmpty());
+
+    // Create a schedule in the user type
+    QString userIcs = QStringLiteral(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        "UID:export-user-test-%1\r\n"
+        "DTSTART:20260214T120000Z\r\n"
+        "DTEND:20260214T130000Z\r\n"
+        "SUMMARY:UserEventShouldBeIncluded\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n").arg(QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
+    QString userSchedJson = QStringLiteral("{\"schedule\":\"%1\",\"type\":\"%2\"}")
+                                .arg(QString(userIcs).replace("\"", "\\\"").replace("\r\n", "\\r\\n"))
+                                .arg(userTypeID);
+    QString userSchedID = module->createSchedule(userSchedJson);
+    ASSERT_FALSE(userSchedID.isEmpty());
+
+    // Export all schedules
+    QTemporaryFile tmpFile;
+    ASSERT_TRUE(tmpFile.open());
+    QString icsPath = tmpFile.fileName();
+    tmpFile.close();
+
+    EXPECT_TRUE(s_module->exportAllSchedules(icsPath));
+
+    // Verify the holiday schedule is excluded and user schedule is included
+    QFile file(icsPath);
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    QString fileContent = QString::fromUtf8(file.readAll());
+    file.close();
+    EXPECT_FALSE(fileContent.contains("HolidayEventShouldBeExcluded"));
+    EXPECT_TRUE(fileContent.contains("UserEventShouldBeIncluded"));
 }

@@ -39,6 +39,14 @@
 #include <DFontSizeManager>
 #include <DSpinner>
 #include <DToolButton>
+#include <DDialog>
+#include <DDesktopServices>
+
+#include <QFileDialog>
+#include <QStandardPaths>
+#include <QEventLoop>
+
+#include "dbus/dbusaccountmanagerrequest.h"
 
 #include <qglobal.h>
 #include <qloggingcategory.h>
@@ -48,6 +56,13 @@ const QString ControlCenterDBusPath = "/org/deepin/dde/ControlCenter1";
 const QString ControlCenterPage = "datetime/region";
 
 constexpr int kDeleteAccountContentSpacing = 3;
+
+namespace {
+QString exportAllIcsDirectory()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+}
+}
 constexpr int kSettingsDialogWidthIncrease = 100;
 
 using namespace SettingWidget;
@@ -241,6 +256,7 @@ void CSettingDialog::initView()
         QMenu *typeMenu = new QMenu(moreButton);
         typeMenu->addAction(m_typeAddAction);
         typeMenu->addAction(m_typeImportAction);
+        typeMenu->addAction(m_typeExportAllAction);
         connect(moreButton, &DToolButton::clicked, moreButton, [moreButton, typeMenu]() {
             const QSize menuSize = typeMenu->sizeHint();
             typeMenu->popup(moreButton->mapToGlobal(
@@ -427,6 +443,7 @@ void CSettingDialog::initConnect()
             refreshScheduleTypeActions);
     connect(m_typeAddAction, &QAction::triggered, this, &CSettingDialog::slotTypeAddBtnClickded);
     connect(m_typeImportAction, &QAction::triggered, this, &CSettingDialog::slotTypeImportBtnClickded);
+    connect(m_typeExportAllAction, &QAction::triggered, this, &CSettingDialog::slotTypeExportAllBtnClickded);
     //当日常类型超过上限时，更新添加菜单项的状态
     connect(m_scheduleTypeWidget, &JobTypeListView::signalAddStatusChanged,
             this, [this](bool) {
@@ -466,6 +483,7 @@ void CSettingDialog::initData()
     //日程类型添加按钮初始化
     m_typeAddAction->setEnabled(m_scheduleTypeWidget->canAdd());
     m_typeImportAction->setEnabled(m_scheduleTypeWidget->canAdd());
+    m_typeExportAllAction->setEnabled(true);
     qCDebug(ClientLogger) << "Schedule type add button enabled:" << m_scheduleTypeWidget->canAdd();
     //同步频率数据初始化
     {
@@ -558,6 +576,8 @@ void CSettingDialog::initTypeAddWidget()
     m_typeAddAction = new QAction(tr("Add event type"), this);
     m_typeImportAction = new QAction(tr("Import ICS file"), this);
     m_typeImportAction->setToolTip(tr("Import events from an ICS file"));
+    m_typeExportAllAction = new QAction(tr("Export all schedules"), this);
+    m_typeExportAllAction->setToolTip(tr("Export all schedules to an ICS file"));
 }
 
 void CSettingDialog::initScheduleTypeWidget()
@@ -934,6 +954,48 @@ void CSettingDialog::slotTypeImportBtnClickded()
     qCDebug(ClientLogger) << "Import schedule type button clicked";
     if (m_scheduleTypeWidget) {
         m_scheduleTypeWidget->slotImportScheduleType();
+    }
+}
+
+void CSettingDialog::slotTypeExportAllBtnClickded()
+{
+    qCDebug(ClientLogger) << "Export all schedules button clicked";
+    const QString filename = QFileDialog::getSaveFileName(
+        nullptr, tr("Export all schedules"),
+        exportAllIcsDirectory() + "/全部日程.ics",
+        tr("ICS files (*.ics)"));
+    if (filename.isEmpty()) {
+        qCDebug(ClientLogger) << "Export all schedules cancelled: no file selected";
+        return;
+    }
+
+    DbusAccountManagerRequest request(this);
+    bool success = false;
+    QEventLoop event;
+    DDialog waitDialog(this);
+    waitDialog.setMessage(tr("Exporting, please wait..."));
+    waitDialog.setModal(true);
+    waitDialog.show();
+
+    connect(&request, &DbusAccountManagerRequest::signalExportAllSchedulesFinish,
+            this, [&success, &event](bool result) {
+                success = result;
+                QTimer::singleShot(500, &event, &QEventLoop::quit);
+            });
+
+    request.exportAllSchedules(filename);
+    event.exec();
+    waitDialog.hide();
+
+    if (success) {
+        qCDebug(ClientLogger) << "Export all schedules successful, showing file:" << filename;
+        DDesktopServices::showFileItem(filename);
+    } else {
+        qCWarning(ClientLogger) << "Export all schedules failed";
+        DDialog msgDialog(this);
+        msgDialog.setMessage(tr("Export failed"));
+        msgDialog.addButton(tr("OK"), true);
+        msgDialog.exec();
     }
 }
 

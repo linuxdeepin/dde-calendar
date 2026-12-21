@@ -46,12 +46,14 @@ public:
     QString accountListJson;
     QString generalSettingsJson;
     QString calDavStatusListJson;
+    QString m_lastExportPath;
 
 public slots:
     // asyncCall targets
     QString getAccountList() { calledMethods << "getAccountList"; return accountListJson; }
     QString getCalendarGeneralSettings() { calledMethods << "getCalendarGeneralSettings"; return generalSettingsJson; }
     bool isSupportUid() { calledMethods << "isSupportUid"; return isSupportUidValue; }
+    bool exportAllSchedules(const QString &icsFilePath) { calledMethods << "exportAllSchedules"; m_lastExportPath = icsFilePath; return true; }
     void calendarIsShow(bool) { calledMethods << "calendarIsShow"; }
 
     QDBusVariant firstDayOfWeekSource() const
@@ -623,6 +625,26 @@ TEST(DbusAccountManagerRequestTest, SlotCallFinished_ErrorPath_RetriesGetAccount
     pumpEvents(500);
 
     SUCCEED();
+}
+
+// ---- exportAllSchedules (async) ----
+
+TEST(DbusAccountManagerRequestTest, ExportAllSchedules_TriggersAsyncCall)
+{
+    BusGuard guard;
+    if (!guard.ensure()) GTEST_SKIP() << "Session bus unavailable or service owned";
+
+    DbusAccountManagerRequest request;
+    QSignalSpy spy(&request, &DbusAccountManagerRequest::signalExportAllSchedulesFinish);
+    request.exportAllSchedules(QStringLiteral("/tmp/test_export_all.ics"));
+    pumpEvents(500);
+
+    EXPECT_TRUE(guard.svc.calledMethods.contains("exportAllSchedules"));
+    EXPECT_EQ(guard.svc.m_lastExportPath, QStringLiteral("/tmp/test_export_all.ics"));
+    EXPECT_GE(spy.count(), 1);
+    if (spy.count() >= 1) {
+        EXPECT_TRUE(spy.at(0).at(0).toBool());
+    }
 }
 
 #include "test_dbusaccountmanagerrequest.moc"

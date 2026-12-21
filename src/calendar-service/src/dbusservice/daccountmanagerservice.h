@@ -30,6 +30,8 @@ public slots:
      * @return
      */
     Q_SCRIPTABLE QString getAccountList();
+    //导出全部日程
+    Q_SCRIPTABLE bool exportAllSchedules(const QString &icsFilePath);
     //稍后提醒相关接口
     Q_SCRIPTABLE void remindJob(const QString &accountID, const QString &alarmID);
 

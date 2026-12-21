@@ -891,6 +891,30 @@
             <translation>从 ICS 文件导入日程</translation>
         </message>
         <message>
+            <source>Export all schedules</source>
+            <translation>导出全部日程</translation>
+        </message>
+        <message>
+            <source>Export all schedules to an ICS file</source>
+            <translation>导出全部日程到 ICS 文件</translation>
+        </message>
+        <message>
+            <source>Exporting, please wait...</source>
+            <translation>正在导出，请稍候...</translation>
+        </message>
+        <message>
+            <source>Export failed</source>
+            <translation>导出失败</translation>
+        </message>
+        <message>
+            <source>ICS files (*.ics)</source>
+            <translation>ICS 文件 (*.ics)</translation>
+        </message>
+        <message>
+            <source>OK</source>
+            <translation>确定</translation>
+        </message>
+        <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="733" />
             <source>Cancel</source>
             <comment>button</comment>

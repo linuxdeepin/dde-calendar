@@ -32,6 +32,8 @@ public:
 
     //获取帐户列表
     void getAccountList();
+    //导出全部日程
+    void exportAllSchedules(const QString &icsFilePath);
     //根据帐户id下拉数据
     void downloadByAccountID(const QString &accountID);
     void requestCalDavManualSync(const QString &accountID, const QString &requestID);
@@ -70,6 +72,7 @@ public:
 signals:
     //获取帐户列表数据完成信号
     void signalGetAccountListFinish(DAccount::List accountList);
+    void signalExportAllSchedulesFinish(bool success);
     //获取通用设置完成信号
     void signalGetGeneralSettingsFinish(DCalendarGeneralSettings::Ptr ptr);
     //获取是否支持UID完成信号
