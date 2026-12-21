@@ -119,6 +119,11 @@ void DbusAccountManagerRequest::getAccountList()
     asyncCall("getAccountList");
 }
 
+void DbusAccountManagerRequest::exportAllSchedules(const QString &icsFilePath)
+{
+    asyncCall("exportAllSchedules", {QVariant(icsFilePath)});
+}
+
 /**
  * @brief DbusAccountManagerRequest::downloadByAccountID
  * 根据帐户id下拉数据
@@ -402,6 +407,11 @@ void DbusAccountManagerRequest::slotCallFinished(CDBusPendingCallWatcher *call)
     } else if (call->getmember() == "resolveAllCalDavConflicts") {
         QDBusPendingReply<bool> reply = *call;
         ret = reply.argumentAt<0>() ? 0 : 1;
+    } else if (call->getmember() == "exportAllSchedules") {
+        QDBusPendingReply<bool> reply = *call;
+        const bool success = reply.argumentAt<0>();
+        emit signalExportAllSchedulesFinish(success);
+        ret = success ? 0 : 1;
     } else if (call->getmember() == "setCalendarGeneralSettings") {
         qCDebug(ClientLogger) << "Processing setCalendarGeneralSettings response";
         canCall = false;

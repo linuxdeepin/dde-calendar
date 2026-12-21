@@ -17,6 +17,9 @@
 #include "dcaldavsyncstatusmapper.h"
 #include "dcaldavtransport.h"
 #include "dbusnotify.h"
+#include "dscheduletype.h"
+
+#include <QTemporaryFile>
 #include <qstandardpaths.h>
 #include <QUrl>
 #include <QCoreApplication>
@@ -1889,4 +1892,67 @@ void DAccountManageModule::slotClientIsOpen()
         DServiceExitControl exitControl;
         exitControl.setClientIsOpen(!strResult.isEmpty());
     }
+}
+
+// 导出全部日程（跳过节假日类型）
+bool DAccountManageModule::exportAllSchedules(const QString &icsFilePath)
+{
+    qCDebug(ServiceLogger) << "Exporting all schedules to" << icsFilePath;
+    CalendarCore::MemCalStore::Ptr mainCal(new CalendarCore::MemCalStore(nullptr));
+
+    for (auto iter = m_accountModuleMap.constBegin(); iter != m_accountModuleMap.constEnd(); ++iter) {
+        const DAccountModule::Ptr &module = iter.value();
+        if (!module) {
+            continue;
+        }
+
+        // 获取该账户全部日程类型
+        QString typeListJson = module->getScheduleTypeList();
+        DScheduleType::List typeList;
+        if (!DScheduleType::fromJsonListString(typeList, typeListJson)) {
+            qCWarning(ServiceLogger) << "Failed to parse schedule type list for account" << iter.key();
+            continue;
+        }
+
+        for (const auto &typeInfo : typeList) {
+            // 跳过节假日类型（privilege == None）
+            if (typeInfo->privilege() == DScheduleType::None) {
+                continue;
+            }
+
+            // 导出单个类型到临时文件
+            QTemporaryFile tmpFile;
+            if (!tmpFile.open()) {
+                qCWarning(ServiceLogger) << "Failed to create temp file for export";
+                continue;
+            }
+            QString tmpPath = tmpFile.fileName();
+            tmpFile.close();
+
+            if (!module->exportSchedule(tmpPath, typeInfo->typeID())) {
+                continue;
+            }
+
+            // 加载临时 ICS 文件并合并到主 CalStore
+            CalendarCore::MemCalStore::Ptr tmpCal(new CalendarCore::MemCalStore(nullptr));
+            CalendarCore::IcsCodec icalformat;
+            if (!icalformat.load(tmpCal, tmpPath)) {
+                qCWarning(ServiceLogger) << "Failed to load exported ICS file for type" << typeInfo->typeID();
+                continue;
+            }
+
+            for (const auto &event : tmpCal->events()) {
+                mainCal->addEvent(event);
+            }
+        }
+    }
+
+    if (mainCal->events().isEmpty()) {
+        qCInfo(ServiceLogger) << "No schedules to export";
+        return false;
+    }
+
+    qCDebug(ServiceLogger) << "Exporting" << mainCal->events().count() << "schedules.";
+    CalendarCore::IcsCodec icalformat;
+    return icalformat.save(mainCal, icsFilePath);
 }

@@ -51,6 +51,17 @@ QString DAccountManagerService::getAccountList()
     return accountList;
 }
 
+bool DAccountManagerService::exportAllSchedules(const QString &icsFilePath)
+{
+    qCDebug(ServiceLogger) << "Exporting all schedules to" << icsFilePath;
+    DServiceExitControl exitControl;
+    if (!clientWhite(0)) {
+        qCDebug(ServiceLogger) << "Client not whitelisted, canceling export all schedules";
+        return false;
+    }
+    return m_accountManager->exportAllSchedules(icsFilePath);
+}
+
 void DAccountManagerService::remindJob(const QString &accountID, const QString &alarmID)
 {
     qCDebug(ServiceLogger) << "Processing remind job for accountID:" << accountID << "alarmID:" << alarmID;

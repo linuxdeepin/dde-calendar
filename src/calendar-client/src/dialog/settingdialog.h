@@ -56,6 +56,7 @@ public slots:
     void slotDeleteCalDavAccountFinished(bool success);
     void slotTypeAddBtnClickded();
     void slotTypeImportBtnClickded();
+    void slotTypeExportAllBtnClickded();
     void slotSetUosSyncFreq(int freq);
     void slotUosManualSync();
     void slotNetworkStateChange(DOANetWorkDBus::NetWorkState state);
@@ -117,6 +118,7 @@ private:
 
     QAction *m_typeAddAction = nullptr;
     QAction *m_typeImportAction = nullptr;
+    QAction *m_typeExportAllAction = nullptr;
 
     JobTypeListView *m_scheduleTypeWidget = nullptr;
 
