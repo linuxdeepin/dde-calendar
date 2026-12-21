@@ -5,6 +5,7 @@
 #include "schedulemanager.h"
 #include "commondef.h"
 #include "dcaldavaccountstatus.h"
+#include "configsettings.h"
 
 namespace {
 
@@ -16,7 +17,18 @@ bool isScheduleVisible(const DSchedule::Ptr &schedule)
 
     const DScheduleType::Ptr type = gAccountManager->getScheduleTypeByScheduleTypeId(
         schedule->scheduleTypeID());
-    return type.isNull() || type->showState() == DScheduleType::Show;
+    if (type.isNull()) {
+        return true;
+    }
+    if (type->showState() != DScheduleType::Show) {
+        return false;
+    }
+    //节假日日程类型（privilege == None）受开关控制
+    if (type->privilege() == DScheduleType::Privilege::None
+        && !gSetting->getShowFestivalSchedule()) {
+        return false;
+    }
+    return true;
 }
 
 DSchedule::List visibleSchedules(const DSchedule::List &schedules)

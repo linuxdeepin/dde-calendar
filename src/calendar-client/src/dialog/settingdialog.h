@@ -66,6 +66,8 @@ public slots:
     void slotSyncStateChange(DAccount::AccountSyncState state);
     void slotSyncTimeout();
 
+    void slotShowFestivalScheduleChanged(const QString &key, const QVariant &value);
+
 private:
     void initFirstDayofWeekWidget();
     void initTimeTypeWidget();
