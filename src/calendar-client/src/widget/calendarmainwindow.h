@@ -39,6 +39,7 @@ class AnimationStackedWidget;
 class CScheduleDataManage;
 class CTitleWidget;
 class CMyScheduleView;
+class CScheduleDlg;
 
 class Calendarmainwindow : public DMainWindow
 {
@@ -108,6 +109,8 @@ private slots:
     void slotSwitchView(const int viewIndex);
     //新建日程
     void slotNewSchedule();
+    //快速添加日程（独立弹窗）
+    void slotQuickAddSchedule();
     void slotOpenSettingDialog();
     //触发隐藏政策
     void slotShowPrivacy();
@@ -155,6 +158,8 @@ private:
     QPoint m_startPos;
 
     CMyScheduleView *m_dlg = Q_NULLPTR;
+
+    QPointer<CScheduleDlg> m_quickAddDlg;
 
     bool m_firstPaintDone = false;
     bool m_clientShowSyncScheduled = false;

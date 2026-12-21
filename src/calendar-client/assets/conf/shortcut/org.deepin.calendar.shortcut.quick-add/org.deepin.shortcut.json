@@ -1,0 +1,39 @@
+{
+    "id": "org.deepin.calendar.shortcut.quick-add",
+    "name": {
+        "value": "Quick Add Event",
+        "description": "Quick Add Event"
+    },
+    "description": {
+        "value": "Quickly add a new calendar event",
+        "description": "Quickly add a new calendar event"
+    },
+    "type": "shortcut",
+    "hotkeys": [],
+    "triggerType": 1,
+    "triggerValue": "dbus-send --session --print-reply --dest=org.deepin.calendar.Shortcut /org/deepin/calendar/Shortcut org.deepin.calendar.Shortcut.Activate",
+    "settings": {
+        "description": {
+            "value": "Calendar Quick Add",
+            "description": "Calendar Quick Add Event"
+        },
+        "enabled": {
+            "value": true,
+            "serial": 0,
+            "flags": [],
+            "name": "enabled",
+            "description": "enabled",
+            "permissions": "",
+            "visibility": "private"
+        },
+        "modifiable": {
+            "value": true,
+            "serial": 0,
+            "flags": [],
+            "name": "modifiable",
+            "description": "modifiable",
+            "permissions": "",
+            "visibility": "private"
+        }
+    }
+}

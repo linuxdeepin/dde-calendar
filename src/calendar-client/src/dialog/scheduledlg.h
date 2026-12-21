@@ -34,6 +34,7 @@ public:
     };
 
     CScheduleDlg(int type, QWidget *parent = nullptr, const bool isAllDay = true);
+    void setQuickAddMode();
     ~CScheduleDlg() override;
     void setData(const DSchedule::Ptr &info);
     void setDate(const QDateTime &date);
