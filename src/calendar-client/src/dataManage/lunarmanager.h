@@ -33,6 +33,8 @@ public:
 
     //获取当天的农历月日期和日日期名
     QString getHuangLiShortName(const QDate &date);
+    //获取当天的农历完整名（干支年+生肖年+农历月日）
+    QString getHuangLiFullName(const QDate &date);
     //查询农历信息
     void queryLunarInfo(const QDate &startDate, const QDate &stopDate);
     //查询节假日信息

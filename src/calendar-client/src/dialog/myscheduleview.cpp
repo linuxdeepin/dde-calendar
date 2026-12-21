@@ -10,6 +10,7 @@
 #include "cscheduleoperation.h"
 #include "lunarmanager.h"
 #include "commondef.h"
+#include "units.h"
 #include "dcaldavaccountstatus.h"
 #include "dcaldavprofile.h"
 
@@ -298,9 +299,11 @@ QString CMyScheduleView::getDataByFormat(const QDate &date, QString format)
 {
     qCDebug(ClientLogger) << "Getting formatted date for:" << date << "with format:" << format;
     QString name = date.toString(format);
-    if (m_scheduleInfo->lunar()) {
-        //接入农历时间
-        name += gLunarManager->getHuangLiShortName(date);
+    if (m_scheduleInfo->lunar() && isChineseEnv()) {
+        const QString lunarName = gLunarManager->getHuangLiFullName(date);
+        if (!lunarName.isEmpty()) {
+            name += QLatin1Char(' ') + lunarName;
+        }
         qCDebug(ClientLogger) << "Added lunar calendar info to date:" << name;
     }
     return name;
