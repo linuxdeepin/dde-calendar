@@ -39,42 +39,42 @@
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="246"/>
         <source>Unable to parse the data returned by the server. Please verify the server address or try again later.</source>
-        <translation type="unfinished"/>
+        <translation>No se pueden interpretar los datos devueltos por el servidor. Compruebe la dirección del servidor o inténtelo de nuevo más tarde.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="240"/>
         <source>The server certificate is invalid.</source>
-        <translation type="unfinished"/>
+        <translation>El certificado del servidor no es válido.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="242"/>
         <source>Incorrect username or password. Please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nombre de usuario o contraseña incorrectos. Inténtelo de nuevo.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="244"/>
         <source>This server does not support CalDAV. Please check your network server address.</source>
-        <translation type="unfinished"/>
+        <translation>Este servidor no admite CalDAV. Compruebe la dirección del servidor.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="248"/>
         <source>The server denied access.</source>
-        <translation type="unfinished"/>
+        <translation>El servidor denegó el acceso.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="258"/>
         <source>The server request timed out.</source>
-        <translation type="unfinished"/>
+        <translation>Se agotó el tiempo de espera de la solicitud al servidor.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="261"/>
         <source>Unable to connect to the server. Please check your network connection and server address.</source>
-        <translation type="unfinished"/>
+        <translation>No se puede conectar con el servidor. Compruebe la conexión de red y la dirección del servidor.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="265"/>
         <source>Synchronization failed.</source>
-        <translation type="unfinished"/>
+        <translation>Error de sincronización.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="271"/>
@@ -84,32 +84,32 @@
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="238"/>
             <source>The server request is invalid.</source>
-            <translation type="unfinished"/>
+            <translation>La solicitud al servidor no es válida.</translation>
         </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="250"/>
             <source>The server is busy. Please try again later.</source>
-            <translation type="unfinished"/>
+            <translation>El servidor está ocupado. Inténtelo de nuevo más tarde.</translation>
         </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="252"/>
             <source>The server is unavailable. Please try again later.</source>
-            <translation type="unfinished"/>
+            <translation>El servidor no está disponible. Inténtelo de nuevo más tarde.</translation>
         </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="254"/>
             <source>The calendar data conflicts with the server.</source>
-            <translation type="unfinished"/>
+            <translation>Los datos del calendario entran en conflicto con los del servidor.</translation>
         </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="256"/>
             <source>The server returned too much data. Please try again later.</source>
-            <translation type="unfinished"/>
+            <translation>El servidor devolvió demasiados datos. Inténtelo de nuevo más tarde.</translation>
         </message>
     <message>
             <location filename="../src/calendar-client/src/dataManage/accountmanager.cpp" line="263"/>
             <source>Unable to save calendar data. Please try again later.</source>
-            <translation type="unfinished"/>
+            <translation>No se pueden guardar los datos del calendario. Inténtelo de nuevo más tarde.</translation>
         </message>
 </context>
 <context>
@@ -270,22 +270,22 @@
             <location filename="../src/calendar-client/src/customWidget/scheduleRemindWidget.cpp" line="198"/>
             <location filename="../src/calendar-client/src/dialog/myscheduleview.cpp" line="181"/>
         <source>UOS ID</source>
-        <translation type="unfinished"/>
+        <translation>UOS ID</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/scheduleRemindWidget.cpp" line="209"/>
         <source>Source: %1</source>
-        <translation type="unfinished"/>
+        <translation>Origen: %1</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/scheduleRemindWidget.cpp" line="184"/>
         <source>Organizer</source>
-        <translation type="unfinished"/>
+        <translation>Organizador</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/scheduleRemindWidget.cpp" line="185"/>
         <source>Attendees</source>
-        <translation type="unfinished"/>
+        <translation>Asistentes</translation>
     </message>
 </context>
 <context>
@@ -572,7 +572,7 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/scheduledlg.cpp" line="1443"/>
         <source>UOS ID</source>
-        <translation type="unfinished"/>
+        <translation>UOS ID</translation>
     </message>
 </context>
 <context>
@@ -827,32 +827,32 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="217"/>
         <source>More</source>
-        <translation type="unfinished"/>
+        <translation>Más</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="249"/>
         <source>Third-party accounts</source>
-        <translation type="unfinished"/>
+        <translation>Cuentas de terceros</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="258"/>
         <source>Add</source>
-        <translation type="unfinished"/>
+        <translation>Añadir</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="307"/>
         <source>Sync items</source>
-        <translation type="unfinished"/>
+        <translation>Elementos a sincronizar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="308"/>
         <source>Sync interval</source>
-        <translation type="unfinished"/>
+        <translation>Intervalo de sincronización</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="515"/>
         <source>Add event type</source>
-        <translation type="unfinished"/>
+        <translation>Añadir tipo de evento</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="516"/>
@@ -862,53 +862,53 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="517"/>
         <source>Import events from an ICS file</source>
-        <translation type="unfinished"/>
+        <translation>Importar eventos desde un archivo ICS</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="716"/>
         <source>Remove Calendar Account</source>
-        <translation type="unfinished"/>
+        <translation>Quitar cuenta de calendario</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="724"/>
         <source>Are you sure you want to remove the account &quot;%1&quot;?</source>
-        <translation type="unfinished"/>
+        <translation>¿Está seguro de que desea quitar la cuenta «%1»?</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="728"/>
         <source>Also remove synced events from this calendar</source>
-        <translation type="unfinished"/>
+        <translation>Quitar también los eventos sincronizados de este calendario</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="733"/>
         <source>Cancel</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Cancelar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="734"/>
         <source>Delete</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Borrar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="869"/>
         <source>Last sync time</source>
-        <translation type="unfinished"/>
+        <translation>Última sincronización</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="793"/>
         <source>Syncing...</source>
-        <translation type="unfinished"/>
+        <translation>Sincronizando…</translation>
     </message>
     <message>
         <source>Last sync: %1</source>
-        <translation type="unfinished"/>
+        <translation>Última sincronización: %1</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1010"/>
         <source>Local account</source>
-        <translation type="unfinished"/>
+        <translation>Cuenta local</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1155"/>
@@ -1046,12 +1046,12 @@
     <message>
             <location filename="../src/calendar-client/src/widget/calendarmainwindow.cpp" line="1316"/>
         <source>%1 does not allow creating events. Please check account permissions.</source>
-        <translation type="unfinished"/>
+        <translation>%1 no permite crear eventos. Compruebe los permisos de la cuenta.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/widget/calendarmainwindow.cpp" line="1319"/>
         <source>Unable to connect to the server. Please check your network connection and server address.</source>
-        <translation type="unfinished"/>
+        <translation>No se puede conectar con el servidor. Compruebe la conexión de red y la dirección del servidor.</translation>
     </message>
 </context>
 <context>
@@ -1187,12 +1187,12 @@
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="575"/>
         <source>You are deleting an event type</source>
-        <translation type="unfinished"/>
+        <translation>Va a borrar un tipo de evento</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="576"/>
         <source>All events under this type will be deleted and cannot be recovered</source>
-        <translation type="unfinished"/>
+        <translation>Se borrarán todos los eventos de este tipo y no se podrán recuperar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="577"/>
@@ -1209,29 +1209,29 @@
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="214"/>
         <source>Edit</source>
-        <translation type="unfinished"/>
+        <translation>Editar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="220"/>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="234"/>
         <source>Export</source>
-        <translation type="unfinished"/>
+        <translation>Exportar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="324"/>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="427"/>
         <source>ICS files (*.ics)</source>
-        <translation type="unfinished"/>
+        <translation>Archivos ICS (*.ics)</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="426"/>
         <source>Export ICS file</source>
-        <translation type="unfinished"/>
+        <translation>Exportar archivo ICS</translation>
     </message>
         <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="217"/>
             <source>Delete</source>
-            <translation type="unfinished"/>
+            <translation>Borrar</translation>
         </message>
 </context>
 <context>
@@ -1302,17 +1302,17 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="57"/>
         <source>UOS ID</source>
-        <translation type="unfinished"/>
+        <translation>UOS ID</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="62"/>
         <source>Third-party accounts</source>
-        <translation type="unfinished"/>
+        <translation>Cuentas de terceros</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="78"/>
         <source>Associated account</source>
-        <translation type="unfinished"/>
+        <translation>Cuenta asociada</translation>
     </message>
 </context>
 <context>
@@ -1473,7 +1473,7 @@
     <message>
             <location filename="../src/calendar-client/src/widget/settingWidget/userloginwidget.cpp" line="208"/>
         <source>Not signed in</source>
-        <translation type="unfinished"/>
+        <translation>Sin iniciar sesión</translation>
     </message>
 </context>
 <context>
@@ -1505,156 +1505,156 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="40"/>
         <source>:</source>
-        <translation type="unfinished"/>
+        <translation>:</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="50"/>
         <source>Add Calendar Account</source>
-        <translation type="unfinished"/>
+        <translation>Añadir cuenta de calendario</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="73"/>
         <source>Select account type</source>
-        <translation type="unfinished"/>
+        <translation>Seleccionar tipo de cuenta</translation>
     </message>
         <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="494"/>
             <source>Please select an account type</source>
-            <translation type="unfinished"/>
+            <translation>Seleccione un tipo de cuenta</translation>
         </message>
         <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="502"/>
             <source>Please enter a valid server address</source>
-            <translation type="unfinished"/>
+            <translation>Introduzca una dirección de servidor válida</translation>
         </message>
         <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="506"/>
             <source>Please enter username</source>
-            <translation type="unfinished"/>
+            <translation>Introduzca el nombre de usuario</translation>
         </message>
         <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="510"/>
             <source>Please enter password</source>
-            <translation type="unfinished"/>
+            <translation>Introduzca la contraseña</translation>
         </message>
 
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="84"/>
         <source>Automatically filled after selecting account type</source>
-        <translation type="unfinished"/>
+        <translation>Se rellena automáticamente al seleccionar el tipo de cuenta</translation>
     </message>
     <message>
         <source>Enter server address</source>
-        <translation type="unfinished"/>
+        <translation>Introduzca la dirección del servidor</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="85"/>
         <source>Enter username or email</source>
-        <translation type="unfinished"/>
+        <translation>Introduzca el nombre de usuario o el correo</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="86"/>
         <source>Enter password</source>
-        <translation type="unfinished"/>
+        <translation>Introduzca la contraseña</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="93"/>
         <source>Account Type</source>
-        <translation type="unfinished"/>
+        <translation>Tipo de cuenta</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="94"/>
         <source>Server Address</source>
-        <translation type="unfinished"/>
+        <translation>Dirección del servidor</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="95"/>
         <source>Username</source>
-        <translation type="unfinished"/>
+        <translation>Nombre de usuario</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="96"/>
         <source>Password</source>
-        <translation type="unfinished"/>
+        <translation>Contraseña</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="107"/>
         <source>Cancel</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Cancelar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="108"/>
         <source>Sign In</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Iniciar sesión</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="199"/>
         <source>Edit Account</source>
-        <translation type="unfinished"/>
+        <translation>Editar cuenta</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="200"/>
         <source>Save</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Guardar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="207"/>
         <source>Leave empty to keep the current password</source>
-        <translation type="unfinished"/>
+        <translation>Déjelo vacío para mantener la contraseña actual</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="250"/>
         <source>Unable to save the account password. Please try again.</source>
-        <translation type="unfinished"/>
+        <translation>No se pudo guardar la contraseña de la cuenta. Inténtelo de nuevo.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="490"/>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="542"/>
         <source>Please enter a valid server address.</source>
-        <translation type="unfinished"/>
+        <translation>Introduzca una dirección de servidor válida.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="545"/>
         <source>Please enter the correct username.</source>
-        <translation type="unfinished"/>
+        <translation>Introduzca el nombre de usuario correcto.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="546"/>
         <source>Please enter the correct password.</source>
-        <translation type="unfinished"/>
+        <translation>Introduzca la contraseña correcta.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="555"/>
         <source>Incorrect username or password. Please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nombre de usuario o contraseña incorrectos. Inténtelo de nuevo.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="569"/>
         <source>This server does not support CalDAV. Please check your network server address.</source>
-        <translation type="unfinished"/>
+        <translation>Este servidor no admite CalDAV. Compruebe la dirección del servidor.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="559"/>
         <source>The server rejected your login request. Please check your account permissions.</source>
-        <translation type="unfinished"/>
+        <translation>El servidor rechazó el inicio de sesión. Compruebe los permisos de la cuenta.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="561"/>
         <source>Unable to parse the data returned by the server. Please verify the server address or try again later.</source>
-        <translation type="unfinished"/>
+        <translation>No se pueden interpretar los datos devueltos por el servidor. Compruebe la dirección del servidor o inténtelo de nuevo más tarde.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="563"/>
         <source>The server certificate is invalid.</source>
-        <translation type="unfinished"/>
+        <translation>El certificado del servidor no es válido.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountdialog.cpp" line="567"/>
         <source>Unable to connect to the server. Please check your network connection and server address.</source>
-        <translation type="unfinished"/>
+        <translation>No se puede conectar con el servidor. Compruebe la conexión de red y la dirección del servidor.</translation>
     </message>
     </context>
     <context>
@@ -1662,77 +1662,77 @@
         <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="299"/>
             <source>Sync Failed</source>
-            <translation type="unfinished"/>
+            <translation>Error de sincronización</translation>
         </message>
     <message>
         <source>Last sync: %1</source>
-        <translation type="unfinished"/>
+        <translation>Última sincronización: %1</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="46"/>
         <source>Last sync time</source>
-        <translation type="unfinished"/>
+        <translation>Última sincronización</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="140"/>
         <source>Not added</source>
-        <translation type="unfinished"/>
+        <translation>No añadida</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="146"/>
         <source>Add</source>
-        <translation type="unfinished"/>
+        <translation>Añadir</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="199"/>
         <source>Pending synchronization</source>
-        <translation type="unfinished"/>
+        <translation>Sincronización pendiente</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="199"/>
         <source>Delete</source>
-        <translation type="unfinished"/>
+        <translation>Borrar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="256"/>
         <source>Sync conflict</source>
-        <translation type="unfinished"/>
+        <translation>Conflicto de sincronización</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="257"/>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="320"/>
         <source>A synchronization conflict was detected. The server version will replace the local changes.</source>
-        <translation type="unfinished"/>
+        <translation>Se detectó un conflicto de sincronización. La versión del servidor reemplazará los cambios locales.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="262"/>
         <source>Sync Failed: %1</source>
-        <translation type="unfinished"/>
+        <translation>Error de sincronización: %1</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="263"/>
         <source>Deleting...</source>
-        <translation type="unfinished"/>
+        <translation>Borrando…</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="263"/>
         <source>Syncing...</source>
-        <translation type="unfinished"/>
+        <translation>Sincronizando…</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="276"/>
         <source>Sync Now</source>
-        <translation type="unfinished"/>
+        <translation>Sincronizar ahora</translation>
     </message>
     <message>
         <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="302"/>
         <source>Calendar synchronization conflict</source>
-        <translation type="unfinished"/>
+        <translation>Conflicto de sincronización del calendario</translation>
     </message>
     <message>
         <location filename="../src/calendar-client/src/dialog/caldavaccountlistwidget.cpp" line="308"/>
         <source>Use server version</source>
-        <translation type="unfinished"/>
+        <translation>Usar la versión del servidor</translation>
     </message>
     </context>
     <context>
@@ -1773,17 +1773,17 @@
     <message>
             <location filename="../src/calendar-client/src/widget/sidebarWidget/sidebaritemwidget.cpp" line="347"/>
         <source>Sync</source>
-        <translation type="unfinished"/>
+        <translation>Sincronizar</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/widget/sidebarWidget/sidebaritemwidget.cpp" line="346"/>
         <source>Deleting...</source>
-        <translation type="unfinished"/>
+        <translation>Borrando…</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/widget/sidebarWidget/sidebaritemwidget.cpp" line="347"/>
         <source>Syncing...</source>
-        <translation type="unfinished"/>
+        <translation>Sincronizando…</translation>
     </message>
     </context>
 </TS>
