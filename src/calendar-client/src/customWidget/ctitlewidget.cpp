@@ -15,6 +15,7 @@
 #include <QEvent>
 #include <QKeyEvent>
 #include <QFocusEvent>
+#include <QMenu>
 
 CTitleWidget::CTitleWidget(QWidget *parent)
     : QWidget(parent)
@@ -126,6 +127,28 @@ CTitleWidget::CTitleWidget(QWidget *parent)
     //设置+
     m_newScheduleBtn->setIcon(style.standardIcon(DStyle::SP_IncreaseElement));
 
+    //筛选按钮
+    m_filterBtn = new DIconButton(this);
+    m_filterBtn->setObjectName("FilterBtn");
+    m_filterBtn->setAccessibleName("FilterBtn");
+    m_filterBtn->setFixedSize(36, 36);
+    m_filterBtn->setIconSize(QSize(16, 16));
+    updateFilterIcon();
+    connect(m_filterBtn, &DIconButton::clicked, this, &CTitleWidget::showFilterWidget);
+    connect(DGuiApplicationHelper::instance(), &DGuiApplicationHelper::themeTypeChanged,
+            this, &CTitleWidget::updateFilterIcon);
+
+    //筛选浮层
+    m_filterWidget = new SearchFilterWidget();
+    m_filterWidget->setWindowFlags(Qt::Popup);
+    m_filterWidget->setFixedWidth(300);
+    m_filterWidget->hide();
+    connect(m_filterWidget, &SearchFilterWidget::signalFilterConfirmed, this, [this](const SearchFilter &filter) {
+        m_filterWidget->hide();
+        updateFilterIcon();
+        emit signalFilterChanged(filter);
+    });
+
     //除新建日程按钮外的控件放在这个widget内，因为这些控件会根据窗口的大小显示变化而变化
     QWidget *leftWidget = new QWidget(this);
     {
@@ -139,6 +162,7 @@ CTitleWidget::CTitleWidget(QWidget *parent)
         layout->addWidget(m_searchEdit, Qt::AlignCenter);
         layout->addStretch();
         layout->addWidget(m_searchPush, Qt::AlignRight);
+        layout->addWidget(m_filterBtn, Qt::AlignRight);
         leftWidget->setLayout(layout);
     }
 
@@ -264,6 +288,27 @@ void CTitleWidget::updateSidebarIconStatus()
 {
     qCDebug(ClientLogger) << "CTitleWidget::updateSidebarIconStatus";
     m_sidebarIcon->setIcon(QIcon::fromTheme("dde_calendar_sidebar"));
+}
+
+void CTitleWidget::updateFilterIcon()
+{
+    qCDebug(ClientLogger) << "CTitleWidget::updateFilterIcon";
+    if (m_filterWidget && !m_filterWidget->filter().isDefault()) {
+        m_filterBtn->setIcon(QIcon::fromTheme("dde_calendar_filter_active"));
+    } else {
+        m_filterBtn->setIcon(QIcon::fromTheme("dde_calendar_filter"));
+    }
+}
+
+void CTitleWidget::showFilterWidget()
+{
+    qCDebug(ClientLogger) << "CTitleWidget::showFilterWidget";
+    if (!m_filterWidget)
+        return;
+    QPoint pos = m_filterBtn->mapToGlobal(QPoint(0, m_filterBtn->height()));
+    int x = pos.x() + m_filterBtn->width() - m_filterWidget->width();
+    m_filterWidget->move(x, pos.y());
+    m_filterWidget->show();
 }
 
 void CTitleWidget::resizeEvent(QResizeEvent *event)

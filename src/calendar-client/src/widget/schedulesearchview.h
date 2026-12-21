@@ -7,6 +7,7 @@
 
 #include "dschedule.h"
 #include "schedulemanager.h"
+#include "searchfilterwidget.h"
 
 #include <DLabel>
 #include <DMenu>
@@ -34,6 +35,8 @@ public:
     bool getHasScheduleShow();
     bool getScheduleStatus();
     void deleteSchedule();
+    void setFilter(const SearchFilter &filter);
+    SearchFilter getFilter() const;
 signals:
     void signalSelectSchedule(const DSchedule::Ptr &scheduleInfo);
     void signalScheduleHide();
@@ -57,6 +60,7 @@ protected:
 
 private:
     void updateDateShow();
+    bool shouldShowSchedule(const DSchedule::Ptr &schedule) const;
     void createItemWidget(DSchedule::Ptr info, QDate date, int rtype);
     QListWidgetItem *createItemWidget(QDate date);
 private:
@@ -79,6 +83,7 @@ private:
     bool    keyPressUP = false;
     CScheduleSearchItem *m_selectItem = nullptr;
     QVector<CScheduleSearchItem *> m_scheduleSearchItem{};
+    SearchFilter m_filter;
 };
 
 class CScheduleListWidget : public DListWidget

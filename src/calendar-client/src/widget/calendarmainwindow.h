@@ -6,6 +6,7 @@
 #define CALENDARMAINWINDOW_H
 
 #include "dschedule.h"
+#include "searchfilterwidget.h"
 #include "jobtypelistview.h"
 #include "settingdialog.h"
 
@@ -116,6 +117,7 @@ private slots:
     //设置最大大小
     void slotSetMaxSize();
     void slotSearchFocusSwitch();
+    void slotFilterChanged(const SearchFilter &filter);
     //帐户侧边栏状态发生改变事件
     void slotSidebarStatusChange(bool);
 

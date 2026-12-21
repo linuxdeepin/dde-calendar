@@ -10,6 +10,7 @@
 #include <QWidget>
 #include <DSearchEdit>
 #include <DIconButton>
+#include "searchfilterwidget.h"
 
 DWIDGET_USE_NAMESPACE
 
@@ -63,6 +64,8 @@ private:
     void updateSidebarIconStatus();
     void updateSearchIcon();
     void updateSearchEditPlaceHolder();
+    void updateFilterIcon();
+    void showFilterWidget();
 
 protected:
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
@@ -73,6 +76,7 @@ signals:
     void signalSearchFocusSwitch();
     //侧边栏状态发生改变
     void signalSidebarStatusChange(bool);
+    void signalFilterChanged(const SearchFilter &filter);
 public slots:
     /**
      * @brief slotShowSearchEdit    搜索按钮点击下切换搜索框
@@ -95,6 +99,8 @@ private:
     DSearchEdit *m_searchEdit {nullptr};
     DIconButton *m_newScheduleBtn {nullptr}; //全局的新建日程按钮
     DIconButton *m_searchPush {nullptr};
+    DIconButton *m_filterBtn {nullptr};
+    SearchFilterWidget *m_filterWidget {nullptr};
     QString     m_strPlaceHolder;
     Title_State m_showState {Title_State_Normal};
     bool m_clickShowLeft = false;

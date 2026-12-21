@@ -640,7 +640,9 @@ void CScheduleSearchView::updateDateShow()
         for (int i = 0 ; i < _iterator.value().size(); ++i) {
             //如果开始时间日期为显示日期则显示,跨天日程只显示一个
             if (_iterator.value().at(i)->dtStart().date() == _iterator.key() || _iterator == m_vlistData.constBegin()) {
-                _showInfo.append(_iterator.value().at(i));
+                if (shouldShowSchedule(_iterator.value().at(i))) {
+                    _showInfo.append(_iterator.value().at(i));
+                }
             }
         }
         if (_showInfo.size() > 0) {
@@ -798,14 +800,10 @@ void CScheduleSearchView::slotsetSearch(QString str)
     if (str.isEmpty())
         return;
     m_searchStr = str;
-    QDateTime date = QDateTime::currentDateTime();
-    QDateTime bDate = date.addMonths(-6);
-
-    if (bDate.date() < QDate(1900, 1, 1)) {
-        qCWarning(ClientLogger) << "Start date is before 1900, adjusting to 1900-01-01";
-        bDate.setDate(QDate(1900, 1, 1));
-    }
-    QDateTime eDate = date.addMonths(6);
+    QDate startDate, endDate;
+    m_filter.computeDateRange(startDate, endDate);
+    QDateTime bDate(startDate);
+    QDateTime eDate(endDate);
     //查询搜索
     gScheduleManager->searchSchedule(str, bDate, eDate);
 }
@@ -821,6 +819,41 @@ void CScheduleSearchView::slotSelectSchedule(const DSchedule::Ptr &scheduleInfo)
 {
     qCDebug(ClientLogger) << "CScheduleSearchView::slotSelectSchedule";
     emit signalSelectSchedule(scheduleInfo);
+}
+
+void CScheduleSearchView::setFilter(const SearchFilter &filter)
+{
+    qCDebug(ClientLogger) << "CScheduleSearchView::setFilter";
+    m_filter = filter;
+}
+
+SearchFilter CScheduleSearchView::getFilter() const
+{
+    return m_filter;
+}
+
+bool CScheduleSearchView::shouldShowSchedule(const DSchedule::Ptr &schedule) const
+{
+    if (schedule.isNull())
+        return false;
+
+    if (m_filter.objectType == SearchFilter::FestivalOnly) {
+        if (!CScheduleOperation::isFestival(schedule))
+            return false;
+    } else if (m_filter.objectType == SearchFilter::ScheduleOnly) {
+        if (CScheduleOperation::isFestival(schedule))
+            return false;
+    }
+
+    if (!m_filter.selectedAccountTypes.isEmpty()) {
+        AccountItem::Ptr account = gAccountManager->getAccountItemByScheduleTypeId(schedule->scheduleTypeID());
+        if (account && account->getAccount()) {
+            if (!m_filter.selectedAccountTypes.contains(account->getAccount()->accountType()))
+                return false;
+        }
+    }
+
+    return true;
 }
 
 /**
