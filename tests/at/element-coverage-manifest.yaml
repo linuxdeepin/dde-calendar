@@ -1,0 +1,161 @@
+version: '1.0'
+source: at-case-authoring:element-map.yaml
+scan_total: 31
+elements:
+  YearButton:
+    role: push button
+    ui_name: 年视图
+    desc: 切换到年视图按钮
+    locator: accessible_id
+  MonthButton:
+    role: push button
+    ui_name: 月视图
+    desc: 切换到月视图按钮
+    locator: accessible_id
+  WeekButton:
+    role: push button
+    ui_name: 周视图
+    desc: 切换到周视图按钮
+    locator: accessible_id
+  DayButton:
+    role: push button
+    ui_name: 日视图
+    desc: 切换到日视图按钮
+    locator: accessible_id
+  SearchEdit:
+    role: text
+    ui_name: 搜索输入框
+    desc: 标题栏搜索输入框
+    locator: accessible_id
+  SearchPush:
+    role: push button
+    ui_name: 搜索
+    desc: 标题栏搜索确认按钮
+    locator: accessible_id
+  NewScheduleBtn:
+    role: push button
+    ui_name: 新建日程
+    desc: 新建日程按钮
+    locator: accessible_id
+  DialogIconButton:
+    role: push button
+    ui_name: 日期跳转
+    desc: 打开日期跳转弹窗的按钮
+    locator: accessible_id
+  YearEdit:
+    role: text
+    ui_name: 年份输入框
+    desc: 日期跳转-年份输入
+    locator: accessible_id
+  MonthEdit:
+    role: text
+    ui_name: 月份输入框
+    desc: 日期跳转-月份输入
+    locator: accessible_id
+  DayEdit:
+    role: text
+    ui_name: 日期输入框
+    desc: 日期跳转-日期输入
+    locator: accessible_id
+  JumpButton:
+    role: push button
+    ui_name: 跳转
+    desc: 日期跳转-跳转按钮
+    locator: accessible_id
+  BottomSpacingLabel:
+    role: label
+    ui_name: 农历副标题
+    desc: 日视图顶部农历副标题标签（QLabel，有 objectName 无 accessibleName）
+    locator: accessible_id
+  DayMonthPrevButton:
+    role: push button
+    ui_name: 上一页
+    desc: 日/月视图上一页导航按钮
+    locator: accessible_id
+  DayMonthNextButton:
+    role: push button
+    ui_name: 下一页
+    desc: 日/月视图下一页导航按钮
+    locator: accessible_id
+  ScheduleEditDialog:
+    role: dialog
+    ui_name: 日程编辑弹窗
+    desc: 新建/编辑日程弹窗容器
+    locator: accessible_id
+  ScheduleTitleEdit:
+    role: text
+    ui_name: 日程标题输入框
+    desc: 日程标题输入框
+    locator: accessible_id
+  SolarRadioBtn:
+    role: radio button
+    ui_name: 阳历
+    desc: 阳历模式单选按钮
+    locator: accessible_id
+  LunarRadioBtn:
+    role: radio button
+    ui_name: 农历
+    desc: 农历模式单选按钮
+    locator: accessible_id
+  ScheduleBeginDateEdit:
+    role: text
+    ui_name: 开始日期编辑框
+    desc: 开始日期编辑（农历模式显示完整农历名）
+    locator: accessible_id
+  ScheduleBeginTimeEdit:
+    role: text
+    ui_name: 开始时间编辑框
+    desc: 开始时间编辑
+    locator: accessible_id
+  ScheduleEndDateEdit:
+    role: text
+    ui_name: 结束日期编辑框
+    desc: 结束日期编辑（农历模式显示完整农历名）
+    locator: accessible_id
+  ScheduleEndTimeEdit:
+    role: text
+    ui_name: 结束时间编辑框
+    desc: 结束时间编辑
+    locator: accessible_id
+  AllDayCheckBox:
+    role: check box
+    ui_name: 全天
+    desc: 全天日程复选框
+    locator: accessible_id
+  BeginRepeatComboBox:
+    role: combo box
+    ui_name: 重复开始下拉框
+    desc: 重复开始方式下拉框
+    locator: accessible_id
+  EndRepeatComboBox:
+    role: combo box
+    ui_name: 重复结束下拉框
+    desc: 重复结束方式下拉框
+    locator: accessible_id
+  EndRepeatDateEdit:
+    role: text
+    ui_name: 重复结束日期编辑框
+    desc: 重复结束日期编辑
+    locator: accessible_id
+  EndRepeatDateWidget:
+    role: ''
+    ui_name: 重复结束日期容器
+    desc: 重复结束日期容器
+    locator: accessible_id
+  ScheduleSearchWidget:
+    role: ''
+    ui_name: 搜索结果容器
+    desc: 搜索结果侧边栏容器
+    locator: accessible_id
+  GradientItemList:
+    role: list
+    ui_name: 搜索结果列表
+    desc: 搜索结果列表
+    locator: accessible_id
+  保存:
+    role: push button
+    ui_name: 保存
+    desc: 日程弹窗保存按钮（DDialog 标准按钮，accessible name 来自按钮文本"保存"）
+    locator: name
+transient_items: []
+unresolved: []
