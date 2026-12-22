@@ -430,6 +430,29 @@ def cmd_hover_result(args) -> int:
     return 0
 
 
+def cmd_tooltip_contains(args) -> int:
+    app = app_node()
+    tips = []
+    for node in walk(app):
+        try:
+            role = node.get_role_name() or ""
+            name = node.get_name() or ""
+        except Exception:
+            continue
+        if role == "tool tip" and is_visible(node):
+            tips.append(name)
+    if not tips:
+        print("no visible tooltip", file=sys.stderr)
+        return 1
+    text = "\n".join(tips)
+    missing = [sub for sub in args.substring if sub not in text]
+    if missing:
+        print(f"tooltip missing {missing!r}; visible tips={tips!r}", file=sys.stderr)
+        return 1
+    print(f"tooltip ok: {tips!r}")
+    return 0
+
+
 def cmd_search_hover(args) -> int:
     rc = _search_title(args)
     if rc:
@@ -490,6 +513,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--aid", required=True)
     p.add_argument("--key", default="Down")
     p.set_defaults(func=cmd_change_time)
+
+    p = sub.add_parser("tooltip-contains")
+    p.add_argument("--substring", action="append", required=True)
+    p.set_defaults(func=cmd_tooltip_contains)
 
     for name, func in (("search", cmd_search), ("search-hover", cmd_search_hover), ("hover-result", cmd_hover_result)):
         p = sub.add_parser(name)
