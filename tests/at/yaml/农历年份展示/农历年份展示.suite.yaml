@@ -279,8 +279,13 @@ suites:
   assert_steps:
   - step_type: assert
     action: assert_visual
+    region:
+      x: 1190
+      y: 250
+      width: 320
+      height: 250
     text: 搜索列表中的日程条目显示农历副标题 丙午马年 冬月廿三
-    description: 视觉断言：搜索条目副行完整显示农历名
+    description: 视觉断言：搜索条目副行完整显示农历名（仅裁剪搜索面板区域）
     mode: tolerant
   - step_type: action
     action: command
@@ -288,8 +293,13 @@ suites:
     description: 悬停到搜索结果日程条目以显示 tooltip
   - step_type: assert
     action: assert_visual
+    region:
+      x: 1190
+      y: 250
+      width: 320
+      height: 250
     text: 鼠标悬停在搜索结果上时，tooltip 显示日程标题和完整农历名 丙午马年 冬月廿三
-    description: 视觉断言：悬停 tooltip 显示日程标题和完整农历名
+    description: 视觉断言：悬停 tooltip 显示日程标题和完整农历名（仅裁剪搜索面板区域）
     mode: tolerant
 - id: suite_农历年份展示_005_s1
   name: 非中文环境不显示农历
