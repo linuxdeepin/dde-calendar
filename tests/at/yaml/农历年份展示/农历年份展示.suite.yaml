@@ -279,7 +279,7 @@ suites:
   assert_steps:
   - step_type: assert
     action: assert_visual
-    text: 右侧搜索结果显示农历日程条目，条目副行完整显示农历名丙午马年 冬月廿三，无截断
+    text: 右侧搜索结果的日程条目下方显示完整农历名 丙午马年 冬月廿三
     description: 视觉断言：搜索条目副行完整显示农历名
     mode: tolerant
   - step_type: assert
