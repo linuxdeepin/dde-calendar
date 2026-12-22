@@ -1,0 +1,44 @@
+version: '1.0'
+source: at-case-authoring:element-map.yaml
+scan_total: 5
+notes: >-
+  原 at-spi 扫描覆盖 SettingsDialog 模块的 3 个可定位控件
+  （SettingDialog/FirstDayofWeekCombobox/TimeTypeCombobox）；本次导航补齐 2 个
+  dtkwidget Navigation 列表项（通用设置、通用），依据
+  dtkwidget navigation.cpp:147-172（QStandardItem DisplayRole=翻译后的分组名）与
+  Qt6 QListView AT-SPI 暴露为 list item（name=DisplayRole）；locator=name，
+  依赖 zh_CN 翻译。ControlCenterLink（富文本 DLabel）无 objectName/accessibleName，
+  继续留在 unresolved，不计入分母。
+elements:
+  SettingDialog:
+    role: dialog
+    ui_name: 设置弹窗
+    desc: 日历设置弹窗（settingdialog.cpp:201 setObjectName("SettingDialog")）
+    locator: accessible_id
+  FirstDayofWeekCombobox:
+    role: combo box
+    ui_name: 一周首日下拉框
+    desc: 通用设置中一周首日下拉选择框（settingdialog.cpp:519-520）
+    locator: accessible_id
+  TimeTypeCombobox:
+    role: combo box
+    ui_name: 时间格式下拉框
+    desc: 通用设置中时间格式下拉选择框（settingdialog.cpp:540-541）
+    locator: accessible_id
+  GeneralSettingsNavItem:
+    role: list item
+    ui_name: 导航项“通用设置”
+    desc: 设置弹窗左侧 NavigationBar 列表的“通用设置”分组项（dtkwidget navigation.cpp:142-154）
+    locator: name
+  GeneralSubGroupNavItem:
+    role: list item
+    ui_name: 导航项“通用”
+    desc: 设置弹窗左侧 NavigationBar 列表的“通用”子分组项（dtkwidget navigation.cpp:156-173）
+    locator: name
+transient_items: []
+unresolved:
+- name: ControlCenterLink
+  role: link
+  ui_name: 控制中心链接
+  desc: 设置页控制中心提示链接（DLabel 富文本，无 setObjectName/setAccessibleName）
+  reason: id_name/object_name 未填 (TBD)，运行时无法按名定位；点击步骤只能使用 visual_action 视觉定位

@@ -1,0 +1,76 @@
+# 权威规范用例基线（V-11355 定向生成，源头为 V-11355 描述中的 AT-42997-01～04）
+app: dde-calendar
+cases:
+  - module: 设置页跳转控制中心
+    id: "AT-42997-01"
+    raw_title: 控制中心未打开时跳转
+    raw_precondition: 隔离环境中控制中心未运行，dde-calendar 主窗口已启动
+    raw_steps: '1. 标题栏菜单 → 管理/Manage → 设置 → 通用设置 → 通用；2. 检查一周首日和时间展示项可见及控制中心提示链接；3. 点击提示中的控制中心/Control Center 链接'
+    raw_expected: 控制中心被启动并直接进入系统/语言和区域（system/langAndFormat），不是系统/时间和日期；若无法读取控制中心窗口，使用真实截图/JEV 视觉断言或受控日志/DBus 证据
+    title: 【设置页跳转控制中心】控制中心未打开时点击链接跳转语言和区域
+    precondition:
+      - 控制中心未运行
+      - dde-calendar 主窗口已启动
+    steps:
+      - 通过标题栏菜单“管理”打开设置弹窗
+      - 在设置弹窗导航列表点击“通用设置”
+      - 在设置弹窗导航列表点击“通用”
+      - 点击“控制中心”链接
+    expected:
+      - 设置弹窗显示，一周首日与时间下拉框可见且可用
+      - 控制中心启动并停留到系统/语言和区域页面（system/langAndFormat），不是系统/时间和日期
+    manual: false
+
+  - module: 设置页跳转控制中心
+    id: "AT-42997-02"
+    raw_title: 控制中心已打开时激活切页
+    raw_precondition: 控制中心已启动并停留在网络或其他非目标页面
+    raw_steps: '1. 预先启动控制中心并停留在网络等其他页面；2. 按 AT-42997-01 进入日历通用设置并点击控制中心链接'
+    raw_expected: 控制中心窗口被激活置顶并切换到系统/语言和区域页面，日历窗口保持打开
+    title: 【人工】控制中心已打开时激活置顶并切页
+    precondition:
+      - 控制中心已运行且停留在网络等非目标页面
+    steps:
+      - 启动控制中心并切换到网络页面
+      - 进入日历通用设置并点击控制中心链接
+    expected:
+      - 控制中心窗口激活置顶并切换到系统/语言和区域页面
+    manual: true
+    reason: 跨应用：需要预置控制中心其他页面并通过窗口管理接口验证激活置顶与跨应用切页，超出单应用 AT-SPI 会话能力；控制中心链接无 accessibleName 也需 JEV 视觉定位
+
+  - module: 设置页跳转控制中心
+    id: "AT-42997-03"
+    raw_title: 区域配置双向联动
+    raw_precondition: 已进入控制中心系统/语言和区域页面
+    raw_steps: '1. 记录原始一周首日和短时间格式，改为可对比目标值（如周一、12 小时制）；2. 返回日历设置页断言下拉框显示值同步；3. 进入月/周/日视图断言排布与时间格式同步生效；4. 恢复原始系统设置'
+    raw_expected: 日历设置页与月/周/日视图的周首日排布和时间格式实时同步生效
+    title: 【人工】区域配置双向联动
+    precondition:
+      - 控制中心已进入系统/语言和区域页面
+    steps:
+      - 记录并修改控制中心一周首日与短时间格式
+      - 返回日历设置页查看两个下拉框
+      - 进入月/周/日视图查看排布与时间格式
+      - 恢复原始系统设置
+    expected:
+      - 日历设置页与月/周/日视图实时同步系统设置
+    manual: true
+    reason: 破坏性系统设置：需修改并恢复共享系统设置（一周首日、短时间格式），AT 环境禁止污染共享设置，需人工验收
+
+  - module: 设置页跳转控制中心
+    id: "AT-42997-04"
+    raw_title: 版本边界兼容（V23-/V24/V25+）
+    raw_precondition: 分别在 V23-、V24、V25+ 环境运行
+    raw_steps: '1. V24/V25+ 环境点击控制中心链接，期望路径为 system/langAndFormat；2. V23- 环境点击控制中心链接，期望保留 datetime/region 旧路径'
+    raw_expected: V24/V25+ 跳转 system/langAndFormat；V23- 保留 datetime/region
+    title: 【人工】版本边界兼容（V23-/V24/V25+）
+    precondition:
+      - 可切换 V23-/V24/V25+ 系统版本环境
+    steps:
+      - 在 V24/V25+ 环境点击控制中心链接并记录展示页
+      - 在 V23- 环境点击控制中心链接并记录展示页
+    expected:
+      - V24/V25+ 进入 system/langAndFormat 页面
+      - V23- 保持 datetime/region 页面
+    manual: true
+    reason: 系统环境：AT 环境无法切换系统版本（V23-/V24/V25+）；controlCenterPagePathForVersion 三分支已由 test_settingdialog.cpp UT 覆盖
