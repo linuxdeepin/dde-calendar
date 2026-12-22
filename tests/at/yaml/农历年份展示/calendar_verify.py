@@ -134,6 +134,10 @@ def find_by_aid(app, suffix: str, visible_only: bool = True):
 
 
 def cmd_visible_label(args) -> int:
+    text = args.text if args.text is not None else args.text_opt
+    if not text:
+        print("visible-label requires text (positional or --text)", file=sys.stderr)
+        return 2
     app = app_node()
     candidates = []
     for node in walk(app):
@@ -144,7 +148,7 @@ def cmd_visible_label(args) -> int:
             continue
         if args.role and role != args.role:
             continue
-        matched = args.text in name if args.contains else name == args.text
+        matched = text in name if args.contains else name == text
         if not matched:
             continue
         if is_visible(node):
@@ -152,7 +156,7 @@ def cmd_visible_label(args) -> int:
             return 0
         candidates.append((role, name, showing(node), extents(node)))
     print(
-        f"visible label not found: text={args.text!r} role={args.role!r} "
+        f"visible label not found: text={text!r} role={args.role!r} "
         f"non-visible candidates={candidates[:5]}",
         file=sys.stderr,
     )
@@ -407,7 +411,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("visible-label")
-    p.add_argument("text")
+    p.add_argument("text", nargs="?")
+    p.add_argument("--text", dest="text_opt", default=None)
     p.add_argument("--role", default="")
     p.add_argument("--contains", action="store_true")
     p.set_defaults(func=cmd_visible_label)

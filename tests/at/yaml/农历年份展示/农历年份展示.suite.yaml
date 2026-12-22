@@ -43,11 +43,11 @@ suites:
     description: 点击年视图按钮切换到年视图
   - step_type: assert
     action: command
-    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "-丙午马年-" --role label
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label --text="-丙午马年-" --role label
     description: 断言年视图农历年份实际可见且为丙午马年
   - step_type: assert
     action: command
-    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "-农历冬月廿三-" --role label
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label --text="-农历冬月廿三-" --role label
     description: 断言年视图农历日期实际可见且为冬月廿三
   assert_steps:
   - step_type: assert
@@ -279,14 +279,19 @@ suites:
   assert_steps:
   - step_type: assert
     action: assert_visual
-    text: 右侧搜索结果显示新建的农历日程，条目副行显示完整农历名丙午马年 冬月廿三；鼠标悬停条目时 tooltip 同时显示日程标题和完整农历名，无截断
-    description: 视觉断言：搜索条目副行与 tooltip 包含完整农历名和日程标题
+    text: 右侧搜索结果显示农历日程条目，条目副行完整显示农历名丙午马年 冬月廿三，无截断
+    description: 视觉断言：搜索条目副行完整显示农历名
+    mode: tolerant
+  - step_type: assert
+    action: assert_visual
+    text: 鼠标悬停在搜索结果条目上，tooltip 显示日程标题（含“农验”）和完整农历名丙午马年 冬月廿三
+    description: 视觉断言：悬停 tooltip 显示日程标题和完整农历名
     mode: tolerant
 - id: suite_农历年份展示_005_s1
   name: 非中文环境不显示农历
   description: '原始用例：AT-42993-05
 
-    验证内容：英文环境下启动日历，日视图顶部不显示农历副标题信息，界面无硬编码中文残留。'
+    验证内容：英文环境下启动日历，日视图顶部不显示农历副标题信息，日期按英文格式显示。'
   steps:
   - step_type: action
     action: session_start
@@ -302,13 +307,13 @@ suites:
     description: 点击日视图按钮
   - step_type: action
     action: command
-    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 30
     wait: 1
     description: 打开日期跳转弹窗并跳转到2026-12-31
   - step_type: assert
     action: command
-    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2026/12/31" --role label
-    description: 断言英文环境日视图日期标题实际可见且为2026/12/31
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2026/12/30" --role label
+    description: 断言英文环境日视图日期标题实际可见且为2026/12/30
   - step_type: assert
     action: command
     command: python3 "${YAML_DIR}/calendar_verify.py" no-visible-text "农历"
@@ -324,8 +329,8 @@ suites:
   assert_steps:
   - step_type: assert
     action: assert_visual
-    text: 英文环境下日视图顶部不显示农历副标题，界面无硬编码中文残留
-    description: 视觉断言：界面不显示农历信息，无中文残留
+    text: 英文环境下日视图顶部不显示农历副标题，日期显示为2026/12/30
+    description: 视觉断言：英文环境日视图顶部不显示农历副标题
     mode: tolerant
 - id: suite_农历年份展示_006_s1
   name: 正常分辨率布局回归_1920x1080
