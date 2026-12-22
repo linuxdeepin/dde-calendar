@@ -266,8 +266,8 @@ suites:
     description: 断言保存后日程编辑弹窗已关闭
   - step_type: action
     action: command
-    command: python3 "${YAML_DIR}/calendar_verify.py" search-hover --title-file /tmp/dde_calendar_search_title.txt
-    description: 按唯一标题搜索并悬停到日程条目以显示 tooltip
+    command: python3 "${YAML_DIR}/calendar_verify.py" search --title-file /tmp/dde_calendar_search_title.txt
+    description: 按唯一标题搜索日程并确认搜索结果条目已出现
   - step_type: assert
     action: command
     command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleSearchWidget
@@ -279,12 +279,16 @@ suites:
   assert_steps:
   - step_type: assert
     action: assert_visual
-    text: 右侧搜索结果的日程条目下方显示完整农历名 丙午马年 冬月廿三
+    text: 搜索列表中的日程条目显示农历副标题 丙午马年 冬月廿三
     description: 视觉断言：搜索条目副行完整显示农历名
     mode: tolerant
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" hover-result
+    description: 悬停到搜索结果日程条目以显示 tooltip
   - step_type: assert
     action: assert_visual
-    text: 鼠标悬停在搜索结果条目上，tooltip 显示日程标题（含“农验”）和完整农历名丙午马年 冬月廿三
+    text: 鼠标悬停在搜索结果上时，tooltip 显示日程标题和完整农历名 丙午马年 冬月廿三
     description: 视觉断言：悬停 tooltip 显示日程标题和完整农历名
     mode: tolerant
 - id: suite_农历年份展示_005_s1

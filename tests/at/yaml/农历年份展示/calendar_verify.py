@@ -357,7 +357,7 @@ def cmd_change_time(args) -> int:
     return 0 if ok else 1
 
 
-def cmd_search_hover(args) -> int:
+def _search_title(args) -> int:
     activate_window()
     title = args.title or ""
     if args.title_file:
@@ -397,13 +397,44 @@ def cmd_search_hover(args) -> int:
     if len(items) < 2:
         print("search result incomplete: expected date header + schedule item", file=sys.stderr)
         return 1
+    return 0
+
+
+def cmd_search(args) -> int:
+    return _search_title(args)
+
+
+def cmd_hover_result(args) -> int:
+    activate_window()
+    app = app_node()
+    grad = find_by_aid(app, "GradientItemList")
+    if grad is None:
+        print("GradientItemList not visible", file=sys.stderr)
+        return 1
+    items = []
+    for node in walk(grad):
+        try:
+            if (node.get_role_name() or "") == "list item" and is_visible(node):
+                items.append(node)
+        except Exception:
+            continue
+    if len(items) < 2:
+        print(f"search result incomplete for hover: visible list items={len(items)}", file=sys.stderr)
+        return 1
     target = items[-1]
     x, y, w, h = extents(target)
     hx, hy = x + w // 2, y + h // 2
     subprocess.run(["xdotool", "mousemove", str(hx), str(hy)], check=False, timeout=10)
-    time.sleep(2.0)
+    time.sleep(2.2)
     print(f"hovered schedule item at {hx},{hy} for tooltip")
     return 0
+
+
+def cmd_search_hover(args) -> int:
+    rc = _search_title(args)
+    if rc:
+        return rc
+    return cmd_hover_result(args)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -460,10 +491,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--key", default="Down")
     p.set_defaults(func=cmd_change_time)
 
-    p = sub.add_parser("search-hover")
-    p.add_argument("--title", default="")
-    p.add_argument("--title-file", default="")
-    p.set_defaults(func=cmd_search_hover)
+    for name, func in (("search", cmd_search), ("search-hover", cmd_search_hover), ("hover-result", cmd_hover_result)):
+        p = sub.add_parser(name)
+        if name != "hover-result":
+            p.add_argument("--title", default="")
+            p.add_argument("--title-file", default="")
+        p.set_defaults(func=func)
 
     return parser
 
