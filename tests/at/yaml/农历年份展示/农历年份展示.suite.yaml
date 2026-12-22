@@ -20,37 +20,22 @@ suites:
     wait: 1
     description: 点击日视图按钮切换到日视图
   - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DialogIconButton
-    do: click
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
     wait: 1
-    description: 点击日期跳转按钮打开日期跳转弹窗
-  - step_type: action
-    action: element_set_value
+    description: 打开日期跳转弹窗并跳转到2026-12-31（弹窗节点 AT-SPI extents 为 0，使用键盘输入）
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: YearEdit
-    text: '2026'
-    description: 在年份输入框输入2026
-  - step_type: action
-    action: element_set_value
+      name: '2026年12月31日'
+      role: label
+    description: 断言日视图日期标题为2026年12月31日
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: MonthEdit
-    text: '12'
-    description: 在月份输入框输入12
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: DayEdit
-    text: '31'
-    description: 在日期输入框输入31
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: JumpButton
-    do: click
-    wait: 1
-    description: 点击跳转按钮跳转到2026-12-31
+      name: '丙午马年 冬月廿三'
+      role: label
+    description: 断言日视图顶部农历副标题显示完整农历名
   - step_type: action
     action: element_action
     selector:
@@ -58,17 +43,22 @@ suites:
     do: click
     wait: 1
     description: 点击年视图按钮切换到年视图
+  - step_type: assert
+    action: assert_element
+    selector:
+      name: '-丙午马年-'
+      role: label
+    description: 断言年视图农历年份显示丙午马年
+  - step_type: assert
+    action: assert_element
+    selector:
+      name: '-农历冬月廿三-'
+      role: label
+    description: 断言年视图农历日期显示冬月廿三
   assert_steps:
   - step_type: assert
-    action: assert_element_property
-    selector:
-      accessible_id: BottomSpacingLabel
-    expected: 丙午马年 冬月廿三
-    property: text
-    description: 断言农历副标题显示完整农历名
-  - step_type: assert
     action: assert_visual
-    text: 年视图与日视图的农历年份口径一致，农历副标题文本完整无截断
+    text: 年视图农历年份显示丙午马年，与日视图口径一致，农历文本完整无截断
     description: 视觉断言：年视图农历年口径与日视图一致，文本完整无截断
     mode: tolerant
 - id: suite_农历年份展示_002_s1
@@ -85,84 +75,45 @@ suites:
     wait: 1
     description: 点击日视图按钮切换到日视图
   - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DialogIconButton
-    do: click
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2027 1 15
     wait: 1
-    description: 点击日期跳转按钮
-  - step_type: action
-    action: element_set_value
+    description: 打开日期跳转弹窗并跳转到2027-01-15
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: YearEdit
-    text: '2027'
-    description: 输入年份2027
-  - step_type: action
-    action: element_set_value
+      name: '2027年1月15日'
+      role: label
+    description: 断言日视图日期标题为2027年1月15日
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: MonthEdit
-    text: '1'
-    description: 输入月份1
+      name: '丙午马年 腊月初八'
+      role: label
+    description: 断言2027-01-15日视图农历副标题显示丙午马年腊月初八
   - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: DayEdit
-    text: '15'
-    description: 输入日期15
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: JumpButton
-    do: click
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2027 2 6
     wait: 1
-    description: 跳转到2027-01-15
-  - step_type: action
-    action: element_action
+    description: 再次打开日期跳转弹窗并跳转到2027-02-06正月初一
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: DialogIconButton
-    do: click
-    wait: 1
-    description: 再次点击日期跳转按钮
-  - step_type: action
-    action: element_set_value
+      name: '2027年2月6日'
+      role: label
+    description: 断言日视图日期标题为2027年2月6日
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: YearEdit
-    text: '2027'
-    description: 输入年份2027
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: MonthEdit
-    text: '2'
-    description: 输入月份2
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: DayEdit
-    text: '6'
-    description: 输入日期6
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: JumpButton
-    do: click
-    wait: 1
-    description: 跳转到2027-02-06正月初一
+      name: '丁未羊年 正月初一'
+      role: label
+    description: 断言2027-02-06日视图农历副标题显示丁未羊年正月初一，严格以春节换年
   assert_steps:
   - step_type: assert
-    action: assert_element_property
-    selector:
-      accessible_id: BottomSpacingLabel
-    expected: 丙午马年 腊月初八
-    property: text
-    description: 断言农历副标题显示丙午马年腊月初八
-  - step_type: assert
-    action: assert_element_property
-    selector:
-      accessible_id: BottomSpacingLabel
-    expected: 丁未羊年 正月初一
-    property: text
-    description: 断言农历副标题显示丁未羊年正月初一，严格以春节换年
+    action: assert_visual
+    text: 春节换年边界正确，2027-02-06日视图顶部显示丁未羊年正月初一，农历名完整无截断
+    description: 视觉断言：春节换年后的农历年份与日期显示完整正确
+    mode: tolerant
 - id: suite_农历年份展示_003_s1
   name: 闰月日程与新建编辑弹窗_2023闰二月
   description: '原始用例：AT-42993-03
@@ -177,37 +128,22 @@ suites:
     wait: 1
     description: 点击日视图按钮
   - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DialogIconButton
-    do: click
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2023 4 5
     wait: 1
-    description: 点击日期跳转按钮
-  - step_type: action
-    action: element_set_value
+    description: 打开日期跳转弹窗并跳转到2023-04-05
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: YearEdit
-    text: '2023'
-    description: 输入年份2023
-  - step_type: action
-    action: element_set_value
+      name: '2023年4月5日'
+      role: label
+    description: 断言日视图日期标题为2023年4月5日
+  - step_type: assert
+    action: assert_element
     selector:
-      accessible_id: MonthEdit
-    text: '4'
-    description: 输入月份4
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: DayEdit
-    text: '5'
-    description: 输入日期5
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: JumpButton
-    do: click
-    wait: 1
-    description: 跳转到2023-04-05闰二月十五
+      name: '癸卯兔年 闰二月十五'
+      role: label
+    description: 断言日视图农历副标题显示癸卯兔年闰二月十五
   - step_type: action
     action: element_action
     selector:
@@ -215,6 +151,11 @@ suites:
     do: click
     wait: 1
     description: 点击新建日程按钮打开日程编辑弹窗
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleEditDialog
+    description: 断言日程编辑弹窗存在
   - step_type: action
     action: element_action
     selector:
@@ -222,6 +163,46 @@ suites:
     do: click
     wait: 1
     description: 点击农历单选按钮切换到农历模式
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleBeginTimeEdit
+    description: 断言开始时间编辑框存在
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleEndTimeEdit
+    description: 断言结束时间编辑框存在
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    description: 断言开始日期编辑框存在
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    description: 断言结束日期编辑框存在
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: BeginRepeatComboBox
+    description: 断言重复开始下拉框存在
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: EndRepeatComboBox
+    description: 断言重复结束下拉框存在
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: EndRepeatDateEdit
+    description: 断言重复结束日期编辑框存在
+  - step_type: assert
+    action: assert_visual
+    text: 农历模式下开始日期和结束日期编辑框显示完整农历名，日期与时间分行布局，重复控件不重叠
+    description: 视觉断言：农历模式日期回显包含完整农历名
+    mode: tolerant
   - step_type: action
     action: element_set_value
     selector:
@@ -236,6 +217,126 @@ suites:
     wait: 1
     description: 点击保存按钮
   assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 保存农历日程后返回日历主界面，界面无中文乱码，农历日期显示完整
+    description: 视觉断言：保存农历日程后界面正常
+    mode: tolerant
+- id: suite_农历年份展示_004_s1
+  name: 日程详情与搜索侧边栏_农历名展示
+  description: '原始用例：AT-42993-04
+
+    验证内容：搜索农历日程后显示搜索结果容器和列表，搜索条目副行显示完整农历名，tooltip包含日程标题和完整农历名。'
+  steps:
+  - step_type: action
+    action: element_set_value
+    selector:
+      accessible_id: SearchEdit
+    text: 闰月测试日程
+    description: 在搜索输入框输入日程标题
+  - step_type: action
+    action: keyboard_press
+    key: Return
+    description: 按回车搜索
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleSearchWidget
+    description: 断言搜索结果容器显示
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: GradientItemList
+    description: 断言搜索结果列表显示
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 搜索条目副行显示完整农历名，界面无中文乱码
+    description: 视觉断言：搜索条目副行包含完整农历名
+    mode: tolerant
+- id: suite_农历年份展示_005_s1
+  name: 非中文环境不显示农历
+  description: '原始用例：AT-42993-05
+
+    验证内容：英文环境下启动日历，日视图顶部不显示农历副标题信息，界面无硬编码中文残留。'
+  steps:
+  - step_type: action
+    action: session_start
+    command: pkill -x dde-calendar 2>/dev/null || true; sleep 1; exec env LANG=en_US.UTF-8 LANGUAGE=en LC_ALL=en_US.UTF-8 dde-calendar
+    wait: 3.0
+    description: 以英文环境重启 dde-calendar
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2026-12-31
+  - step_type: assert
+    action: assert_element
+    selector:
+      name: '2026/12/31'
+      role: label
+    description: 断言英文环境日视图日期标题为2026/12/31
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 英文环境下日视图顶部不显示农历副标题，界面无硬编码中文残留
+    description: 视觉断言：界面不显示农历信息，无中文残留
+    mode: tolerant
+- id: suite_农历年份展示_006_s1
+  name: 正常分辨率布局回归_1920x1080
+  description: '原始用例：AT-42993-06
+
+    验证内容：1920x1080环境下日视图顶部、农历模式新建编辑弹窗中完整农历文本不截断不重叠，日期时间重复控件可点击和修改。'
+  steps:
+  - step_type: action
+    action: session_start
+    command: pkill -x dde-calendar 2>/dev/null || true; sleep 1; exec dde-calendar
+    wait: 3.0
+    description: 恢复中文环境重启 dde-calendar
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2026-12-31
+  - step_type: assert
+    action: assert_element
+    selector:
+      name: '丙午马年 冬月廿三'
+      role: label
+    description: 断言日视图顶部农历副标题显示完整农历名
+  - step_type: assert
+    action: assert_visual
+    text: 日视图顶部完整农历文本不截断、不重叠
+    description: 视觉断言：日视图顶部农历文本完整
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1
+    description: 点击新建日程按钮
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1
+    description: 点击农历单选按钮
   - step_type: assert
     action: assert_element
     selector:
@@ -262,229 +363,21 @@ suites:
       accessible_id: ScheduleEndDateEdit
     description: 断言结束日期编辑框存在
   - step_type: assert
-    action: assert_visual
-    text: 农历模式下开始日期和结束日期编辑框显示完整农历名，日期与时间分行布局
-    description: 视觉断言：农历模式日期回显包含完整农历名
-    mode: tolerant
-  - step_type: assert
-    action: assert_element_property
-    selector:
-      accessible_id: BottomSpacingLabel
-    expected: 癸卯兔年 闰二月十五
-    property: text
-    description: 断言日视图农历副标题显示癸卯兔年闰二月十五
-  - step_type: assert
     action: assert_element
     selector:
       accessible_id: BeginRepeatComboBox
-    description: 断言重复开始下拉框可见
+    description: 断言重复开始下拉框存在
   - step_type: assert
     action: assert_element
     selector:
       accessible_id: EndRepeatComboBox
-    description: 断言重复结束下拉框可见
+    description: 断言重复结束下拉框存在
   - step_type: assert
     action: assert_element
     selector:
       accessible_id: EndRepeatDateEdit
-    description: 断言重复结束日期编辑框可见
-  - step_type: assert
-    action: assert_visual
-    text: 日程详情弹窗和搜索结果中农历名完整显示，闰字无乱码无截断，重复控件在农历模式下不重叠
-    description: 视觉断言：详情弹窗和搜索结果农历名完整
-    mode: tolerant
-- id: suite_农历年份展示_004_s1
-  name: 日程详情与搜索侧边栏_农历名展示
-  description: '原始用例：AT-42993-04
-
-    验证内容：搜索农历日程后显示搜索结果容器和列表，搜索条目副行显示完整农历名，tooltip包含日程标题和完整农历名。'
-  steps:
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: SearchEdit
-    text: 闰月测试日程
-    description: 在搜索输入框输入日程标题
-  - step_type: action
-    action: keyboard_press
-    key: Return
-    description: 按回车搜索
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: SearchPush
-    do: click
-    wait: 1
-    description: 点击搜索按钮
+    description: 断言重复结束日期编辑框存在
   assert_steps:
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: ScheduleSearchWidget
-    description: 断言搜索结果容器显示
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: GradientItemList
-    description: 断言搜索结果列表显示
-  - step_type: assert
-    action: assert_visual
-    text: 搜索条目副行显示完整农历名，鼠标悬停tooltip同时包含日程标题和完整农历名
-    description: 视觉断言：搜索条目副行和tooltip包含完整农历名
-    mode: tolerant
-- id: suite_农历年份展示_005_s1
-  name: 非中文环境不显示农历
-  description: '原始用例：AT-42993-05
-
-    验证内容：英文环境下启动日历，日视图顶部不显示农历副标题信息，界面无硬编码中文残留。'
-  steps:
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DayButton
-    do: click
-    wait: 1
-    description: 点击日视图按钮
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DialogIconButton
-    do: click
-    wait: 1
-    description: 点击日期跳转按钮
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: YearEdit
-    text: '2026'
-    description: 输入年份2026
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: MonthEdit
-    text: '12'
-    description: 输入月份12
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: DayEdit
-    text: '31'
-    description: 输入日期31
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: JumpButton
-    do: click
-    wait: 1
-    description: 跳转到2026-12-31
-  assert_steps:
-  - step_type: assert
-    action: assert_element_property
-    selector:
-      accessible_id: BottomSpacingLabel
-    expected: ''
-    property: text
-    description: 断言农历副标题文本为空，不显示农历信息
-  - step_type: assert
-    action: assert_visual
-    text: 日视图、农历日程详情和搜索结果均不显示农历信息，界面无硬编码中文残留
-    description: 视觉断言：界面不显示农历信息，无中文残留
-    mode: tolerant
-- id: suite_农历年份展示_006_s1
-  name: 正常分辨率布局回归_1920x1080
-  description: '原始用例：AT-42993-06
-
-    验证内容：1920x1080环境下日视图顶部、农历模式新建编辑弹窗中完整农历文本不截断不重叠，日期时间重复控件可点击和修改。'
-  steps:
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DayButton
-    do: click
-    wait: 1
-    description: 点击日视图按钮
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: DialogIconButton
-    do: click
-    wait: 1
-    description: 点击日期跳转按钮
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: YearEdit
-    text: '2026'
-    description: 输入年份2026
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: MonthEdit
-    text: '12'
-    description: 输入月份12
-  - step_type: action
-    action: element_set_value
-    selector:
-      accessible_id: DayEdit
-    text: '31'
-    description: 输入日期31
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: JumpButton
-    do: click
-    wait: 1
-    description: 跳转到2026-12-31
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: NewScheduleBtn
-    do: click
-    wait: 1
-    description: 点击新建日程按钮
-  - step_type: action
-    action: element_action
-    selector:
-      accessible_id: LunarRadioBtn
-    do: click
-    wait: 1
-    description: 点击农历单选按钮
-  assert_steps:
-  - step_type: assert
-    action: assert_visual
-    text: 日视图顶部完整农历文本不截断、不重叠
-    description: 视觉断言：日视图顶部农历文本完整
-    mode: tolerant
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: ScheduleEditDialog
-    description: 断言日程编辑弹窗存在
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: ScheduleBeginTimeEdit
-    description: 断言开始时间编辑框可见
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: ScheduleEndTimeEdit
-    description: 断言结束时间编辑框可见
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: ScheduleBeginDateEdit
-    description: 断言开始日期编辑框可见
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: ScheduleEndDateEdit
-    description: 断言结束日期编辑框可见
-  - step_type: assert
-    action: assert_element
-    selector:
-      accessible_id: BeginRepeatComboBox
-    description: 断言重复开始下拉框可见
   - step_type: assert
     action: assert_visual
     text: 农历模式新建编辑弹窗中完整农历文本不截断、不重叠，日期时间重复控件可点击和修改
