@@ -212,7 +212,7 @@ suites:
   - step_type: action
     action: element_action
     selector:
-      name: 保存
+      name: '保 存'
     do: click
     wait: 1
     description: 点击保存按钮
