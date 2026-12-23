@@ -19,6 +19,63 @@
 #include <QTimer>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QMap>
+#include <QSqlQuery>
+#include <memory>
+
+namespace {
+
+class FakeDConfigBackend : public DTK_CORE_NAMESPACE::DConfigBackend
+{
+public:
+    bool isValid() const override { return true; }
+    bool load(const QString &) override { return true; }
+    QStringList keyList() const override { return m_values.keys(); }
+    QVariant value(const QString &key, const QVariant &fallback) const override
+    {
+        return m_values.value(key, fallback);
+    }
+    void setValue(const QString &key, const QVariant &value) override
+    {
+        m_values.insert(key, value);
+    }
+
+private:
+    QMap<QString, QVariant> m_values;
+};
+
+struct ScopedGeneralSettingsState
+{
+    DAccountManageModule *module;
+    DTK_CORE_NAMESPACE::DConfig *originalConfig;
+    DCalendarGeneralSettings::GeneralSettingSource originalFirstDaySource;
+    DCalendarGeneralSettings::GeneralSettingSource originalTimeFormatSource;
+    DCalendarGeneralSettings::Ptr originalDbSettings;
+
+    ScopedGeneralSettingsState(
+        DAccountManageModule *module,
+        DTK_CORE_NAMESPACE::DConfig *originalConfig,
+        DCalendarGeneralSettings::GeneralSettingSource originalFirstDaySource,
+        DCalendarGeneralSettings::GeneralSettingSource originalTimeFormatSource)
+        : module(module)
+        , originalConfig(originalConfig)
+        , originalFirstDaySource(originalFirstDaySource)
+        , originalTimeFormatSource(originalTimeFormatSource)
+        , originalDbSettings(module->m_accountManagerDB->getCalendarGeneralSettings())
+    {
+    }
+
+    ~ScopedGeneralSettingsState()
+    {
+        module->m_reginFormatConfig = originalConfig;
+        module->setGeneralSettings(originalDbSettings);
+        module->setFirstDayOfWeekSource(originalFirstDaySource);
+        module->setTimeFormatTypeSource(originalTimeFormatSource);
+        module->m_generalSetting = module->getGeneralSettings();
+    }
+};
+
+} // namespace
 
 // Test fixture for DAccountManageModule
 // The constructor is complex: it creates SyncFileManage (DBus),
@@ -270,6 +327,47 @@ TEST_F(TestDAccountManageModule, SetTimeFormatTypeSource_ToDatabase)
     s_module->setTimeFormatTypeSource(DCalendarGeneralSettings::Source_Database);
     EXPECT_EQ(s_module->getTimeFormatTypeSource(), DCalendarGeneralSettings::Source_Database);
     EXPECT_EQ(spy.count(), 1);
+}
+
+TEST_F(TestDAccountManageModule, ManualTimeFormatAfterSystemSource_ReloadsAndPersists)
+{
+    ASSERT_NE(s_module->m_generalSetting, nullptr);
+    auto originalConfig = s_module->m_reginFormatConfig;
+
+    std::unique_ptr<DTK_CORE_NAMESPACE::DConfig> fakeConfig(
+        DTK_CORE_NAMESPACE::DConfig::createGeneric(
+            new FakeDConfigBackend, QStringLiteral("org.deepin.region-format"),
+            QString(), nullptr));
+    ASSERT_NE(fakeConfig, nullptr);
+
+    ScopedGeneralSettingsState restoreState(s_module, originalConfig,
+                                            s_module->getFirstDayOfWeekSource(),
+                                            s_module->getTimeFormatTypeSource());
+    s_module->m_reginFormatConfig = fakeConfig.get();
+
+    s_module->setTimeFormatTypeSource(DCalendarGeneralSettings::Source_Database);
+    QSqlQuery seedQuery(s_module->m_accountManagerDB->m_database);
+    ASSERT_TRUE(seedQuery.exec("insert or replace into calendargeneralsettings values"
+                               "('firstDayOfWeek', '7'),"
+                               "('timeShowType', '0')"));
+    s_module->getCalendarGeneralSettings();
+
+    s_module->setTimeFormatTypeSource(DCalendarGeneralSettings::Source_System);
+    fakeConfig->setValue(QStringLiteral("shortTimeFormat"), QStringLiteral("AP h:mm"));
+    s_module->slotSettingChange();
+    ASSERT_EQ(s_module->getTimeFormatType(),
+              static_cast<int>(DCalendarGeneralSettings::Twelve));
+
+    s_module->setTimeFormatTypeSource(DCalendarGeneralSettings::Source_Database);
+    EXPECT_EQ(s_module->getTimeFormatType(),
+              static_cast<int>(DCalendarGeneralSettings::TwentyFour));
+
+    s_module->setTimeFormatType(DCalendarGeneralSettings::Twelve);
+    EXPECT_EQ(s_module->getTimeFormatType(),
+              static_cast<int>(DCalendarGeneralSettings::Twelve));
+    DCalendarGeneralSettings::Ptr persisted =
+        s_module->m_accountManagerDB->getCalendarGeneralSettings();
+    EXPECT_EQ(persisted->timeShowType(), DCalendarGeneralSettings::Twelve);
 }
 
 // ---- isSupportUid ----
@@ -619,6 +717,83 @@ TEST_F(TestDAccountManageModule, GetGeneralSettings_ReturnsValidPtr)
     ASSERT_NE(settings, nullptr);
     EXPECT_GE(static_cast<int>(settings->firstDayOfWeek()), 1);
     EXPECT_LE(static_cast<int>(settings->firstDayOfWeek()), 7);
+}
+
+TEST_F(TestDAccountManageModule, GetGeneralSettings_SystemTimeFormatRecognizesAmPmCaseInsensitively)
+{
+    auto originalConfig = s_module->m_reginFormatConfig;
+
+    std::unique_ptr<DTK_CORE_NAMESPACE::DConfig> fakeConfig(
+        DTK_CORE_NAMESPACE::DConfig::createGeneric(
+            new FakeDConfigBackend, QStringLiteral("org.deepin.region-format"), QString(), nullptr));
+    ASSERT_NE(fakeConfig, nullptr);
+
+    ScopedGeneralSettingsState restoreState(s_module, originalConfig,
+                                            s_module->getFirstDayOfWeekSource(),
+                                            s_module->getTimeFormatTypeSource());
+    s_module->m_reginFormatConfig = fakeConfig.get();
+    s_module->setFirstDayOfWeekSource(DCalendarGeneralSettings::Source_Database);
+    s_module->setTimeFormatTypeSource(DCalendarGeneralSettings::Source_System);
+
+    struct TimeFormatCase {
+        QString format;
+        DCalendarGeneralSettings::TimeShowType expected;
+    };
+    const TimeFormatCase cases[] = {
+        {QStringLiteral("AP h:mm"), DCalendarGeneralSettings::Twelve},
+        {QStringLiteral("ap h:mm"), DCalendarGeneralSettings::Twelve},
+        {QStringLiteral("Ap h:mm"), DCalendarGeneralSettings::Twelve},
+        {QStringLiteral("HH:mm"), DCalendarGeneralSettings::TwentyFour},
+    };
+
+    for (const auto &testCase : cases) {
+        fakeConfig->setValue(QStringLiteral("shortTimeFormat"), testCase.format);
+        DCalendarGeneralSettings::Ptr settings = s_module->getGeneralSettings();
+        ASSERT_NE(settings, nullptr);
+        EXPECT_EQ(static_cast<int>(settings->timeShowType()),
+                  static_cast<int>(testCase.expected))
+            << "shortTimeFormat=" << testCase.format.toStdString();
+    }
+}
+
+// ---- slotSettingChange ----
+
+TEST_F(TestDAccountManageModule, SlotSettingChange_SystemTimeFormatUpdatesStateAndEmitsSignal)
+{
+    ASSERT_NE(s_module->m_generalSetting, nullptr);
+    auto originalConfig = s_module->m_reginFormatConfig;
+
+    std::unique_ptr<DTK_CORE_NAMESPACE::DConfig> fakeConfig(
+        DTK_CORE_NAMESPACE::DConfig::createGeneric(
+            new FakeDConfigBackend, QStringLiteral("org.deepin.region-format"), QString(), nullptr));
+    ASSERT_NE(fakeConfig, nullptr);
+
+    ScopedGeneralSettingsState restoreState(s_module, originalConfig,
+                                            s_module->getFirstDayOfWeekSource(),
+                                            s_module->getTimeFormatTypeSource());
+    s_module->m_reginFormatConfig = fakeConfig.get();
+    s_module->setFirstDayOfWeekSource(DCalendarGeneralSettings::Source_System);
+    s_module->setTimeFormatTypeSource(DCalendarGeneralSettings::Source_System);
+    fakeConfig->setValue(QStringLiteral("firstDayOfWeek"), 1);
+    s_module->setFirstDayOfWeek(1);
+
+    // Start from Twelve so the first HH:mm change must update to TwentyFour.
+    s_module->setTimeFormatType(DCalendarGeneralSettings::Twelve);
+    fakeConfig->setValue(QStringLiteral("shortTimeFormat"), QStringLiteral("HH:mm"));
+
+    QSignalSpy spy(s_module, &DAccountManageModule::timeFormatTypeChange);
+    s_module->slotSettingChange();
+
+    EXPECT_EQ(static_cast<int>(s_module->getTimeFormatType()),
+              static_cast<int>(DCalendarGeneralSettings::TwentyFour));
+    EXPECT_EQ(spy.count(), 1);
+
+    fakeConfig->setValue(QStringLiteral("shortTimeFormat"), QStringLiteral("AP h:mm"));
+    s_module->slotSettingChange();
+
+    EXPECT_EQ(static_cast<int>(s_module->getTimeFormatType()),
+              static_cast<int>(DCalendarGeneralSettings::Twelve));
+    EXPECT_EQ(spy.count(), 2);
 }
 
 // ---- setGeneralSettings ----
