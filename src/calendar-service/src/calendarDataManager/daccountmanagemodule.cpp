@@ -1668,7 +1668,7 @@ DCalendarGeneralSettings::Ptr DAccountManageModule::getGeneralSettings()
             auto shortTimeFormat = m_reginFormatConfig->value(shortTimeFormat_key).toString();
             if (shortTimeFormat.isEmpty()) {
                 qWarning() << "Unable to short time format from control center config file";
-            } else if (shortTimeFormat.contains("ap")) {
+            } else if (shortTimeFormat.contains(QStringLiteral("ap"), Qt::CaseInsensitive)) {
                 cg->setTimeShowType(DCalendarGeneralSettings::Twelve);
             } else {
                 cg->setTimeShowType(DCalendarGeneralSettings::TwentyFour);
@@ -1736,6 +1736,11 @@ void DAccountManageModule::setTimeFormatTypeSource(const DCalendarGeneralSetting
 {
     qCDebug(ServiceLogger) << "Setting time format type source to:" << source;
     m_settings.setValue(shortTimeFormatSource_key, source);
+    if (m_generalSetting && source == DCalendarGeneralSettings::Source_Database) {
+        DCalendarGeneralSettings::Ptr savedSetting =
+            m_accountManagerDB->getCalendarGeneralSettings();
+        m_generalSetting->setTimeShowType(savedSetting->timeShowType());
+    }
     emit timeFormatTypeChange();
 }
 
@@ -1859,7 +1864,7 @@ void DAccountManageModule::slotSettingChange()
     if (newSetting->timeShowType() != m_generalSetting->timeShowType()) {
         qCDebug(ServiceLogger) << "Time format type changed from" << m_generalSetting->timeShowType() 
                               << "to" << newSetting->timeShowType();
-        m_generalSetting->setTimeShowType(m_generalSetting->timeShowType());
+        m_generalSetting->setTimeShowType(newSetting->timeShowType());
         emit timeFormatTypeChange();
     }
 }
