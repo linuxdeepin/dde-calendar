@@ -31,7 +31,7 @@ void CDateEdit::setDate(QDate date)
     qCDebug(ClientLogger) << "CDateEdit::setDate - Setting date to:" << date;
     QDateEdit::setDate(date);
     //只有在农历日程时，才需要获取农历信息
-    QString dtFormat = m_showLunarCalendar ? m_format + getLunarName(date) : m_format;
+    QString dtFormat = m_showLunarCalendar ? m_format + QLatin1Char(' ') + getLunarName(date) : m_format;
     m_strCurrrentDate = date.toString(dtFormat);
     qCDebug(ClientLogger) << "Updated current date string:" << m_strCurrrentDate;
 }
@@ -94,7 +94,7 @@ void CDateEdit::slotDateEidtInfo(const QDate &date)
             format = "yyyy/";
         }
         m_lunarName = getLunarName(date);
-        format += m_lunarName;
+        format += QLatin1Char(' ') + m_lunarName;
         qCDebug(ClientLogger) << "Updated lunar calendar format:" << format << "lunar name:" << m_lunarName;
     }
     //当当前显示格式与应该显示格式一致时不再重新设置
