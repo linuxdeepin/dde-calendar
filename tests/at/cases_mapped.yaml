@@ -1,0 +1,728 @@
+# === 格式范例 ===
+# - id: suite_xxx_s1
+#   name: 用例名称
+#   module: 模块
+#   annotation: {测试界面: 日历-模块, 测试功能: 用例名称}
+#   steps: [action/assert ...]
+
+version: '1.0'
+cases:
+- id: suite_农历_001_s1
+  name: 农历全天日程详情弹窗农历日期显示
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 农历全天日程详情弹窗农历日期显示
+  steps:
+  - step_type: action
+    action: element_action
+    description: 点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选全天复选框
+    selector:
+      accessible_id: AllDayCheckBox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选农历单选按钮
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 选择非跨天日期2022年6月30日
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    text: '2022-06-30'
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击保存按钮
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 双击保存的非跨天日程标签
+    selector:
+      accessible_id: CScheduleDataItem
+    do: double_click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element
+    description: 验证非跨天日程详情弹窗出现
+    selector:
+      accessible_id: ScheduleEditDialog
+      role: dialog
+  - step_type: assert
+    action: assert_visual
+    description: 验证非跨天日程详情弹窗显示完整农历日期
+    text: 开始日期编辑框显示2022/6/30及对应完整农历日期
+    mode: tolerant
+  - step_type: action
+    action: keyboard_press
+    description: 关闭详情弹窗
+    key: escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 再次点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选全天复选框
+    selector:
+      accessible_id: AllDayCheckBox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选农历单选按钮
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 选择开始日期2022年6月28日
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    text: '2022-06-28'
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 选择结束日期2022年6月29日
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    text: '2022-06-29'
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击保存按钮
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 双击保存的跨天日程标签
+    selector:
+      accessible_id: CScheduleDataItem
+    do: double_click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element
+    description: 验证跨天日程详情弹窗出现
+    selector:
+      accessible_id: ScheduleEditDialog
+      role: dialog
+  - step_type: assert
+    action: assert_visual
+    description: 验证跨天日程详情弹窗显示完整农历日期
+    text: 开始日期编辑框显示2022/6/28及对应完整农历日期，结束日期编辑框显示2022/6/29及对应完整农历日期
+    mode: tolerant
+- id: suite_农历_002_s1
+  name: 编辑每年重复的闰月农历日程
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 编辑每年重复的闰月农历日程
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 右键日程A
+    selector:
+      accessible_id: CScheduleDataItem
+    do: right_click
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 选择编辑
+    selector:
+      accessible_id: EditAction
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 修改开始日期
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    text: '2023-04-01'
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击保存按钮
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证首次保存弹出重复日程提示
+    text: 弹出您正在更改重复日程提示对话框
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 选择全部日程
+    selector:
+      name: 全部日程
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证弹出闰月提示
+    text: 弹出闰月提示您选择的是闰月将按照农历规则提醒
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 点击确定按钮
+    selector:
+      name: 确 定
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 再次右键日程A
+    selector:
+      accessible_id: CScheduleDataItem
+    do: right_click
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 再次选择编辑
+    selector:
+      accessible_id: EditAction
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选全天复选框
+    selector:
+      accessible_id: AllDayCheckBox
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证弹出全天状态一致性提示
+    text: 弹出重复日程的所有重复必须具有相同的全天状态提示对话框
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 点击全部更改按钮
+    selector:
+      name: 全部更改
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证日程编辑对话框关闭
+    selector:
+      accessible_id: ScheduleEditDialog
+- id: suite_农历_004_s1
+  name: 简体中文下新建农历日程
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 简体中文下新建农历日程
+  steps:
+  - step_type: action
+    action: element_action
+    description: 点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证默认勾选公历单选按钮
+    selector:
+      accessible_id: SolarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 勾选农历单选按钮
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证勾选农历后公历取消勾选
+    selector:
+      accessible_id: SolarRadioBtn
+    property: checked
+    expected: false
+  - step_type: assert
+    action: assert_element_property
+    description: 验证农历单选按钮已勾选
+    selector:
+      accessible_id: LunarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 点击开始日期编辑框
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    do: click
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 设置开始日期为2022年6月30日
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    text: '2022-06-30'
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击结束日期编辑框
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    do: click
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 设置结束日期为2022年6月30日
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    text: '2022-06-30'
+    wait: 0.5
+  - step_type: assert
+    action: assert_visual
+    description: 验证开始和结束日期栏显示公历和农历日期
+    text: 开始日期编辑框和结束日期编辑框同时显示公历日期及对应农历日期
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 点击重复下拉框
+    selector:
+      accessible_id: BeginRepeatComboBox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 选择重复项为每月
+    selector:
+      accessible_id: BeginRepeatComboBox
+    text: 每月
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证重复项为每月
+    selector:
+      accessible_id: BeginRepeatComboBox
+    property: text
+    expected: 每月
+  - step_type: action
+    action: element_action
+    description: 点击保存按钮
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证日程编辑对话框关闭，日程保存成功
+    selector:
+      accessible_id: ScheduleEditDialog
+- id: suite_农历_005_s1
+  name: 创建农历日程时日期选择控件显示
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 创建农历日程时日期选择控件显示
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选农历单选按钮
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击开始日期编辑框
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    do: click
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 设置开始日期为2020年5月22日
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    text: '2020-05-22'
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击结束日期编辑框
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    do: click
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 设置结束日期为2020年5月23日
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    text: '2020-05-23'
+    wait: 0.5
+  - step_type: assert
+    action: assert_visual
+    description: 验证开始日期显示公历和农历日期
+    text: 开始日期编辑框显示2020年5月22日及对应农历日期
+    mode: tolerant
+  - step_type: assert
+    action: assert_visual
+    description: 验证结束日期显示公历和农历日期
+    text: 结束日期编辑框显示2020年5月23日及对应农历日期
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 点击保存按钮
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 双击保存后的日程标签
+    selector:
+      accessible_id: CScheduleDataItem
+    do: double_click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element
+    description: 验证日程详情弹窗出现
+    selector:
+      accessible_id: ScheduleEditDialog
+      role: dialog
+  - step_type: assert
+    action: assert_visual
+    description: 验证详情弹窗显示农历日期
+    text: 日程详情弹窗显示对应农历日期
+    mode: tolerant
+- id: suite_年视图_001_s1
+  name: 年视图周一到周日星期标题展示
+  module: 年视图
+  annotation:
+    测试界面: 日历-年视图
+    测试功能: 年视图周一到周日星期标题展示
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换年视图
+    selector:
+      accessible_id: YearButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换前年视图星期标题
+    text: 年视图日期上方星期标题为日一二三四五六
+    mode: tolerant
+  - step_type: action
+    action: dtk_main_menu
+    description: 打开主菜单并选择管理，打开设置对话框
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用设置导航项
+    selector:
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用子组导航项
+    selector:
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击每星期开始于下拉框
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 选择周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    text: 周一
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于下拉框显示周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周一
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置对话框
+    key: escape
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换后年视图星期标题
+    text: 年视图日期上方星期标题变为一二三四五六日
+    mode: tolerant
+- id: suite_搜索_001_s1
+  name: 搜索结果时间显示
+  module: 搜索
+  annotation:
+    测试界面: 日历-搜索
+    测试功能: 搜索结果时间显示
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: SearchEdit
+    do: click
+    description: 点击搜索输入框
+  - step_type: action
+    action: keyboard_type
+    text: 会议
+    description: 输入搜索关键词会议
+  - step_type: action
+    action: keyboard_press
+    key: enter
+    description: 按Enter搜索
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleSearchWidget
+      role: panel
+    description: 验证搜索结果区出现
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: GradientItemList
+      role: list
+    description: 验证搜索结果列表出现
+  - step_type: assert
+    action: assert_visual
+    text: 搜索结果列表中限时日程显示开始时间和结束时间，全天日程显示全天，跨天非全天日程显示开始时间和结束时间不显示日期
+    description: 验证搜索结果中各类日程的时间显示格式
+    mode: tolerant
+- id: suite_日视图_001_s1
+  name: 日视图右侧日历表周一到周日展示
+  module: 日视图
+  annotation:
+    测试界面: 日历-日视图
+    测试功能: 日视图右侧日历表周一到周日展示
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换前右侧日历表星期标题
+    text: 右侧日历表星期标题为日一二三四五六
+    mode: tolerant
+  - step_type: action
+    action: dtk_main_menu
+    description: 打开主菜单并选择管理，打开设置对话框
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用设置导航项
+    selector:
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用子组导航项
+    selector:
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击每星期开始于下拉框
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 选择周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    text: 周一
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于下拉框显示周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周一
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置对话框
+    key: escape
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换后右侧日历表星期标题
+    text: 右侧日历表星期标题变为一二三四五六日
+    mode: tolerant
+- id: suite_通用设置_001_s1
+  name: 通用设置默认项检查
+  module: 通用设置
+  annotation:
+    测试界面: 日历-通用设置
+    测试功能: 通用设置默认项检查
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 打开主菜单并选择管理，打开设置对话框
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用设置导航项
+    selector:
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用子组导航项
+    selector:
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于默认为周日
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周日
+  - step_type: assert
+    action: assert_element_property
+    description: 验证时间默认为24小时制
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: text
+    expected: 24小时制
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置对话框
+    key: escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 切换月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证月视图一周首日为周日
+    text: 月视图一周首日为周日，星期标题为日一二三四五六
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换周视图
+    selector:
+      accessible_id: WeekButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证周视图一周首日为周日
+    text: 周视图一周首日为周日
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图一周首日为周日
+    text: 日视图一周首日为周日
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换年视图
+    selector:
+      accessible_id: YearButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证年视图一周首日为周日
+    text: 年视图一周首日为周日
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 返回月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击会议日程
+    selector:
+      accessible_id: CScheduleDataItem
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证非全天日程浮窗时间为24小时制
+    text: 非全天日程浮窗时间显示为24小时制
+    mode: tolerant

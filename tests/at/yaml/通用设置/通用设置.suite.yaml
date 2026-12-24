@@ -1,0 +1,123 @@
+name: 通用设置_suite
+app: dde-calendar
+module: 通用设置
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_通用设置_001_s1
+  name: 通用设置默认项检查
+  description: '原始用例：1501001
+
+    验证内容：打开通用设置页，验证每星期开始于默认为周日、时间默认为24小时制；切换月/周/日/年视图验证一周首日均为周日；点击非全天日程验证浮窗时间为24小时制。'
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 打开主菜单并选择管理，打开设置对话框
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用设置导航项
+    selector:
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用子组导航项
+    selector:
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于默认为周日
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周日
+  - step_type: assert
+    action: assert_element_property
+    description: 验证时间默认为24小时制
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: text
+    expected: 24小时制
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置对话框
+    key: escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 切换月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证月视图一周首日为周日
+    text: 月视图一周首日为周日，星期标题为日一二三四五六
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换周视图
+    selector:
+      accessible_id: WeekButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证周视图一周首日为周日
+    text: 周视图一周首日为周日
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图一周首日为周日
+    text: 日视图一周首日为周日
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换年视图
+    selector:
+      accessible_id: YearButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证年视图一周首日为周日
+    text: 年视图一周首日为周日
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 返回月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击会议日程
+    selector:
+      accessible_id: CScheduleDataItem
+    do: click
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证非全天日程浮窗时间为24小时制
+    text: 非全天日程浮窗时间显示为24小时制
+    mode: tolerant
+teardown:
+- action: session_stop

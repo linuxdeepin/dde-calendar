@@ -1,0 +1,136 @@
+version: '1.0'
+source: at-case-authoring:element-map.yaml
+scan_total: 26
+elements:
+  NewScheduleBtn:
+    role: push button
+    ui_name: 新建日程
+    desc: 标题栏新建日程按钮
+    locator: accessible_id
+  SearchEdit:
+    role: text
+    ui_name: 搜索
+    desc: 标题栏搜索输入框
+    locator: accessible_id
+  YearButton:
+    role: toggle button
+    ui_name: 年视图
+    desc: 标题栏年视图切换按钮
+    locator: accessible_id
+  MonthButton:
+    role: toggle button
+    ui_name: 月视图
+    desc: 标题栏月视图切换按钮
+    locator: accessible_id
+  WeekButton:
+    role: toggle button
+    ui_name: 周视图
+    desc: 标题栏周视图切换按钮
+    locator: accessible_id
+  DayButton:
+    role: toggle button
+    ui_name: 日视图
+    desc: 标题栏日视图切换按钮
+    locator: accessible_id
+  管理:
+    role: menu item
+    ui_name: 管理
+    desc: 标题栏主菜单"管理"菜单项（QAction 文本，无 setObjectName）
+    locator: name
+  通用设置:
+    role: label
+    ui_name: 通用设置
+    desc: 设置对话框"通用设置"导航项（DSettingsDialog 分组名）
+    locator: name
+  通用:
+    role: label
+    ui_name: 通用
+    desc: 设置对话框"通用"子组导航项（DSettingsDialog 子分组名）
+    locator: name
+  FirstDayofWeekCombobox:
+    role: combo box
+    ui_name: 每星期开始于
+    desc: 每星期开始于下拉框
+    locator: accessible_id
+  TimeTypeCombobox:
+    role: combo box
+    ui_name: 时间
+    desc: 时间格式下拉框
+    locator: accessible_id
+  ScheduleEditDialog:
+    role: dialog
+    ui_name: 日程编辑对话框
+    desc: 日程编辑对话框
+    locator: accessible_id
+  AllDayCheckBox:
+    role: check box
+    ui_name: 全天
+    desc: 全天复选框
+    locator: accessible_id
+  LunarRadioBtn:
+    role: radio button
+    ui_name: 农历
+    desc: 农历单选按钮
+    locator: accessible_id
+  SolarRadioBtn:
+    role: radio button
+    ui_name: 公历
+    desc: 公历单选按钮
+    locator: accessible_id
+  ScheduleBeginDateEdit:
+    role: date picker
+    ui_name: 开始日期
+    desc: 开始日期编辑框
+    locator: accessible_id
+  ScheduleEndDateEdit:
+    role: date picker
+    ui_name: 结束日期
+    desc: 结束日期编辑框
+    locator: accessible_id
+  BeginRepeatComboBox:
+    role: combo box
+    ui_name: 重复
+    desc: 重复下拉框
+    locator: accessible_id
+  EditAction:
+    role: menu item
+    ui_name: 编辑
+    desc: 右键菜单"编辑"菜单项（QAction，仅有 objectName）
+    locator: accessible_id
+  保 存:
+    role: push button
+    ui_name: 保存
+    desc: 对话框"保存"按钮（DDialog 按钮文本）
+    locator: name
+  确 定:
+    role: push button
+    ui_name: 确定
+    desc: 对话框"确定"按钮（DDialog 按钮文本）
+    locator: name
+  全部日程:
+    role: push button
+    ui_name: 全部日程
+    desc: 重复日程提示"全部日程"按钮（DDialog 按钮文本，对应 tr("All")）
+    locator: name
+  全部更改:
+    role: push button
+    ui_name: 全部更改
+    desc: 重复日程提示"全部更改"按钮（DDialog 按钮文本，对应 tr("Change All")）
+    locator: name
+  ScheduleSearchWidget:
+    role: panel
+    ui_name: 搜索结果区
+    desc: 搜索结果区
+    locator: accessible_id
+  GradientItemList:
+    role: list
+    ui_name: 搜索结果列表
+    desc: 搜索结果列表
+    locator: accessible_id
+  CScheduleDataItem:
+    role: label
+    ui_name: 日程项
+    desc: 日程数据项（QGraphicsItem，accessible name 来自 setAccessibleName）
+    locator: accessible_id
+transient_items: []
+unresolved: []

@@ -1,0 +1,8 @@
+app: dde-calendar
+version: "1.0"
+updated: 2026-12-24
+
+unreachable:
+  - name: 管理
+    reason: 主菜单项通过 dtk_main_menu items 触发，非 selector.name/accessible_id 定位，cover.py 不计入分子
+    ui_name: 管理

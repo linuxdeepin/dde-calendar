@@ -1,0 +1,32 @@
+app: dde-calendar
+element_map: ../element-map.yaml
+
+cases:
+  - id: "1500363"
+    raw_title: 【搜索】搜索结果时间显示
+    raw_precondition: 已有全天日程、跨天非全天日程和限时日程各一条。
+    raw_steps: |
+      1. 打开日历
+      2. 点击搜索输入框
+      3. 输入"会议"
+      4. 按 Enter
+    raw_expected: |
+      1. 搜索结果展示匹配日程
+      2. 限时日程显示开始时间和结束时间
+      3. 全天日程显示"全天"
+      4. 跨天非全天日程显示开始时间和结束时间，不显示日期
+    title: 【搜索】搜索结果_时间显示
+    module: 搜索
+    priority: "2"
+    precondition:
+      - "已有全天日程、跨天非全天日程和限时日程各一条"
+    steps:
+      - "点击搜索输入框"
+      - "输入：会议"
+      - "按Enter"
+    expected:
+      - "搜索结果列表展示匹配的日程"
+      - "限时日程显示开始时间和结束时间"
+      - "全天日程显示\"全天\""
+      - "跨天非全天日程显示开始时间和结束时间，不显示日期"
+    manual: false

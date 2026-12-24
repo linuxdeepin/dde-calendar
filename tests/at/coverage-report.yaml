@@ -1,0 +1,9 @@
+scan_total: 26
+transient_items: []
+unreachable: 1
+denominator: 25
+covered: 25
+uncovered: 0
+coverage: 100.0
+passed: true
+uncovered_elements: []

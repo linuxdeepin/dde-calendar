@@ -1,0 +1,80 @@
+name: 年视图_suite
+app: dde-calendar
+module: 年视图
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_年视图_001_s1
+  name: 年视图周一到周日星期标题展示
+  description: '原始用例：1501103
+
+    验证内容：切换年视图，验证切换前年视图日期上方星期标题为日一二三四五六；修改通用设置中每星期开始于为周一后，验证年视图日期上方星期标题变为一二三四五六日。'
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换年视图
+    selector:
+      accessible_id: YearButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换前年视图星期标题
+    text: 年视图日期上方星期标题为日一二三四五六
+    mode: tolerant
+  - step_type: action
+    action: dtk_main_menu
+    description: 打开主菜单并选择管理，打开设置对话框
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用设置导航项
+    selector:
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 选择通用子组导航项
+    selector:
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击每星期开始于下拉框
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_set_value
+    description: 选择周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    text: 周一
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于下拉框显示周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周一
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置对话框
+    key: escape
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换后年视图星期标题
+    text: 年视图日期上方星期标题变为一二三四五六日
+    mode: tolerant
+teardown:
+- action: session_stop

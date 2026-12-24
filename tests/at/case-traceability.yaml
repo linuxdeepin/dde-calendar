@@ -1,0 +1,62 @@
+app: dde-calendar
+version: '1.0'
+updated: 2026-12-24
+cases:
+- source_id: '1501001'
+  status: partial
+  implementations:
+  - suite: 通用设置/通用设置.suite.yaml
+    case_id: suite_通用设置_001_s1
+  verification: suite_通用设置_001_s1 已覆盖默认设置与各视图首日断言；未在 suite 内构造全新用户配置和会议日程。
+- source_id: '1501009'
+  status: manual
+  implementations: []
+  verification: ''
+  reason: 跨应用/破坏性-重启电脑，需人工或受控环境执行
+- source_id: '1501109'
+  status: complete
+  implementations:
+  - suite: 日视图/日视图.suite.yaml
+    case_id: suite_日视图_001_s1
+  verification: suite_日视图_001_s1 在修改前断言初始星期标题，修改后断言周一开头。
+- source_id: '1501103'
+  status: complete
+  implementations:
+  - suite: 年视图/年视图.suite.yaml
+    case_id: suite_年视图_001_s1
+  verification: suite_年视图_001_s1 在修改前断言初始星期标题，修改后断言周一开头。
+- source_id: '1500363'
+  status: partial
+  implementations:
+  - suite: 搜索/搜索.suite.yaml
+    case_id: suite_搜索_001_s1
+  verification: suite_搜索_001_s1 覆盖搜索和时间格式 visual 断言；三类日程前置数据未由 suite 构造。
+- source_id: '1501223'
+  status: complete
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_001_s1
+  verification: suite_农历_001_s1 分别创建并验证非跨天、跨天农历全天日程的详情农历日期。
+- source_id: '1500913'
+  status: partial
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_002_s1
+  verification: suite_农历_002_s1 已按顺序断言重复日程、闰月及全天状态提示；前置闰月重复日程 A 未由 suite 构造。
+- source_id: '1500849'
+  status: manual
+  implementations: []
+  verification: ''
+  reason: 系统环境-切换系统语言，需人工或受控环境执行
+- source_id: '1500843'
+  status: complete
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_004_s1
+  verification: suite_农历_004_s1 覆盖公历默认状态、切换农历、日期栏农历显示、选择每月及保存。
+- source_id: '1500799'
+  status: partial
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_005_s1
+  verification: suite_农历_005_s1 覆盖农历日期字段和详情显示；通过字段设值设置日期，未覆盖日期选择弹窗交互。

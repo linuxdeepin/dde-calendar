@@ -1,0 +1,120 @@
+elements:
+  NewScheduleBtn:
+    accessible_id: NewScheduleBtn
+  AllDayCheckBox:
+    accessible_id: AllDayCheckBox
+  LunarRadioBtn:
+    accessible_id: LunarRadioBtn
+  ScheduleBeginDateEdit:
+    accessible_id: ScheduleBeginDateEdit
+  保存:
+    name: 保 存
+  CScheduleDataItem:
+    accessible_id: CScheduleDataItem
+  ScheduleEditDialog:
+    accessible_id: ScheduleEditDialog
+  ScheduleEndDateEdit:
+    accessible_id: ScheduleEndDateEdit
+  DayButton:
+    accessible_id: DayButton
+  EditAction:
+    accessible_id: EditAction
+  全部日程:
+    name: 全部日程
+  确定:
+    name: 确 定
+  全部更改:
+    name: 全部更改
+  SolarRadioBtn:
+    accessible_id: SolarRadioBtn
+  BeginRepeatComboBox:
+    accessible_id: BeginRepeatComboBox
+  MonthButton:
+    accessible_id: MonthButton
+  YearButton:
+    accessible_id: YearButton
+  通用设置:
+    name: 通用设置
+  通用:
+    name: 通用
+  FirstDayofWeekCombobox:
+    accessible_id: FirstDayofWeekCombobox
+  SearchEdit:
+    accessible_id: SearchEdit
+  ScheduleSearchWidget:
+    accessible_id: ScheduleSearchWidget
+  GradientItemList:
+    accessible_id: GradientItemList
+  TimeTypeCombobox:
+    accessible_id: TimeTypeCombobox
+  WeekButton:
+    accessible_id: WeekButton
+  管理:
+    name: 管理
+    role: menu item
+  SettingDialog:
+    name: SettingDialog
+    role: dialog
+    accessible_id: SettingDialog
+  ScheduleTitleEdit:
+    name: ScheduleTitleEdit
+    role: text
+    accessible_id: ScheduleTitleEdit
+  CalendarCategoryRadioGroup:
+    name: CalendarCategoryRadioGroup
+    role: panel
+    accessible_id: CalendarCategoryRadioGroup
+  ScheduleBeginTimeEdit:
+    name: ScheduleBeginTimeEdit
+    role: text
+    accessible_id: ScheduleBeginTimeEdit
+  ScheduleEndTimeEdit:
+    name: ScheduleEndTimeEdit
+    role: text
+    accessible_id: ScheduleEndTimeEdit
+  EndRepeatComboBox:
+    name: EndRepeatComboBox
+    role: combo box
+    accessible_id: EndRepeatComboBox
+  EndRepeatDateEdit:
+    name: EndRepeatDateEdit
+    role: date picker
+    accessible_id: EndRepeatDateEdit
+  EndRepeatTimeEidt:
+    name: EndRepeatTimeEidt
+    role: text
+    accessible_id: EndRepeatTimeEidt
+  RmindComboBox:
+    name: RmindComboBox
+    role: combo box
+    accessible_id: RmindComboBox
+  AccountComBox:
+    name: AccountComBox
+    role: combo box
+    accessible_id: AccountComBox
+  ScheduleTypeCombobox:
+    name: ScheduleTypeCombobox
+    role: combo box
+    accessible_id: ScheduleTypeCombobox
+  RightMenu:
+    name: RightMenu
+    role: menu
+    accessible_id: RightMenu
+  DeleteAction:
+    name: DeleteAction
+    role: menu item
+    accessible_id: DeleteAction
+  取消:
+    name: 取消
+    role: push button
+  ScheduleSearchRightMenu:
+    name: ScheduleSearchRightMenu
+    role: menu
+    accessible_id: ScheduleSearchRightMenu
+  ScheduleSearchEditAction:
+    name: ScheduleSearchEditAction
+    role: menu item
+    accessible_id: ScheduleSearchEditAction
+  仅此日程:
+    name: 仅此日程
+    role: push button

@@ -1,0 +1,48 @@
+name: 搜索_suite
+app: dde-calendar
+module: 搜索
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_搜索_001_s1
+  name: 搜索结果时间显示
+  description: '原始用例：1500363
+
+    验证内容：在搜索输入框输入会议并回车，验证搜索结果列表展示匹配日程，限时日程显示开始时间和结束时间，全天日程显示全天，跨天非全天日程显示开始时间和结束时间不显示日期。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: SearchEdit
+    do: click
+    description: 点击搜索输入框
+  - step_type: action
+    action: keyboard_type
+    text: 会议
+    description: 输入搜索关键词会议
+  - step_type: action
+    action: keyboard_press
+    key: enter
+    description: 按Enter搜索
+  assert_steps:
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: ScheduleSearchWidget
+      role: panel
+    description: 验证搜索结果区出现
+  - step_type: assert
+    action: assert_element
+    selector:
+      accessible_id: GradientItemList
+      role: list
+    description: 验证搜索结果列表出现
+  - step_type: assert
+    action: assert_visual
+    text: 搜索结果列表中限时日程显示开始时间和结束时间，全天日程显示全天，跨天非全天日程显示开始时间和结束时间不显示日期
+    description: 验证搜索结果中各类日程的时间显示格式
+    mode: tolerant
+teardown:
+- action: session_stop
