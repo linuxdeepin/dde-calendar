@@ -190,23 +190,50 @@ bool DAccountManagerDataBase::deleteAccountInfo(const QString &accountID)
     return res;
 }
 // 保存通用设置
-DCalendarGeneralSettings::Ptr DAccountManagerDataBase::getCalendarGeneralSettings()
+DCalendarGeneralSettings::Ptr DAccountManagerDataBase::getCalendarGeneralSettings(bool *readOk)
 {
     qCDebug(ServiceLogger) << "Getting calendar general settings";
+    if (readOk) {
+        *readOk = false;
+    }
+
     DCalendarGeneralSettings::Ptr cgSet(new DCalendarGeneralSettings);
+    if (!m_database.isOpen()) {
+        qCWarning(ServiceLogger) << "Cannot read calendar general settings: database is not open";
+        return cgSet;
+    }
+
     SqliteQuery query(m_database);
-    query.exec("select vch_value from calendargeneralsettings where vch_key = 'firstDayOfWeek' ");
-    if (query.next()) {
-        cgSet->setFirstDayOfWeek(static_cast<Qt::DayOfWeek>(query.value(0).toInt()));
+    const auto readValue = [&query](const QString &key, QString &value) {
+        const QString sql = QStringLiteral(
+            "select vch_value from calendargeneralsettings where vch_key = '%1'").arg(key);
+        if (!query.exec(sql) || !query.next()) {
+            qCWarning(ServiceLogger) << "Failed to read calendar setting" << key
+                                     << ":" << query.lastError().text();
+            return false;
+        }
+        value = query.value(0).toString();
+        return true;
+    };
+
+    QString firstDayValue;
+    const bool firstDayOk = readValue(QStringLiteral("firstDayOfWeek"), firstDayValue);
+    if (firstDayOk) {
+        cgSet->setFirstDayOfWeek(static_cast<Qt::DayOfWeek>(firstDayValue.toInt()));
         qCDebug(ServiceLogger) << "Retrieved first day of week:" << cgSet->firstDayOfWeek();
     }
 
-    query.exec("select vch_value from calendargeneralsettings where vch_key = 'timeShowType' ");
-    if (query.next()) {
-        cgSet->setTimeShowType(static_cast<DCalendarGeneralSettings::TimeShowType>(query.value(0).toInt()));
+    QString timeShowTypeValue;
+    const bool timeShowTypeOk = readValue(QStringLiteral("timeShowType"), timeShowTypeValue);
+    if (timeShowTypeOk) {
+        cgSet->setTimeShowType(
+            static_cast<DCalendarGeneralSettings::TimeShowType>(timeShowTypeValue.toInt()));
         qCDebug(ServiceLogger) << "Retrieved time show type:" << cgSet->timeShowType();
     }
 
+    if (readOk) {
+        *readOk = firstDayOk && timeShowTypeOk;
+    }
     return cgSet;
 }
 // 获取通用设置

@@ -1723,9 +1723,14 @@ void DAccountManageModule::setFirstDayOfWeekSource(const DCalendarGeneralSetting
     qCDebug(ServiceLogger) << "Setting first day of week source to:" << source;
     m_settings.setValue(firstDayOfWeekSource_key, source);
     if (m_generalSetting && source == DCalendarGeneralSettings::Source_Database) {
+        bool readOk = false;
         DCalendarGeneralSettings::Ptr savedSetting =
-            m_accountManagerDB->getCalendarGeneralSettings();
-        m_generalSetting->setFirstDayOfWeek(savedSetting->firstDayOfWeek());
+            m_accountManagerDB->getCalendarGeneralSettings(&readOk);
+        if (readOk && savedSetting) {
+            m_generalSetting->setFirstDayOfWeek(savedSetting->firstDayOfWeek());
+        } else {
+            qCWarning(ServiceLogger) << "Failed to read saved first day of week; keeping current value";
+        }
     }
     emit firstDayOfWeekChange();
 }
@@ -1742,9 +1747,14 @@ void DAccountManageModule::setTimeFormatTypeSource(const DCalendarGeneralSetting
     qCDebug(ServiceLogger) << "Setting time format type source to:" << source;
     m_settings.setValue(shortTimeFormatSource_key, source);
     if (m_generalSetting && source == DCalendarGeneralSettings::Source_Database) {
+        bool readOk = false;
         DCalendarGeneralSettings::Ptr savedSetting =
-            m_accountManagerDB->getCalendarGeneralSettings();
-        m_generalSetting->setTimeShowType(savedSetting->timeShowType());
+            m_accountManagerDB->getCalendarGeneralSettings(&readOk);
+        if (readOk && savedSetting) {
+            m_generalSetting->setTimeShowType(savedSetting->timeShowType());
+        } else {
+            qCWarning(ServiceLogger) << "Failed to read saved time format; keeping current value";
+        }
     }
     emit timeFormatTypeChange();
 }

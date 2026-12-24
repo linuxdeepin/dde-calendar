@@ -1291,10 +1291,22 @@ TEST_F(DAccountManagerDataBaseTest, DeleteCalDavOutboxItemIfCurrent_EmptyFields)
 
 TEST_F(DAccountManagerDataBaseTest, GetCalendarGeneralSettings)
 {
-    auto settings = database.getCalendarGeneralSettings();
+    bool readOk = false;
+    auto settings = database.getCalendarGeneralSettings(&readOk);
     ASSERT_NE(settings, nullptr);
+    EXPECT_TRUE(readOk);
     EXPECT_EQ(settings->firstDayOfWeek(), Qt::Sunday);
     EXPECT_EQ(settings->timeShowType(), DCalendarGeneralSettings::TwentyFour);
+}
+
+TEST_F(DAccountManagerDataBaseTest, GetCalendarGeneralSettings_ReportsReadFailure)
+{
+    db.close();
+
+    bool readOk = true;
+    auto settings = database.getCalendarGeneralSettings(&readOk);
+    ASSERT_NE(settings, nullptr);
+    EXPECT_FALSE(readOk);
 }
 
 TEST_F(DAccountManagerDataBaseTest, SetCalendarGeneralSettings)

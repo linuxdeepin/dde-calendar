@@ -44,3 +44,23 @@ TEST(ScheduleOrder, TypeColorLessThanIsStrictWeakOrdering)
     EXPECT_FALSE(first < first);
     EXPECT_FALSE((first < second) && (second < first));
 }
+
+
+TEST(ScheduleOrder, SchedulePtrLessThanIsStrictWeakOrderingWithNull)
+{
+    DSchedule::Ptr nullSchedule;
+    DSchedule::Ptr first(new DSchedule);
+    DSchedule::Ptr second(new DSchedule);
+    first->setAllDay(false);
+    first->setDtStart(QDateTime(QDate(2026, 1, 1), QTime(8, 0)));
+    second->setAllDay(false);
+    second->setDtStart(QDateTime(QDate(2026, 1, 2), QTime(8, 0)));
+
+    EXPECT_FALSE(nullSchedule < nullSchedule);
+    EXPECT_TRUE(nullSchedule < first);
+    EXPECT_FALSE(first < nullSchedule);
+    EXPECT_TRUE(nullSchedule < second);
+    EXPECT_FALSE(second < nullSchedule);
+    EXPECT_TRUE(first < second);
+    EXPECT_FALSE(second < first);
+}

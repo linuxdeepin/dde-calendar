@@ -807,13 +807,13 @@ TEST(DSchedule, PtrOperatorLessThanBothNullReturnsFalse)
     EXPECT_FALSE(null1 < null2);
 }
 
-TEST(DSchedule, PtrOperatorLessThanOneNullReturnsFalse)
+TEST(DSchedule, PtrOperatorLessThanOrdersNullBeforeValue)
 {
     DSchedule::Ptr nullPtr;
     DSchedule::Ptr valid(new DSchedule);
     valid->setAllDay(false);
     valid->setDtStart(QDateTime(QDate(2025, 1, 1), QTime(8, 0, 0)));
-    EXPECT_FALSE(nullPtr < valid);
+    EXPECT_TRUE(nullPtr < valid);
     EXPECT_FALSE(valid < nullPtr);
 }
 
