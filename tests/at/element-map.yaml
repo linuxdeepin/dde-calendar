@@ -1,0 +1,124 @@
+app: dde-calendar
+version: '1.0'
+updated: '2026-12-24'
+elements:
+- desc: 切换到年视图按钮
+  ui_name: 年视图
+  id_name: YearButton
+  object_name: YearButton
+  role: push button
+- desc: 切换到月视图按钮
+  ui_name: 月视图
+  id_name: MonthButton
+  object_name: MonthButton
+  role: push button
+- desc: 切换到周视图按钮
+  ui_name: 周视图
+  id_name: WeekButton
+  object_name: WeekButton
+  role: push button
+- desc: 切换到日视图按钮
+  ui_name: 日视图
+  id_name: DayButton
+  object_name: DayButton
+  role: push button
+- desc: 标题栏搜索输入框
+  ui_name: 搜索
+  id_name: SearchEdit
+  object_name: SearchEdit
+  role: text
+- desc: 标题栏新建日程按钮
+  ui_name: 新建日程
+  id_name: NewScheduleBtn
+  object_name: NewScheduleBtn
+  role: push button
+- desc: 设置弹窗通用设置导航项
+  ui_name: 通用设置
+  id_name: 通用设置
+  object_name: ''
+  role: label
+- desc: 设置弹窗通用导航项
+  ui_name: 通用
+  id_name: 通用
+  object_name: ''
+  role: label
+- desc: 每星期开始于下拉框
+  ui_name: 每星期开始于
+  id_name: FirstDayofWeekCombobox
+  object_name: FirstDayofWeekCombobox
+  role: combo box
+- desc: 时间格式下拉框
+  ui_name: 时间
+  id_name: TimeTypeCombobox
+  object_name: TimeTypeCombobox
+  role: combo box
+- desc: 每星期开始于周一选项
+  ui_name: 周一
+  id_name: 周一
+  object_name: ''
+  role: menu item
+- desc: 时间格式12小时制选项
+  ui_name: 12小时制
+  id_name: 12小时制
+  object_name: ''
+  role: menu item
+- desc: 日程编辑对话框
+  ui_name: 日程编辑对话框
+  id_name: ScheduleEditDialog
+  object_name: ScheduleEditDialog
+  role: dialog
+- desc: 农历单选按钮
+  ui_name: 农历
+  id_name: LunarRadioBtn
+  object_name: LunarRadioBtn
+  role: radio button
+- desc: 公历单选按钮
+  ui_name: 公历
+  id_name: SolarRadioBtn
+  object_name: SolarRadioBtn
+  role: radio button
+- desc: 开始日期编辑框
+  ui_name: 开始日期
+  id_name: ScheduleBeginDateEdit
+  object_name: ScheduleBeginDateEdit
+  role: date picker
+- desc: 结束日期编辑框
+  ui_name: 结束日期
+  id_name: ScheduleEndDateEdit
+  object_name: ScheduleEndDateEdit
+  role: date picker
+- desc: DDialog保存按钮
+  ui_name: 保存
+  id_name: 保 存
+  object_name: ''
+  role: push button
+- desc: 搜索结果区
+  ui_name: 搜索视图容器
+  id_name: ScheduleSearchWidget
+  object_name: ScheduleSearchWidget
+  role: panel
+- desc: 搜索结果列表
+  ui_name: 搜索结果列表
+  id_name: GradientItemList
+  object_name: GradientItemList
+  role: list
+- desc: 日程数据项
+  ui_name: 日程项
+  id_name: CScheduleDataItem
+  object_name: CScheduleDataItem
+  role: list item
+- desc: 日视图顶部农历标签
+  ui_name: 农历日期标签
+  id_name: ''
+  object_name: BottomSpacingLabel
+  role: label
+- desc: 设置弹窗
+  ui_name: 设置弹窗
+  id_name: SettingDialog
+  object_name: SettingDialog
+  role: dialog
+- desc: 设置页底部控制中心富文本链接
+  ui_name: 控制中心
+  id_name: ''
+  object_name: ''
+  role: link

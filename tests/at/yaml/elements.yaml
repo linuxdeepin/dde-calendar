@@ -1,0 +1,47 @@
+elements:
+  YearButton:
+    accessible_id: YearButton
+  BottomSpacingLabel:
+    accessible_id: BottomSpacingLabel
+  MonthButton:
+    accessible_id: MonthButton
+  WeekButton:
+    accessible_id: WeekButton
+  DayButton:
+    accessible_id: DayButton
+  NewScheduleBtn:
+    accessible_id: NewScheduleBtn
+  ScheduleEditDialog:
+    accessible_id: ScheduleEditDialog
+  LunarRadioBtn:
+    accessible_id: LunarRadioBtn
+  SolarRadioBtn:
+    accessible_id: SolarRadioBtn
+  ScheduleBeginDateEdit:
+    accessible_id: ScheduleBeginDateEdit
+  SearchEdit:
+    accessible_id: SearchEdit
+  ScheduleSearchWidget:
+    accessible_id: ScheduleSearchWidget
+  GradientItemList:
+    accessible_id: GradientItemList
+  CScheduleDataItem:
+    accessible_id: CScheduleDataItem
+  通用设置:
+    name: 通用设置
+  通用:
+    name: 通用
+  FirstDayofWeekCombobox:
+    accessible_id: FirstDayofWeekCombobox
+  周一:
+    name: 周一
+  TimeTypeCombobox:
+    accessible_id: TimeTypeCombobox
+  12小时制:
+    name: 12小时制
+  SettingDialog:
+    accessible_id: SettingDialog
+  保 存:
+    name: 保 存
+  ScheduleEndDateEdit:
+    accessible_id: ScheduleEndDateEdit

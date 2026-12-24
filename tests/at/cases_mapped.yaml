@@ -1,0 +1,450 @@
+# === 格式范例 ===
+# - id: suite_xxx_s1
+#   name: 用例名称
+#   module: 模块
+#   annotation: {测试界面: 日历-模块, 测试功能: 用例名称}
+#   steps: [action/assert ...]
+
+version: '1.0'
+cases:
+- id: suite_农历_001_s1
+  name: 农历日期各视图展示验证
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 农历日期各视图展示验证
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换到年视图
+    selector:
+      accessible_id: YearButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证年视图完整农历信息
+    text: 年视图显示完整干支生肖年和农历日期
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证月视图完整农历信息
+    text: 月视图显示完整干支生肖年和农历日期
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到周视图
+    selector:
+      accessible_id: WeekButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证周视图完整农历信息
+    text: 周视图显示完整干支生肖年和农历日期
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element
+    description: 验证日视图农历标签存在
+    selector:
+      accessible_id: BottomSpacingLabel
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图完整农历及宜忌信息
+    text: 日视图显示完整干支生肖年和农历日期，并显示宜忌信息
+    mode: tolerant
+- id: suite_农历_003_s1
+  name: 新建日程农历日期选择与回显验证
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 新建日程农历日期选择与回显验证
+  steps:
+  - step_type: action
+    action: element_action
+    description: 点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选农历单选按钮
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证公历单选按钮已取消勾选
+    selector:
+      accessible_id: SolarRadioBtn
+    property: checked
+    expected: false
+  - step_type: assert
+    action: assert_element_property
+    description: 验证农历单选按钮已勾选
+    selector:
+      accessible_id: LunarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 点击开始日期编辑框
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    do: click
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 设置开始日期为2022年6月30日
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    text: '2022-06-30'
+    wait: 0.5
+  - step_type: action
+    action: element_set_value
+    description: 设置结束日期为2022年6月30日
+    selector:
+      accessible_id: ScheduleEndDateEdit
+    text: '2022-06-30'
+    wait: 0.5
+  - step_type: assert
+    action: assert_visual
+    description: 验证开始和结束日期栏显示完整农历信息
+    text: 开始日期和结束日期栏显示公历年月日及完整农历信息
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 点击保存按钮
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证日程编辑弹窗已关闭
+    selector:
+      accessible_id: ScheduleEditDialog
+  - step_type: action
+    action: element_action
+    description: 切换到月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 双击刚创建的日程
+    selector:
+      accessible_id: CScheduleDataItem
+    do: double_click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element
+    description: 验证日程详情弹窗出现
+    selector:
+      accessible_id: ScheduleEditDialog
+  - step_type: assert
+    action: assert_visual
+    description: 验证详情弹窗显示完整农历信息
+    text: 日程详情弹窗显示完整农历信息且无截断
+    mode: tolerant
+- id: suite_农历_004_s1
+  name: 搜索结果农历日程及详情展示验证
+  module: 农历
+  annotation:
+    测试界面: 日历-农历
+    测试功能: 搜索结果农历日程及详情展示验证
+  steps:
+  - step_type: action
+    action: element_action
+    description: 点击搜索输入框
+    selector:
+      accessible_id: SearchEdit
+    do: click
+    wait: 0.5
+  - step_type: action
+    action: keyboard_type
+    description: 输入搜索关键词会议
+    text: 会议
+  - step_type: action
+    action: keyboard_press
+    description: 按回车执行搜索
+    key: Return
+    wait: 2.0
+  - step_type: assert
+    action: assert_element
+    description: 验证搜索视图容器已显示
+    selector:
+      accessible_id: ScheduleSearchWidget
+  - step_type: assert
+    action: assert_element
+    description: 验证搜索结果列表存在
+    selector:
+      accessible_id: GradientItemList
+  - step_type: assert
+    action: assert_element
+    description: 验证搜索结果中存在日程条目
+    selector:
+      accessible_id: CScheduleDataItem
+  - step_type: assert
+    action: assert_visual
+    description: 验证搜索结果条目时间与农历内容
+    text: 搜索结果条目显示日程开始和结束时间及完整农历信息
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 双击搜索结果中的会议日程
+    selector:
+      accessible_id: CScheduleDataItem
+    do: double_click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element
+    description: 验证日程详情弹窗出现
+    selector:
+      accessible_id: ScheduleEditDialog
+  - step_type: assert
+    action: assert_visual
+    description: 验证详情弹窗显示完整农历信息
+    text: 详情弹窗显示完整农历年份与日期
+    mode: tolerant
+- id: suite_通用设置_001_s1
+  name: 一周首日手动切换为周一并验证视图排布
+  module: 通用设置
+  annotation:
+    测试界面: 日历-通用设置
+    测试功能: 一周首日手动切换为周一并验证视图排布
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 通过标题栏菜单点击管理打开设置弹窗
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用设置
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用子分组
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击每星期开始于下拉框展开
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在下拉框选择周一
+    selector:
+      name: 周一
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于下拉框显示周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周一
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置弹窗
+    key: Escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 切换到月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证月视图一周首日为周一
+    text: 月视图一周首日为周一，星期标题以一开始
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到周视图
+    selector:
+      accessible_id: WeekButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证周视图一周首日为周一
+    text: 周视图一周首日为周一
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图一周首日及左侧小日历为周一
+    text: 日视图及左侧小日历的一周首日均为周一
+    mode: tolerant
+- id: suite_通用设置_002_s1
+  name: 时间格式手动切换为12小时制并验证显示
+  module: 通用设置
+  annotation:
+    测试界面: 日历-通用设置
+    测试功能: 时间格式手动切换为12小时制并验证显示
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 通过标题栏菜单点击管理打开设置弹窗
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用设置
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用子分组
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击时间下拉框展开
+    selector:
+      accessible_id: TimeTypeCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在下拉框选择12小时制
+    selector:
+      name: 12小时制
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证时间下拉框显示12小时制
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: text
+    expected: 12小时制
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置弹窗
+    key: Escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 切换到日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图日程时间按12小时制显示
+    text: 日视图日程时间按12小时制显示，包含 AM/PM 标识
+    mode: tolerant
+- id: suite_通用设置_003_s1
+  name: 控制中心未启动时点击链接跳转语言和区域
+  module: 通用设置
+  annotation:
+    测试界面: 日历-通用设置
+    测试功能: 控制中心未启动时点击链接跳转语言和区域
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 通过标题栏菜单点击管理打开设置弹窗
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用设置
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用子分组
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_process_not_running
+    description: 验证控制中心初始未运行
+    app: dde-control-center
+  - step_type: action
+    action: command
+    description: 启动 ShowPage 调用监控
+    command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" monitor
+    wait: 0.5
+  - step_type: action
+    action: visual_action
+    description: 通过JEV视觉定位点击控制中心链接
+    do: click
+    text: 设置弹窗请到控制中心更改系统设置中的控制中心链接
+    wait: 3.0
+    scope: active_window
+  - step_type: assert
+    action: command
+    description: 验证 ShowPage 被调用且目标为系统语言和区域
+    command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" verify --expect
+      system/langAndFormat --forbid datetime/region,system/datetime --timeout 10 --no-stop
+  - step_type: assert
+    action: command
+    description: 验证控制中心当前 Page 属性为 system/langAndFormat
+    command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" check-page
+      --expect system/langAndFormat --timeout 10
+  - step_type: assert
+    action: assert_process_running
+    description: 验证控制中心进程已启动
+    app: dde-control-center
+  - step_type: assert
+    action: assert_element_property
+    description: 验证日历设置弹窗仍处于显示状态
+    selector:
+      accessible_id: SettingDialog
+    property: showing
+    expected: true

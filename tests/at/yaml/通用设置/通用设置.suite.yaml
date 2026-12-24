@@ -1,0 +1,241 @@
+name: 通用设置_suite
+app: dde-calendar
+module: 通用设置
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_通用设置_001_s1
+  name: 一周首日手动切换为周一并验证视图排布
+  description: '原始用例：1501003
+
+    验证内容：通过标题栏菜单打开设置弹窗，导航到通用设置→通用，将一周首日下拉框从周日切换为周一，关闭设置后切换月/周/日视图，验证视图以周一作为一周首日。'
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 通过标题栏菜单点击管理打开设置弹窗
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用设置
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用子分组
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击每星期开始于下拉框展开
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在下拉框选择周一
+    selector:
+      name: 周一
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证每星期开始于下拉框显示周一
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: text
+    expected: 周一
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置弹窗
+    key: Escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 切换到月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证月视图一周首日为周一
+    text: 月视图一周首日为周一，星期标题以一开始
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到周视图
+    selector:
+      accessible_id: WeekButton
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证周视图一周首日为周一
+    text: 周视图一周首日为周一
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 切换到日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图一周首日及左侧小日历为周一
+    text: 日视图及左侧小日历的一周首日均为周一
+    mode: tolerant
+- id: suite_通用设置_002_s1
+  name: 时间格式手动切换为12小时制并验证显示
+  description: '原始用例：1501007
+
+    验证内容：通过标题栏菜单打开设置弹窗，导航到通用设置→通用，将时间格式下拉框切换为12小时制，关闭设置后切换到日视图，验证日程时间按12小时制显示。'
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 通过标题栏菜单点击管理打开设置弹窗
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用设置
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用子分组
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击时间下拉框展开
+    selector:
+      accessible_id: TimeTypeCombobox
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在下拉框选择12小时制
+    selector:
+      name: 12小时制
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证时间下拉框显示12小时制
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: text
+    expected: 12小时制
+  - step_type: action
+    action: keyboard_press
+    description: 关闭设置弹窗
+    key: Escape
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 切换到日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证日视图日程时间按12小时制显示
+    text: 日视图日程时间按12小时制显示，包含 AM/PM 标识
+    mode: tolerant
+- id: suite_通用设置_003_s1
+  name: 控制中心未启动时点击链接跳转语言和区域
+  description: '原始用例：V-11064-01
+
+    验证内容：打开设置弹窗导航到通用设置→通用，通过visual_action点击控制中心链接（DLabel无accessibleName），断言控制中心进程已启动、控制中心Page属性为system/langAndFormat、日历设置弹窗保持打开。'
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    description: 通过标题栏菜单点击管理打开设置弹窗
+    items:
+    - 管理
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用设置
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 在设置弹窗导航列表点击通用子分组
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_process_not_running
+    description: 验证控制中心初始未运行
+    app: dde-control-center
+  - step_type: action
+    action: command
+    description: 启动 ShowPage 调用监控
+    command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" monitor
+    wait: 0.5
+  - step_type: action
+    action: visual_action
+    description: 通过JEV视觉定位点击控制中心链接
+    do: click
+    text: 设置弹窗请到控制中心更改系统设置中的控制中心链接
+    wait: 3.0
+    scope: active_window
+  - step_type: assert
+    action: command
+    description: 验证 ShowPage 被调用且目标为系统语言和区域
+    command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" verify --expect
+      system/langAndFormat --forbid datetime/region,system/datetime --timeout 10 --no-stop
+  - step_type: assert
+    action: command
+    description: 验证控制中心当前 Page 属性为 system/langAndFormat
+    command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" check-page
+      --expect system/langAndFormat --timeout 10
+  - step_type: assert
+    action: assert_process_running
+    description: 验证控制中心进程已启动
+    app: dde-control-center
+  assert_steps:
+  - step_type: assert
+    action: assert_element_property
+    description: 验证日历设置弹窗仍处于显示状态
+    selector:
+      accessible_id: SettingDialog
+    property: showing
+    expected: true
+teardown:
+- step_type: action
+  action: command
+  description: 停止 ShowPage 监控
+  command: python3 "${YAML_DIR}/../../tools/control_center_guard.py" stop
+  check: false
+- step_type: action
+  action: session_stop
+  description: 结束日历会话

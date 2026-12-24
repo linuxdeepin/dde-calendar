@@ -1,0 +1,126 @@
+version: '1.0'
+source: at-case-authoring:element-map.yaml
+scan_total: 23
+elements:
+  YearButton:
+    role: push button
+    ui_name: 年视图
+    desc: 切换到年视图按钮
+    locator: accessible_id
+  MonthButton:
+    role: push button
+    ui_name: 月视图
+    desc: 切换到月视图按钮
+    locator: accessible_id
+  WeekButton:
+    role: push button
+    ui_name: 周视图
+    desc: 切换到周视图按钮
+    locator: accessible_id
+  DayButton:
+    role: push button
+    ui_name: 日视图
+    desc: 切换到日视图按钮
+    locator: accessible_id
+  SearchEdit:
+    role: text
+    ui_name: 搜索
+    desc: 标题栏搜索输入框
+    locator: accessible_id
+  NewScheduleBtn:
+    role: push button
+    ui_name: 新建日程
+    desc: 标题栏新建日程按钮
+    locator: accessible_id
+  通用设置:
+    role: label
+    ui_name: 通用设置
+    desc: 设置弹窗通用设置导航项
+    locator: name
+  通用:
+    role: label
+    ui_name: 通用
+    desc: 设置弹窗通用导航项
+    locator: name
+  FirstDayofWeekCombobox:
+    role: combo box
+    ui_name: 每星期开始于
+    desc: 每星期开始于下拉框
+    locator: accessible_id
+  TimeTypeCombobox:
+    role: combo box
+    ui_name: 时间
+    desc: 时间格式下拉框
+    locator: accessible_id
+  周一:
+    role: menu item
+    ui_name: 周一
+    desc: 每星期开始于周一选项
+    locator: name
+  12小时制:
+    role: menu item
+    ui_name: 12小时制
+    desc: 时间格式12小时制选项
+    locator: name
+  ScheduleEditDialog:
+    role: dialog
+    ui_name: 日程编辑对话框
+    desc: 日程编辑对话框
+    locator: accessible_id
+  LunarRadioBtn:
+    role: radio button
+    ui_name: 农历
+    desc: 农历单选按钮
+    locator: accessible_id
+  SolarRadioBtn:
+    role: radio button
+    ui_name: 公历
+    desc: 公历单选按钮
+    locator: accessible_id
+  ScheduleBeginDateEdit:
+    role: date picker
+    ui_name: 开始日期
+    desc: 开始日期编辑框
+    locator: accessible_id
+  ScheduleEndDateEdit:
+    role: date picker
+    ui_name: 结束日期
+    desc: 结束日期编辑框
+    locator: accessible_id
+  保 存:
+    role: push button
+    ui_name: 保存
+    desc: DDialog保存按钮
+    locator: name
+  ScheduleSearchWidget:
+    role: panel
+    ui_name: 搜索视图容器
+    desc: 搜索结果区
+    locator: accessible_id
+  GradientItemList:
+    role: list
+    ui_name: 搜索结果列表
+    desc: 搜索结果列表
+    locator: accessible_id
+  CScheduleDataItem:
+    role: list item
+    ui_name: 日程项
+    desc: 日程数据项
+    locator: accessible_id
+  BottomSpacingLabel:
+    role: label
+    ui_name: 农历日期标签
+    desc: 日视图顶部农历标签
+    locator: accessible_id
+  SettingDialog:
+    role: dialog
+    ui_name: 设置弹窗
+    desc: 设置弹窗
+    locator: accessible_id
+transient_items: []
+unresolved:
+- name: 控制中心
+  role: link
+  ui_name: 控制中心
+  desc: 设置页底部控制中心富文本链接
+  reason: id_name/object_name 未填 (TBD)，运行时无法按名定位

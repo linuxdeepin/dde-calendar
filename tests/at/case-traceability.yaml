@@ -1,0 +1,53 @@
+cases:
+- source_id: '1501003'
+  status: complete
+  verification: suite_通用设置_001_s1 覆盖设置项文本、月/周/日视图首日及左侧小日历首日断言。
+  implementations:
+  - suite: 通用设置/通用设置.suite.yaml
+    case_id: suite_通用设置_001_s1
+- source_id: '1501007'
+  status: complete
+  verification: suite_通用设置_002_s1 覆盖设置项文本及切换后日视图12小时制显示断言。
+  implementations:
+  - suite: 通用设置/通用设置.suite.yaml
+    case_id: suite_通用设置_002_s1
+- source_id: V-11064-01
+  status: complete
+  verification: suite_通用设置_003_s1 覆盖控制中心未运行前置、ShowPage 参数监控、Page 属性及进程启动断言。
+  implementations:
+  - suite: 通用设置/通用设置.suite.yaml
+    case_id: suite_通用设置_003_s1
+- source_id: V-11064-02
+  status: manual
+  reason: 跨应用：需预置控制中心其他页面并通过窗口管理接口验证激活置顶与跨应用切页，超出单应用AT-SPI会话能力；控制中心链接无accessibleName也需JEV视觉定位。
+  implementations: []
+- source_id: V-11064-03
+  status: manual
+  reason: 破坏性系统设置：需修改并恢复共享系统设置（一周首日），AT环境禁止污染共享设置，需人工验收。
+  implementations: []
+- source_id: V-11064-04
+  status: manual
+  reason: 破坏性系统设置：需修改并恢复共享系统设置（短时间格式），且需验证跨应用状态同步与手动切回持久化，AT环境禁止污染共享设置，需人工验收。
+  implementations: []
+- source_id: '1500315'
+  status: complete
+  verification: suite_农历_001_s1 在每个视图切换后分别断言完整农历信息，并断言日视图农历标签存在。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_001_s1
+- source_id: '1500069'
+  status: manual
+  reason: 系统环境：需切换系统语言（中文/英文），AT环境无法安全自动执行系统语言切换，需人工验收。
+  implementations: []
+- source_id: '1500795'
+  status: partial
+  verification: suite_农历_003_s1 覆盖农历选项、日期栏信息、保存及详情断言；日期控件使用字段设值，未覆盖完整日期选择弹窗。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_003_s1
+- source_id: '1500879'
+  status: partial
+  verification: suite_农历_004_s1 覆盖搜索、结果内容、双击详情及完整农历断言；前置的会议日程未由 suite 构造。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_004_s1
