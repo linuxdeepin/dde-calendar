@@ -136,7 +136,7 @@ bool DSchedule::operator==(const DSchedule &schedule) const
 bool operator<(const DSchedule::Ptr &s1, const DSchedule::Ptr &s2)
 {
     if (s1.isNull() || s2.isNull()) {
-        return false;
+        return s1.isNull() && !s2.isNull();
     }
     return *s1.data() < *s2.data();
 }

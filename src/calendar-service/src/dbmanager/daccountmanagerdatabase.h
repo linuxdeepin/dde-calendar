@@ -130,7 +130,7 @@ public:
 
     ///////////////通用设置
 
-    DCalendarGeneralSettings::Ptr getCalendarGeneralSettings();
+    DCalendarGeneralSettings::Ptr getCalendarGeneralSettings(bool *readOk = nullptr);
     void setCalendarGeneralSettings(const DCalendarGeneralSettings::Ptr &cgSet);
 
 
