@@ -129,6 +129,10 @@ void CScheduleDlg::setData(const DSchedule::Ptr &info)
 
     m_currentDate = info->dtStart();
     m_EndDate = info->dtEnd();
+
+    updateEndTimeListAndTimeDiff(m_currentDate, m_EndDate);
+    slotallDayStateChanged(info->allDay());
+
     if (info->lunar()) {
         qCDebug(ClientLogger) << "Setting lunar calendar mode";
         m_lunarRadioBtn->click();
@@ -137,8 +141,6 @@ void CScheduleDlg::setData(const DSchedule::Ptr &info)
         m_solarRadioBtn->click();
     }
 
-    updateEndTimeListAndTimeDiff(m_currentDate, m_EndDate);
-    slotallDayStateChanged(info->allDay());
     //根据是否为农历更新重复选项
     updateRepeatCombox(info->lunar());
     initRmindRpeatUI();
