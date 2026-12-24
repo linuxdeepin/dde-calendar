@@ -87,89 +87,73 @@ QMap<int, QDate> LunarDateInfo::getAllNextYearLunarDayBySolar(const QDate &solar
 {
     qCDebug(CommonLogger) << "Getting next year lunar days for solar date:" << solarDate.toString();
     QMap<int, QDate> solar;
+    if (!solarDate.isValid() || !m_queryEndDate.isValid() || !m_recurenceRule) {
+        return solar;
+    }
 
-    //TODO: 需要优化
-    //日程的农历日期
-    LunarCalendar *solarDateLunar = LunarCalendar::GetLunarCalendar(solarDate.year());
-    lunarInfo info = solarDateLunar->SolarDayToLunarDay(solarDate.month(), solarDate.day());
-    //计算时间为日程开始时间
-    QDate bDate = solarDate;
-    QDate beforeDate;
+    LunarCalendar *lunar = LunarCalendar::GetLunarCalendar(solarDate.year());
+    const lunarInfo target = lunar->SolarDayToLunarDay(solarDate.month(), solarDate.day());
+    if (target.LunarMonthName <= 0 || target.LunarDay <= 0) {
+        return solar;
+    }
 
+    const QDate untilDate = m_recurenceRule->duration() == 0 && m_recurenceRule->endDt().isValid()
+                                ? m_recurenceRule->endDt().date()
+                                : QDate();
+    const QDate endDate = untilDate.isValid() ? qMin(m_queryEndDate, untilDate) : m_queryEndDate;
     int count = 0;
 
-    //beforeDate == bDate时，两次执行结果相同，会进入死循环
-    while (bDate <= m_queryEndDate && beforeDate != bDate) {
-        beforeDate = bDate;
-        //开始时间农历日期
-        LunarCalendar *lunc = LunarCalendar::GetLunarCalendar(bDate.year());
-        lunarInfo startLunarInfo = lunc->SolarDayToLunarDay(bDate.month(), bDate.day());
-        //判断起始时间的农历月份是否大于日程的月份，如果大于则说明起始时间的农历年份没有对应的重复日程，直接计算下一个农历年份
-        if (startLunarInfo.LunarMonthName > info.LunarMonthName) {
-            //更新起始时间
-            //农历一个月的天数范围为28-30，则农历月份最小时间查为（间隔月份*28)天
-            int miniInterval = (12 - startLunarInfo.LunarMonthName + info.LunarMonthName) * 28 - startLunarInfo.LunarDay;
-            bDate = bDate.addDays(miniInterval);
-            continue;
-        } else if (startLunarInfo.LunarMonthName == info.LunarMonthName) {
-            //如果为同一个月，判断是否都为闰月或都不是闰月
-            if (startLunarInfo.IsLeap == info.IsLeap) {
-                //如果起始农历天日程农历天之前或为同一农历天
-                if (startLunarInfo.LunarDay <= info.LunarDay) {
-                    int intervalDay = info.LunarDay - startLunarInfo.LunarDay;
-                    //如果该农历月没有这一天，那就计算下一年
-                    if (startLunarInfo.LunarDay + intervalDay > startLunarInfo.LunarMonthDays) {
-                        //农历一年最少有363天
-                        bDate = bDate.addDays(LunarYearMiniDays);
-                        continue;
-                    }
-                    //如果有这一天则添加对应的日期
-                    bDate = bDate.addDays(intervalDay);
-                    //如果超过范围则退出
-                    if (addSolarMap(solar, bDate, count, LunarYearMiniDays)) {
-                        break;
-                    }
-                    continue;
-                } else {
-                    //如果起始农历天在日程农历天之后，则更新到下一年
-                    int offsetMiniDay = LunarYearMiniDays - (startLunarInfo.LunarDay - info.LunarDay);
-                    bDate = bDate.addDays(offsetMiniDay);
-                    continue;
-                }
-            } else {
-                //如果起始时间为闰月
-                if (startLunarInfo.IsLeap) {
-                    //如果起始农历天在日程农历天之后，则更新到下一年
-                    int offsetMiniDay = LunarYearMiniDays - (startLunarInfo.LunarDay - info.LunarDay);
-                    bDate = bDate.addDays(offsetMiniDay);
-                    continue;
-                }
-                //如果日程开始时间为闰月
-                if (info.IsLeap) {
-                    //更新起始时间的日期，更新为农历日期的下个月的初一
-                    bDate = bDate.addDays(startLunarInfo.LunarMonthDays - startLunarInfo.LunarDay + 1);
-                    continue;
-                }
-            }
-
-        } else {
-            //如果起始时间的农历月份早于日期的月份
-            //农历一个月的天数范围为28-30
-            //相差的月份
-            int offsetMonth = info.LunarMonthName - startLunarInfo.LunarMonthName;
-            int offsetMiniDay = 0;
-            if (offsetMonth > 1) {
-                //如果间隔大于一个月
-                offsetMiniDay = (info.LunarMonthName - startLunarInfo.LunarMonthName) * 28 - startLunarInfo.LunarDay + info.LunarDay;
-            } else {
-                //如果间隔等于一个月，因为前面已经判断了是否为同一个月，所以不存在间隔为0的情况
-                offsetMiniDay = startLunarInfo.LunarMonthDays - startLunarInfo.LunarDay + info.LunarDay;
-            }
-
-            bDate = bDate.addDays(offsetMiniDay);
-            continue;
+    const auto addOccurrence = [&](const QDate &date) -> bool {
+        if (!date.isValid() || date > endDate) {
+            return false;
         }
+        if (isWithinTimeFrame(date)) {
+            solar.insert(count, date);
+        }
+        ++count;
+        if (m_recurenceRule->duration() > 0 && count >= m_recurenceRule->duration()) {
+            return false;
+        }
+        return count <= RECURENCELIMIT;
+    };
+
+    // Include the current occurrence and then walk real lunar months. Unlike
+    // fixed-length day jumps, this preserves lunar January and leap months.
+    if (!addOccurrence(solarDate)) {
+        return solar;
     }
+
+    const QDate currentMonthStart = solarDate.addDays(1 - target.LunarDay);
+    if (!currentMonthStart.isValid()) {
+        return solar;
+    }
+    LunarCalendar *currentMonthCalendar = LunarCalendar::GetLunarCalendar(currentMonthStart.year());
+    const lunarInfo currentMonth = currentMonthCalendar->SolarDayToLunarDay(
+        currentMonthStart.month(), currentMonthStart.day());
+    if (currentMonth.LunarMonthDays <= 0) {
+        return solar;
+    }
+
+    QDate monthStart = currentMonthStart.addDays(currentMonth.LunarMonthDays);
+    while (monthStart.isValid() && monthStart <= endDate) {
+        LunarCalendar *monthCalendar = LunarCalendar::GetLunarCalendar(monthStart.year());
+        const lunarInfo monthInfo = monthCalendar->SolarDayToLunarDay(monthStart.month(), monthStart.day());
+        if (monthInfo.LunarMonthName <= 0 || monthInfo.LunarMonthDays <= 0) {
+            break;
+        }
+
+        if (monthInfo.LunarMonthName == target.LunarMonthName
+            && monthInfo.IsLeap == target.IsLeap
+            && target.LunarDay <= monthInfo.LunarMonthDays) {
+            const QDate occurrence = monthStart.addDays(target.LunarDay - 1);
+            if (!addOccurrence(occurrence)) {
+                break;
+            }
+        }
+
+        monthStart = monthStart.addDays(monthInfo.LunarMonthDays);
+    }
+
     qCDebug(CommonLogger) << "Year recurrence calculation completed. Found" << solar.size() << "dates";
     return solar;
 }

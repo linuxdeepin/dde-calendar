@@ -1578,7 +1578,9 @@ QMap<QDate, DSchedule::List> DAccountModule::getScheduleTimesOn(const QDateTime 
             //如果为农历日程
             if (schedule->lunar() && schedule->recurrence()->defaultRRuleConst()) {
                 //农历重复日程计算
-                LunarDateInfo lunardate(schedule->recurrence()->defaultRRuleConst(), interval);
+                const qint64 intervalDays = qMax<qint64>(
+                    0, schedule->dtStart().date().daysTo(schedule->dtEnd().date()));
+                LunarDateInfo lunardate(schedule->recurrence()->defaultRRuleConst(), intervalDays);
 
                 QMap<int, QDate> ruleStartDate = lunardate.getRRuleStartDate(dtStart.date(), dtEnd.date(), schedule->dtStart().date());
 

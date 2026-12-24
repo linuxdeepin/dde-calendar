@@ -260,6 +260,45 @@ TEST(RecurrenceExpansion, ExpandsExplicitDatesOnLunarScheduleWithoutRule)
     EXPECT_EQ(instances.value(QDate(2024, 2, 11)).size(), 1);
 }
 
+TEST(RecurrenceExpansion, ExpandsLunarYearlyRuleToNextChineseNewYear)
+{
+    const auto schedule = DSchedule::Ptr::create();
+    schedule->setSummary(QStringLiteral("Lunar New Year"));
+    schedule->setAllDay(true);
+    schedule->setLunar(true);
+    schedule->setDtStart(QDateTime(QDate(2026, 2, 17), QTime(0, 0)));
+    schedule->setDtEnd(QDateTime(QDate(2026, 2, 17), QTime(23, 59)));
+    schedule->setRRuleType(DSchedule::RRule_Year);
+
+    const auto query = DScheduleQueryPar::Ptr::create();
+    query->setDtStart(QDateTime(QDate(2027, 1, 1), QTime(0, 0)));
+    query->setDtEnd(QDateTime(QDate(2027, 12, 31), QTime(23, 59, 59)));
+
+    const auto instances = DSchedule::convertSchedules(query, {schedule});
+    EXPECT_FALSE(instances.contains(QDate(2026, 2, 17)));
+    const auto nextOccurrences = instances.value(QDate(2027, 2, 6));
+    ASSERT_EQ(nextOccurrences.size(), 1);
+    EXPECT_EQ(nextOccurrences.first()->dtStart().date(), QDate(2027, 2, 6));
+}
+
+TEST(RecurrenceExpansion, ExpandsTimedLunarYearlyRuleWithinRequestedRange)
+{
+    const auto schedule = DSchedule::Ptr::create();
+    schedule->setSummary(QStringLiteral("Timed Lunar New Year"));
+    schedule->setLunar(true);
+    schedule->setDtStart(QDateTime(QDate(2020, 10, 1), QTime(10, 0)));
+    schedule->setDtEnd(QDateTime(QDate(2020, 10, 1), QTime(11, 0)));
+    schedule->setRRuleType(DSchedule::RRule_Year);
+
+    const auto query = DScheduleQueryPar::Ptr::create();
+    query->setDtStart(QDateTime(QDate(2026, 6, 24), QTime(0, 0)));
+    query->setDtEnd(QDateTime(QDate(2027, 6, 24), QTime(23, 59, 59)));
+
+    const auto instances = DSchedule::convertSchedules(query, {schedule});
+    ASSERT_EQ(instances.size(), 1);
+    EXPECT_TRUE(instances.contains(QDate(2026, 9, 25)));
+}
+
 TEST(RecurrenceExpansion, UsesElapsedTimeForHourlyRulesAcrossDst)
 {
     const QTimeZone zone("America/New_York");
