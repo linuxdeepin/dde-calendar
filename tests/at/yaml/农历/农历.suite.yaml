@@ -1,0 +1,415 @@
+name: 农历_suite
+app: dde-calendar
+module: 农历
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_农历_001_s1
+  name: 新建农历日程后再次新建_默认公历
+  description: '原始用例：1500797
+
+    验证内容：创建农历日程后再次新建日程时，默认勾选公历，农历未勾选，第二次创建的日程不显示农历日期。'
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 勾选农历
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 保存第一次农历日程
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: element_action
+    description: 再次点击新建日程按钮
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证新建日程弹窗默认勾选公历
+    selector:
+      accessible_id: SolarRadioBtn
+    property: checked
+    expected: true
+  - step_type: assert
+    action: assert_element_property
+    description: 验证农历未勾选
+    selector:
+      accessible_id: LunarRadioBtn
+    property: checked
+    expected: false
+  - step_type: assert
+    action: assert_visual
+    description: 验证第二次创建日程的开始和结束时间不显示农历日期
+    text: 第二次创建日程的开始时间和结束时间不显示农历日期
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 保存第二次日程
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: visual_action
+    description: 双击第二次创建的日程标签
+    do: double_click
+    text: 月视图中第二次创建的日程标签
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证第二次创建的日程详情不显示农历日期
+    text: 第二次创建的日程详情不显示农历日期
+    mode: tolerant
+- id: suite_农历_002_s1
+  name: 重复项默认值与选项检查
+  description: '原始用例：1500807
+
+    验证内容：农历日程新建弹窗中重复下拉框默认显示从不，下拉选项包含从不、每月、每年。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: MonthButton
+    do: click
+    description: 切换月视图
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    description: 点击新建日程按钮
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    description: 勾选农历
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: BeginRepeatComboBox
+    do: click
+    description: 点击重复下拉框展开选项
+  assert_steps:
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: BeginRepeatComboBox
+    expected: 从不
+    property: text
+    description: 验证重复下拉框默认显示从不
+  - step_type: assert
+    action: assert_visual
+    text: 下拉选项包含从不、每月、每年
+    description: 验证下拉选项包含从不、每月、每年
+    mode: tolerant
+- id: suite_农历_003_s1
+  name: 创建闰月每年重复日程
+  description: '原始用例：1500811
+
+    验证内容：选择2020年闰四月十一创建每年重复的农历日程，保存后弹出闰月提示，点击确定后日程保存成功。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: MonthButton
+    do: click
+    description: 切换月视图
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    description: 点击新建日程按钮
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    description: 勾选农历
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    do: click
+    description: 点击开始日期编辑框
+  - step_type: action
+    action: visual_action
+    do: click
+    text: 日历弹窗中选择2020年闰四月十一
+    description: 选择2020年闰四月十一
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: BeginRepeatComboBox
+    do: click
+    description: 点击重复下拉框
+  - step_type: action
+    action: element_action
+    selector:
+      name: 每年
+    do: click
+    description: 选择重复项为每年
+  - step_type: action
+    action: element_action
+    selector:
+      name: 保 存
+    do: click
+    description: 点击保存
+  - step_type: assert
+    action: assert_visual
+    description: 验证保存后弹出闰月提示
+    text: 保存后弹出提示您选择的是闰月，将按照农历规则提醒
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    selector:
+      name: 确 定
+    do: click
+    description: 点击确定按钮
+  assert_steps:
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证点击确定后日程编辑对话框关闭，日程保存成功
+    selector:
+      accessible_id: ScheduleEditDialog
+- id: suite_农历_004_s1
+  name: 创建农历重复日程_结束重复从不
+  description: '原始用例：1500821
+
+    验证内容：选择农历五月廿二创建每月重复的农历日程，结束重复选择从不，保存后每个农历月廿二均显示该重复日程。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: MonthButton
+    do: click
+    description: 切换月视图
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    description: 点击新建日程按钮
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    description: 勾选农历
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: ScheduleBeginDateEdit
+    do: click
+    description: 点击开始日期编辑框
+  - step_type: action
+    action: visual_action
+    do: click
+    text: 日历弹窗中选择农历五月廿二
+    description: 选择农历五月廿二
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: BeginRepeatComboBox
+    do: click
+    description: 点击重复下拉框
+  - step_type: action
+    action: element_action
+    selector:
+      name: 每月
+    do: click
+    description: 选择重复项为每月
+  - step_type: assert
+    action: assert_element_property
+    description: 验证结束重复默认显示从不
+    selector:
+      accessible_id: EndRepeatComboBox
+    property: text
+    expected: 从不
+  - step_type: action
+    action: element_action
+    selector:
+      name: 保 存
+    do: click
+    description: 点击保存
+  assert_steps:
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证日程编辑对话框关闭，农历日程保存成功
+    selector:
+      accessible_id: ScheduleEditDialog
+  - step_type: assert
+    action: assert_visual
+    description: 验证每个农历月的廿二均显示该重复日程
+    text: 每个农历月的廿二均显示该重复日程
+    mode: tolerant
+- id: suite_农历_005_s1
+  name: 农历日程修改为公历_结束重复日期显示
+  description: '原始用例：1500865
+
+    验证内容：右键编辑重复农历日程A，切换为公历后保存，开始时间、结束时间和重复结束日期不再显示农历日期，日程详情不显示农历日期。'
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: visual_action
+    description: 右键月视图中的日程A
+    do: right_click
+    text: 月视图中的日程A标签
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击编辑菜单项
+    selector:
+      accessible_id: EditAction
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证编辑弹窗打开时默认勾选农历
+    selector:
+      accessible_id: LunarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 勾选公历
+    selector:
+      accessible_id: SolarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证切换为公历后公历已勾选
+    selector:
+      accessible_id: SolarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 点击保存
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证日程编辑对话框关闭，日程保存成功
+    selector:
+      accessible_id: ScheduleEditDialog
+  - step_type: action
+    action: visual_action
+    description: 双击保存后的日程标签
+    do: double_click
+    text: 月视图中保存后的日程A标签
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换为公历后不显示农历日期
+    text: 开始时间、结束时间和重复结束日期不再显示农历日期，日程详情不显示农历日期
+    mode: tolerant
+- id: suite_农历_006_s1
+  name: 公历日程修改为农历_结束重复日期显示
+  description: '原始用例：1500867
+
+    验证内容：右键编辑重复公历日程A，切换为农历后保存，开始时间、结束时间和重复结束日期显示农历日期，日程详情显示农历日期。'
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换月视图
+    selector:
+      accessible_id: MonthButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: visual_action
+    description: 右键月视图中的日程A
+    do: right_click
+    text: 月视图中的日程A标签
+    wait: 0.5
+  - step_type: action
+    action: element_action
+    description: 点击编辑菜单项
+    selector:
+      accessible_id: EditAction
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证编辑弹窗打开时默认勾选公历
+    selector:
+      accessible_id: SolarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 勾选农历
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_element_property
+    description: 验证切换为农历后农历已勾选
+    selector:
+      accessible_id: LunarRadioBtn
+    property: checked
+    expected: true
+  - step_type: action
+    action: element_action
+    description: 点击保存
+    selector:
+      name: 保 存
+    do: click
+    wait: 1.0
+  - step_type: assert
+    action: assert_not_exists
+    description: 验证日程编辑对话框关闭，日程保存成功
+    selector:
+      accessible_id: ScheduleEditDialog
+  - step_type: action
+    action: visual_action
+    description: 双击保存后的日程标签
+    do: double_click
+    text: 月视图中保存后的日程A标签
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证切换为农历后显示农历日期
+    text: 开始时间、结束时间和重复结束日期显示农历日期，日程详情显示农历日期
+    mode: tolerant
+teardown:
+- action: session_stop

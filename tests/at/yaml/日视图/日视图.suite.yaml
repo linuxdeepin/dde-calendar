@@ -1,0 +1,52 @@
+name: 日视图_suite
+app: dde-calendar
+module: 日视图
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_日视图_001_s1
+  name: 日程浮窗与右侧日历表切换
+  description: '原始用例：1500405
+
+    验证内容：日视图中点击日程标签后显示日程浮窗，滚动右侧日历表后日程浮窗消失。'
+  steps:
+  - step_type: action
+    action: element_action
+    description: 切换日视图
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1.0
+  - step_type: action
+    action: visual_action
+    description: 点击日视图中的日程标签
+    do: click
+    text: 日视图中的日程标签
+    wait: 1.0
+  - step_type: assert
+    action: assert_visual
+    description: 验证点击日程标签后显示日程浮窗
+    text: 点击日程标签后显示日程浮窗
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    description: 移动鼠标到月视图区域
+    selector:
+      accessible_id: monthViewWidget
+    do: point
+    wait: 0.2
+  - step_type: action
+    action: mouse_scroll
+    description: 在月视图区域上滚动鼠标滚轮
+    value: -3
+    wait: 1.0
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    description: 验证滚动后日程浮窗消失
+    text: 滚动右侧日历表后日程浮窗消失
+    mode: tolerant
+teardown:
+- action: session_stop

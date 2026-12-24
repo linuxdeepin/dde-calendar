@@ -1,0 +1,134 @@
+elements:
+  MonthButton:
+    accessible_id: MonthButton
+  NewScheduleBtn:
+    accessible_id: NewScheduleBtn
+  LunarRadioBtn:
+    accessible_id: LunarRadioBtn
+  保 存:
+    name: 保 存
+  SolarRadioBtn:
+    accessible_id: SolarRadioBtn
+  BeginRepeatComboBox:
+    accessible_id: BeginRepeatComboBox
+  ScheduleBeginDateEdit:
+    accessible_id: ScheduleBeginDateEdit
+  每年:
+    name: 每年
+  确 定:
+    name: 确 定
+  ScheduleEditDialog:
+    accessible_id: ScheduleEditDialog
+  每月:
+    name: 每月
+  EndRepeatComboBox:
+    accessible_id: EndRepeatComboBox
+  EditAction:
+    accessible_id: EditAction
+  YearButton:
+    accessible_id: YearButton
+  DayButton:
+    accessible_id: DayButton
+  WeekButton:
+    name: WeekButton
+    role: toggle button
+    accessible_id: WeekButton
+  ScheduleTitleEdit:
+    name: ScheduleTitleEdit
+    role: text
+    accessible_id: ScheduleTitleEdit
+  AllDayCheckBox:
+    name: AllDayCheckBox
+    role: check box
+    accessible_id: AllDayCheckBox
+  ScheduleBeginTimeEdit:
+    name: ScheduleBeginTimeEdit
+    role: date time
+    accessible_id: ScheduleBeginTimeEdit
+  ScheduleEndDateEdit:
+    name: ScheduleEndDateEdit
+    role: date time
+    accessible_id: ScheduleEndDateEdit
+  ScheduleEndTimeEdit:
+    name: ScheduleEndTimeEdit
+    role: date time
+    accessible_id: ScheduleEndTimeEdit
+  RmindComboBox:
+    name: RmindComboBox
+    role: combo box
+    accessible_id: RmindComboBox
+  EndRepeatTimeEidt:
+    name: EndRepeatTimeEidt
+    role: text
+    accessible_id: EndRepeatTimeEidt
+  EndRepeatDateEdit:
+    name: EndRepeatDateEdit
+    role: date time
+    accessible_id: EndRepeatDateEdit
+  ScheduleTypeCombobox:
+    name: ScheduleTypeCombobox
+    role: combo box
+    accessible_id: ScheduleTypeCombobox
+  AccountComBox:
+    name: AccountComBox
+    role: combo box
+    accessible_id: AccountComBox
+  取 消:
+    name: 取 消
+    role: push button
+  RightMenu:
+    name: RightMenu
+    role: popup menu
+    accessible_id: RightMenu
+  DeleteAction:
+    name: DeleteAction
+    role: menu item
+    accessible_id: DeleteAction
+  MainWindow:
+    name: MainWindow
+    role: window
+    accessible_id: MainWindow
+  monthViewWidget:
+    name: monthViewWidget
+    role: unknown
+    accessible_id: monthViewWidget
+  DayMonthPrevButton:
+    name: DayMonthPrevButton
+    role: push button
+    accessible_id: DayMonthPrevButton
+  DayMonthNextButton:
+    name: DayMonthNextButton
+    role: push button
+    accessible_id: DayMonthNextButton
+  TodayButton:
+    name: TodayButton
+    role: push button
+    accessible_id: TodayButton
+  MonthWindowTodayButton:
+    name: MonthWindowTodayButton
+    role: push button
+    accessible_id: MonthWindowTodayButton
+  PrevButton:
+    name: PrevButton
+    role: push button
+    accessible_id: PrevButton
+  NextButton:
+    name: NextButton
+    role: push button
+    accessible_id: NextButton
+  yearToDay:
+    name: yearToDay
+    role: push button
+    accessible_id: yearToDay
+  ScheduleSearchRightMenu:
+    name: ScheduleSearchRightMenu
+    role: popup menu
+    accessible_id: ScheduleSearchRightMenu
+  ScheduleSearchEditAction:
+    name: ScheduleSearchEditAction
+    role: menu item
+    accessible_id: ScheduleSearchEditAction
+  ScheduleSearchDeleteAction:
+    name: ScheduleSearchDeleteAction
+    role: menu item
+    accessible_id: ScheduleSearchDeleteAction

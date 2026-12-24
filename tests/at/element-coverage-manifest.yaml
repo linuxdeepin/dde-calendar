@@ -1,0 +1,76 @@
+version: '1.0'
+source: at-case-authoring:element-map.yaml
+scan_total: 14
+elements:
+  YearButton:
+    role: toggle button
+    ui_name: 年视图
+    desc: 标题栏年视图切换按钮
+    locator: accessible_id
+  MonthButton:
+    role: toggle button
+    ui_name: 月视图
+    desc: 标题栏月视图切换按钮
+    locator: accessible_id
+  DayButton:
+    role: toggle button
+    ui_name: 日视图
+    desc: 标题栏日视图切换按钮
+    locator: accessible_id
+  NewScheduleBtn:
+    role: push button
+    ui_name: 新建日程
+    desc: 标题栏新建日程按钮（+）
+    locator: accessible_id
+  ScheduleEditDialog:
+    role: dialog
+    ui_name: 日程编辑对话框
+    desc: 日程编辑对话框窗口
+    locator: accessible_id
+  SolarRadioBtn:
+    role: radio button
+    ui_name: 公历
+    desc: 公历单选按钮
+    locator: accessible_id
+  LunarRadioBtn:
+    role: radio button
+    ui_name: 农历
+    desc: 农历单选按钮
+    locator: accessible_id
+  ScheduleBeginDateEdit:
+    role: date time
+    ui_name: 开始日期
+    desc: 开始日期编辑框
+    locator: accessible_id
+  BeginRepeatComboBox:
+    role: combo box
+    ui_name: 重复
+    desc: 重复下拉框
+    locator: accessible_id
+  EndRepeatComboBox:
+    role: combo box
+    ui_name: 结束重复
+    desc: 结束重复下拉框
+    locator: accessible_id
+  保 存:
+    role: push button
+    ui_name: 保存
+    desc: 日程对话框保存按钮
+    locator: name
+  确 定:
+    role: push button
+    ui_name: 确定
+    desc: 提示框确定按钮
+    locator: name
+  EditAction:
+    role: menu item
+    ui_name: 编辑
+    desc: 右键菜单编辑项
+    locator: accessible_id
+  monthViewWidget:
+    role: unknown
+    ui_name: 月视图区域
+    desc: 月视图区域
+    locator: accessible_id
+transient_items: []
+unresolved: []

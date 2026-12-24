@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2023-2026 UnionTech Software Technology Co., Ltd.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+version: "1"
+
+package:
+  id: org.dde.calendar
+  name: dde-calendar
+  version: 6.6.13.1
+  kind: app
+  description: |
+    calendar for deepin os.
+
+base: org.deepin.base/25.2.2
+runtime: org.deepin.runtime.dtk/6.7.0
+
+command:
+  - dde-calendar
+
+build: |
+
+  VERSION=$(head -1 debian/changelog | awk -F'[()]' '{print $2}')
+  cmake -B build ${conf_args} \
+        -DCMAKE_SAFETYTEST_ARG="CMAKE_SAFETYTEST_ARG_OFF" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
+        -DVERSION=${VERSION} \
+        -DEXEC_DDE_CALENDAR="dde-calendar" \
+        -DEXEC_DDE_CALENDAR_SERVICE="${PREFIX}/libexec/deepin-daemon/dde-calendar-service"
+  cmake --build build -j`nproc`
+  cmake --build build --target install > install.log 2>&1
+
+buildext:
+  apt:
+    build_depends:
+      - libical-dev

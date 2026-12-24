@@ -1,0 +1,55 @@
+cases:
+- source_id: '1500377'
+  status: partial
+  verification: suite_年视图_001_s1 覆盖年视图日期点击和浮窗 visual 断言；精确的前置跨天日程未由 suite 构造。
+  implementations:
+  - suite: 年视图/年视图.suite.yaml
+    case_id: suite_年视图_001_s1
+- source_id: '1500405'
+  status: partial
+  verification: suite_日视图_001_s1 按顺序验证弹窗出现、指针移入月视图区域、滚动后弹窗消失；前置日程未由 suite 构造。
+  implementations:
+  - suite: 日视图/日视图.suite.yaml
+    case_id: suite_日视图_001_s1
+- source_id: '1500797'
+  status: complete
+  verification: suite_农历_001_s1 验证第二次新建弹窗默认公历、农历未勾选及第二次日程不显示农历。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_001_s1
+- source_id: '1500807'
+  status: complete
+  verification: suite_农历_002_s1 验证重复下拉框默认从不及选项包含从不、每月、每年。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_002_s1
+- source_id: '1500811'
+  status: partial
+  verification: suite_农历_003_s1 在提示框显示时断言闰月提示并验证保存关闭；未验证非闰月日期不展示。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_003_s1
+- source_id: '1500821'
+  status: partial
+  verification: suite_农历_004_s1 在保存前断言结束重复默认从不并验证保存；未验证跨多个月份的重复展示。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_004_s1
+- source_id: '1500847'
+  status: manual
+  reason: 系统环境-需要将系统语言切换为正体中文，涉及系统环境变更，AT-SPI 无法独立执行和恢复
+- source_id: '1500851'
+  status: manual
+  reason: 系统环境-涉及系统语言切换为英文和系统时间修改，AT-SPI 无法独立执行和恢复系统设置
+- source_id: '1500865'
+  status: partial
+  verification: suite_农历_005_s1 在弹窗内断言默认农历、切换公历和保存，并在详情做 visual 断言；前置重复农历日程 A 未构造。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_005_s1
+- source_id: '1500867'
+  status: partial
+  verification: suite_农历_006_s1 在弹窗内断言默认公历、切换农历和保存，并在详情做 visual 断言；前置重复公历日程 A 未构造。
+  implementations:
+  - suite: 农历/农历.suite.yaml
+    case_id: suite_农历_006_s1

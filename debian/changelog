@@ -1,0 +1,688 @@
+dde-calendar (6.6.13) unstable; urgency=medium
+
+  * docs: remove deepin ID cloud sync from calendar manual
+  * test: add bug-driven UT for PMS 385353 and 382579 in dde-calendar
+
+ -- Wang Yu <wangyu@uniontech.com>  Thu, 10 Dec 2026 15:56:16 +0800
+
+dde-calendar (6.6.12) unstable; urgency=medium
+
+  * fix(at-spi): add AccessibleName for 3 missing widgets in dde-calendar
+  * fix: show display name for UnionID accounts in calendar dropdown
+  * fix(caldav): reconcile full calendar inventory on every sync
+  * fix(ut): ensure /tmp exists before lcov geninfo in test script
+  * test: supplement UT for dark-theme/icon/scroll fixes
+  * fix(ut): suppress lcov 2.x unused error for extract patterns
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 08 Dec 2026 20:56:31 +0800
+
+dde-calendar (6.6.11) unstable; urgency=medium
+
+  * docs(calendar): add Portuguese help manual
+  * fix(calendar-view): dark theme selected day text color to white
+  * fix(myscheduleview): enable scrolling for overflowing schedule detail
+  * fix(about-dialog): app icon follows icon theme
+  * i18n: Translate dde-calendar_en_US.ts in de
+  * i18n: Translate dde-calendar-service_en_US.ts in de
+  * chore: update SPDX copyright/license headers for CI check
+  * fix(test): add lcov 2.x version-gated --ignore-errors for coverage scripts
+  * fix(calendar): harden input validation and numeric boundaries for fuzz-reported security issues
+  * chore: add libgmock-dev to build-depends
+  * test: fix calendar service UT batch against current product APIs
+  * fix(huangli): download holiday data with Qt Network and prefer cached files
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 01 Dec 2026 16:28:34 +0800
+
+dde-calendar (6.6.10) unstable; urgency=medium
+
+  * feat: add calendarkernel
+  * i18n: Translate dde-calendar-service_en_US.ts in sq
+  * i18n: Translate dde-calendar_en_US.ts in sq
+  * fix(huangli): avoid double-free risk in download error handler
+  * test: expand service and schedule unit test coverage
+  * fix(huangli): break reference cycle in festival download lambda
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 24 Nov 2026 15:11:34 +0800
+
+dde-calendar (6.6.9) unstable; urgency=medium
+
+  * fix(schedule-dialog): remove UID-based dialog height adjustment
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 11 Nov 2026 14:32:10 +0800
+
+dde-calendar (6.6.8) unstable; urgency=medium
+
+  * fix: hide UOS ID account in community edition
+  * fix(schedule-dialog): fix new event type button hover style
+  * fix(schedule-dialog): refine new event dialog UI
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 11 Nov 2026 09:08:17 +0800
+
+dde-calendar (6.6.7) unstable; urgency=medium
+
+  * fix(caldav): handle QQ Mail aggregate calendar quirks and stale reminders
+
+ -- Wang Yu <wangyu@uniontech.com>  Fri, 06 Nov 2026 13:10:45 +0800
+
+dde-calendar (6.6.6) unstable; urgency=medium
+
+  * chore: Update version to 6.6.6
+  * test: fix dbus-dependent tests and derive UT exit code from XML results
+  * test: isolate slotItemPress external side effects and fix stub UBSan report
+  * feat(calendar): add 2027 Chinese holiday data
+  * test: fix date-dependent failure in daymonthview setSelectedCell test
+  * fix: center delete-schedule dialog by pre-exec height set
+  * test: add unit tests for client dialog and weekWidget modules
+  * test: fix environment-dependent SlotCallFinished_ErrorPath failure
+  * test: fix CI UT failures - crashes, stub isolation and env dependencies
+  * ci: run all unit test targets and enable full test suites in UT pipeline
+  * test: fix three failing CalDAV service test cases
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Fri, 06 Nov 2026 10:22:53 +0800
+
+dde-calendar (6.6.5) unstable; urgency=medium
+
+  * feat(caldav): filter WeCom schedule types by supported components
+  * fix(caldav): limit schedule queries to the synced rolling window
+  * fix(caldav): harden outbox conflict handling and etag normalization
+  * fix(sidebar): adjust warning icon color and add elide spacing
+  * fix(weekwidget): set 50% opacity for week title text
+  * fix(test): replace DApplication with QCoreApplication to prevent test hang
+  * fix: enable BUILD_TESTING in UT script
+  * feat(test): add ut-summary.json generation for test results and coverage
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 03 Nov 2026 10:16:05 +0800
+
+dde-calendar (6.6.4) unstable; urgency=medium
+
+  * fix(dayview): use DTK palette colors for text
+  * fix(dayview): add hover effect for mini calendar cells
+  * fix(sidebar): adjust divider color for theme adaptation
+  * fix(calendar): add accessible names for interactive widgets
+  * fix: reschedule CalDAV daily sync on system time change
+  * fix(calendar): show loading state immediately on CalDAV sync
+  * fix(calendar): add dynamic placeholder for CalDAV server address input
+  * fix(calendar): correct Add schedule text to Add event type
+  * fix: use pointer comparison for schedule deduplication across accounts
+  * docs(calendar): update calendar help documentation
+  * fix: resolve missing reminder after system time change
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 21 Oct 2026 09:21:36 +0800
+
+dde-calendar (6.6.3) unstable; urgency=medium
+
+  * fix(calendar): add theme-aware management icons
+  * fix(calendar): refine settings dialog width and account name elision
+  * fix(calendar): refine schedule dialog layout and font updates
+  * fix(calendar): refine account empty state and dialog text
+  * fix(calendar): refine delete account dialog layout and text colors
+  * fix(calendar): hide sync button background when not hovered
+  * fix(calendar): update dialog icons with system theme
+  * fix(calendar): match third-party title font with UOS ID
+  * feat(calendar): show spinner while syncing
+  * fix(calendar): elide long schedule descriptions
+  * fix(calendar): dim disabled add type button text
+  * fix(calendar): bind reminder source label to T10
+  * fix(calendar): simplify sync failure list text
+  * fix(calendar): remove duplicate login failure toast
+  * fix(calendar): prevent combo boxes from consuming wheel events
+  * fix(calendar): hide success icon after synchronization
+  * fix(calendar): show account delete icon on hover
+  * fix(calendar): unify login and sync button size
+  * fix(calendar): hide tooltip for fully visible text
+  * fix(calendar): show sidebar sync button on hover
+  * fix(calendar): remove My Event title from schedule dialog
+  * fix(calendar): use cloud icon for UOS ID account
+  * fix(calendar): hide local calendar source information
+  * fix(calendar): remove rectangle lines from capsule events
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 30 Sep 2026 11:51:18 +0800
+
+dde-calendar (6.6.2) unstable; urgency=medium
+
+  * chore(linglong): declare build deps via buildext and drop helper scripts
+  * feat(caldav): notify schedule sync result after network recovery
+  * fix(caldav): localize failure text in client and keep 403 events locally
+  * fix(caldav): show field-level validation errors in account dialog
+  * fix(caldav): always report localized failure reason for sync errors
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 23 Sep 2026 14:35:51 +0800
+
+dde-calendar (6.6.1) unstable; urgency=medium
+
+  * refactor(caldav): make credential access asynchronous
+  * refactor(caldav): track XML depth inline and persist privilege state
+  * feat(caldav): persist malformed remote resources for later retry
+  * fix(caldav): tolerate malformed remote resources during sync
+  * feat(caldav): preserve original schedule type on local migration
+  * feat(caldav): sync calendar and schedule deletion operations
+  * fix(title): replace collapsed search icon with bundled theme-aware SVG
+  * fix(day-view): add right margin to today button in mini calendar
+  * fix(widget): keep popup inside schedule view bounds
+  * fix(widget): clear press state on popup dismiss
+  * fix(calendar): adapt week divider for dark theme
+
+ -- Wang Yu <wangyu@uniontech.com>  Sun, 20 Sep 2026 17:47:11 +0800
+
+dde-calendar (6.6.0) unstable; urgency=medium
+
+  * feat(year): show tooltip for truncated schedule titles in year view
+  * fix(calendar): harden data loading and restore namespace compatibility
+  * chore: update zh_HK, zh_TW and en_US translations for dde-calendar
+  * fix(caldav): disable schedule type creation for third-party accounts
+  * fix(caldav): defer account discovery until client opens
+  * feat(sync): improve calendar account sync status feedback
+  * feat(caldav): improve sync status and toast feedback
+  * feat(caldav): show organizer and attendees in event preview
+  * i18n(caldav): update calendar account translations
+  * test(caldav): add account and synchronization coverage
+  * feat(schedule-ui): add CalDAV schedule and sidebar interface
+  * feat(account-ui): add CalDAV account management interface
+  * feat(client): add CalDAV account data and DBus support
+  * feat(service): add CalDAV account management and DBus support
+  * feat(sync): add CalDAV synchronization core
+  * feat(database): add CalDAV persistence and migration support
+  * feat(caldav): add protocol transport and calendar discovery
+  * feat(common): add CalDAV common foundation
+  * i18n: Translate dde-calendar_en_US.ts in ar
+  * i18n: Translate dde-calendar-service_en_US.ts in ar
+  * fix: update Arabic (ar) translations
+  * fix(week-head-view): adapt header text colors
+  * fix(month-view): adjust text colors in month view
+  * fix(calendar-ui): align title text colors
+  * fix(dialog): update my schedule icon theme sync and scroll behavior
+  * chore: Sync by https://github.com/linuxdeepin/.github/commit/a300f8523d4876677112edab6a0772f7ad112976
+  * fix: adjust month view date table text colors to match design spec
+  * chore(at-spi): add AT-SPI naming for interactive widgets
+  * fix: Update cppcheck workflow to use checkout@v7
+  * i18n: Translate dde-calendar_en_US.ts in pt
+  * i18n: Translate dde-calendar-service_en_US.ts in pt
+  * i18n: Translate desktop.ts in pt
+  * fix(widget): fix reminder popup split
+  * i18n: Translate dde-calendar_en_US.ts in pt_BR
+  * i18n: Translate dde-calendar-service_en_US.ts in pt_BR
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 16 Sep 2026 10:06:00 +0800
+
+dde-calendar (6.5.42) unstable; urgency=medium
+
+  * chore: Update version to 6.5.42
+  * fix: add X-Deepin-Singleton flag to desktop file
+  * fix: remove deepin prefix from Chinese translations in desktop file
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Thu, 30 Jul 2026 15:22:11 +0800
+
+dde-calendar (6.5.41) unstable; urgency=medium
+
+  * chore: Update version to 6.5.41
+  * fix(dialog): align my schedule dialog title and action button spacing
+  * fix(client): align schedule tooltip text styles with themes
+  * fix(build): require C++14 for calendar client
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Thu, 09 Jul 2026 13:24:43 +0800
+
+dde-calendar (6.5.40) unstable; urgency=medium
+
+  * fix(view): fix schedule label misalignment in week/day view
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 19 May 2026 20:39:01 +0800
+
+dde-calendar (6.5.39) unstable; urgency=medium
+
+  * chore: Update version to 6.5.39
+  * i18n: Translate dde-calendar-service_en_US.ts in fi
+  * i18n: Translate dde-calendar_en_US.ts in pt_BR
+  * i18n: Translate dde-calendar-service_en_US.ts in pt_BR
+  * fix(dbus): add backend fallback for schedule CRUD operations
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Thu, 23 Apr 2026 17:25:57 +0800
+
+dde-calendar (6.5.38) unstable; urgency=medium
+
+  * fix: resolve high CPU usage and account loading failures
+  * chore: reorganize project directory structure
+
+ -- Wang Yu <wangyu@uniontech.com>  Tue, 07 Apr 2026 15:03:02 +0800
+
+dde-calendar (6.5.37) unstable; urgency=medium
+
+  * fix: prevent icon scaling at high DPI zoom levels
+  * chore: update version to 6.5.36
+
+ -- Wang Yu <wangyu@uniontech.com>  Wed, 18 Mar 2026 12:25:32 +0800
+
+dde-calendar (6.5.36) unstable; urgency=medium
+
+  * fix: optimize application launch speed with lazy loading
+
+ -- Wang Yu <wangyu@uniontech.com>  Fri, 13 Mar 2026 14:25:49 +0800
+
+dde-calendar (6.5.35) unstable; urgency=medium
+
+  * chore: Unify linglong.yaml
+  * chore: Update version to 6.5.34
+
+ -- Wang Yu <wangyu@uniontech.com>  Thu, 05 Mar 2026 21:51:20 +0800
+
+dde-calendar (6.5.34) unstable; urgency=medium
+
+  * fix: Enhance asynchronous data handling in calendar client
+  * feat: Provide an option to enable/disable aiassistant plugin
+  * fix: fix translation generation for Qt6
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Tue, 10 Feb 2026 14:24:02 +0800
+
+dde-calendar (6.5.33) unstable; urgency=medium
+
+  * chore: Update compiler flags for security enhancements
+  * fix: Fix linglong build fail
+  * fix: Enhance asynchronous data handling in calendar client
+  * build(cmake): refactor Qt version compatibility
+
+ -- wangrong <wangrong@uniontech.com>  Wed, 04 Feb 2026 17:16:58 +0800
+
+dde-calendar (6.5.32) unstable; urgency=medium
+
+  * chore: Update version to 6.5.32
+  * fix: Fix Qt5/Qt6 build compatibility.
+  * fix: update Qt version detection and D-Bus interface configuration
+  * feat: remove bash codes add systemd template support.
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 15 Jan 2026 19:07:09 +0800
+
+dde-calendar (6.5.31) unstable; urgency=medium
+
+  * chore: Update version to 6.5.31
+  * fix: [ui]adjust all-day event item heights and text positioning
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Fri, 05 Dec 2025 15:55:19 +0800
+
+dde-calendar (6.5.30) unstable; urgency=medium
+
+  * chore: Update version to 6.5.30
+  * fix: (calendar)improve lunar display with line wrapping for long texts
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Thu, 27 Nov 2025 16:54:09 +0800
+
+dde-calendar (6.5.29) unstable; urgency=medium
+
+  * chore: Update version to 6.5.29
+  * fix: revert prevent duplicate schedule type creation
+  * chore: enhance logging configuration and refactor DConfig setup
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Fri, 21 Nov 2025 09:00:08 +0800
+
+dde-calendar (6.5.28) unstable; urgency=medium
+
+  * chore: Update version to 6.5.28
+  * feat: Support mips64 linglong build (#283)
+  * feat(calendar): add 2026 Chinese holiday data and download script
+
+ -- zhanghongyuan <zhanghongyuan@uniontech.com>  Thu, 13 Nov 2025 15:30:51 +0800
+
+dde-calendar (6.5.27) unstable; urgency=medium
+
+  * chore: Update version to 6.5.27
+  * feat: [dbus]Enhance Calendar DBus API with AI-friendly methods
+  * fix: Improve account management for community edition
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 30 Oct 2025 19:21:38 +0800
+
+dde-calendar (6.5.26) unstable; urgency=medium
+
+  * chore: Update version to 6.5.26
+  * feat: Enhance DDE Calendar configuration and logging
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 23 Oct 2025 20:11:49 +0800
+
+dde-calendar (6.5.25) unstable; urgency=medium
+
+  * chore: Update version to 6.5.25
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 16 Oct 2025 20:39:17 +0800
+
+dde-calendar (6.5.24) unstable; urgency=medium
+
+  * chore: Update version to 6.5.24
+  * fix: Fix title bar icon not sync with system theme
+  * fix: Prevent duplicate schedule type creation
+  * fix: Implement community edition detection and update privacy URL logic
+
+ -- re2zero <yangwu@uniontech.com>  Fri, 10 Oct 2025 11:29:06 +0800
+
+dde-calendar (6.5.23) unstable; urgency=medium
+
+  * chore: Update version to 6.5.23
+  * fix: Fix twinkling issues.
+  * fix: Adjust sidebar icon size and set text format for title label.
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 25 Sep 2025 16:37:55 +0800
+
+dde-calendar (6.5.22) unstable; urgency=medium
+
+  * chore: Update linglong base and runtime
+
+ -- wangrong <wangrong@uniontech.com>  Wed, 17 Sep 2025 13:21:08 +0800
+
+dde-calendar (6.5.21) unstable; urgency=medium
+
+  * chore: Update version to 6.5.21
+  * fix some ui issues.
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 11 Sep 2025 14:13:40 +0800
+
+dde-calendar (6.5.20) unstable; urgency=medium
+
+  * chore: Update version to 6.5.17
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Thu, 14 Aug 2025 09:27:48 +0800
+
+dde-calendar (6.5.19) unstable; urgency=medium
+
+  * Update version to 6.5.19. 
+
+ -- Tian ShiLin <tianshilin@uniontech.com>  Wed, 13 Aug 2025 10:34:27 +0800
+
+dde-calendar (6.5.18) unstable; urgency=medium
+
+  * Update version to 6.5.18.
+
+ -- Tian ShiLin <tianshilin@uniontech.com>  Thu, 07 Aug 2025 18:35:15 +0800
+
+dde-calendar (6.5.17) unstable; urgency=medium
+
+  * chore: Update version to 6.5.17
+  * fix: Update control center page and item height adjustments
+
+ -- re2zero <yangwu@uniontech.com>  Thu, 31 Jul 2025 14:01:35 +0800
+
+dde-calendar (6.5.16) unstable; urgency=medium
+
+  * chore: More logs for common
+  * Update deepin-manual resources
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Wed, 16 Jul 2025 09:28:22 +0800
+
+dde-calendar (6.5.15) unstable; urgency=medium
+
+  * chore: Update deepin-manual resources
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Wed, 09 Jul 2025 16:13:48 +0800
+
+dde-calendar (6.5.14) unstable; urgency=medium
+
+  * chore: Update deb sources for linglong yaml
+
+ -- wangrong <wangrong@uniontech.com>  Wed, 02 Jul 2025 11:19:32 +0800
+
+dde-calendar (6.5.13) unstable; urgency=medium
+
+  * update version 6.5.13. 
+
+ -- Tian ShiLin <tianshilin@uniontech.com>  Tue, 01 Jul 2025 21:28:30 +0800
+
+dde-calendar (6.5.12) unstable; urgency=medium
+
+  * chore: New version 6.5.12.
+
+ -- xiepengfei <xiepengfei@uniontech.com>  Fri, 27 Jun 2025 17:51:04 +0800
+
+dde-calendar (6.5.11) unstable; urgency=medium
+
+  * chore: New version 6.5.11.
+
+ -- re2zero <yangwu@uniontech.com>  Tue, 24 Jun 2025 17:23:45 +0800
+
+dde-calendar (6.5.10) unstable; urgency=medium
+
+  * chore: New version 6.5.10.
+
+ -- xiepengfei <xiepengfei@uniontech.com>  Mon, 23 Jun 2025 12:07:47 +0800
+
+dde-calendar (6.5.9) unstable; urgency=medium
+
+  * chore: Update dman's resources
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Thu, 19 Jun 2025 13:52:14 +0800
+
+dde-calendar (6.5.8) unstable; urgency=medium
+
+  * fix cloud synchronization (bug 311911).
+
+ -- muyuankai <muyuankai@uniontech.com>  Tue, 13 May 2025 16:26:10 +0800
+
+dde-calendar (6.5.7) unstable; urgency=medium
+
+  * crash fix (bug 303095 313675).
+
+ -- muyuankai <muyuankai@uniontech.com>  Thu, 08 May 2025 15:12:35 +0800
+
+dde-calendar (6.5.6) unstable; urgency=medium
+
+  * feat: enhance holiday data handling and add 2024/2025 holiday JSON files
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Tue, 22 Apr 2025 15:02:42 +0800
+
+dde-calendar (6.5.5) unstable; urgency=medium
+
+  * fix: crash caused by repeatedly deleting the
+         same schedule data (Bug: 303095)
+
+ -- renbin <renbin@uniontech.com>  Wed, 16 Apr 2025 15:35:34 +0800
+
+dde-calendar (6.5.4) unstable; urgency=medium
+
+  * fix: Fix some UI issues (#228)(Bug: 304001)
+
+ -- renbin <renbin@uniontech.com>  Thu, 06 Mar 2025 19:50:56 +0800
+
+dde-calendar (6.5.3) unstable; urgency=medium
+
+  * chore: New version 6.5.3.
+
+ -- xiepengfei <xiepengfei@uniontech.com>  Fri, 28 Feb 2025 10:46:43 +0800
+
+dde-calendar (6.5.2) unstable; urgency=medium
+
+  * New version 6.5.2
+  * Update linglong base to 25.0.0.
+
+ -- re2zero <yangwu@uniontech.com>  Tue, 11 Feb 2025 16:32:35 +0800
+
+dde-calendar (6.5.1) unstable; urgency=medium
+
+  * Update version to 6.5.1
+
+ -- wangrong <wangrong@uniontech.com>  Wed, 22 Jan 2025 13:43:31 +0800
+
+dde-calendar (6.5.0) unstable; urgency=medium
+
+  * feat: Qt5 to Qt6 Migration
+  * fix: missing translation files
+  * chore: add ControlCenter DBus adaptor (#213)
+  * feat: Add files generated by qdbusXML2cpp and DCONG2cpp
+
+ -- renbin <renbin@uniontech.com>  Mon, 20 Jan 2025 10:50:33 +0800
+
+dde-calendar (5.14.13) unstable; urgency=medium
+
+  * Update version to 5.14.13
+
+ -- renbin <renbin@uniontech.com>  Fri, 27 Dec 2024 16:24:07 +0800
+
+dde-calendar (5.14.12) unstable; urgency=medium
+
+  * Update version to 5.14.12
+
+ -- xiepengfei <xiepengfei@uniontech.com>  Sat, 14 Dec 2024 15:03:16 +0800
+
+dde-calendar (5.14.11) unstable; urgency=medium
+
+  * Update version to 5.14.11
+
+ -- renbin <renbin@uniontech.com>  Sat, 30 Nov 2024 18:21:11 +0800
+
+dde-calendar (5.14.10) unstable; urgency=medium
+
+  * chore: Update linglong build script.
+
+ -- xiepengfei <xiepengfei@uniontech.com>  Sat, 30 Nov 2024 14:08:37 +0800
+
+dde-calendar (5.14.9) UNRELEASED; urgency=medium
+
+  [ transifex-integration[bot] ]
+  * i18n: Translate dde-calendar_en_US.ts in ro
+  * i18n: Translate dde-calendar-service_en_US.ts in ro
+  * i18n: Translate dde-calendar_en_US.ts in sq
+  * i18n: Translate dde-calendar-service_en_US.ts in sq
+  * i18n: Translate dde-calendar-service_en_US.ts in zh_CN
+  * i18n: Removing dde-calendar-service_en_US.ts in zh_CN
+
+  [ myml ]
+  * feat: cweekwidget uses locale to replace tr
+
+ -- myml <wurongjie@deepin.org>  Sun, 29 Sep 2024 15:42:47 +0800
+
+dde-calendar (5.14.8) unstable; urgency=medium
+
+  * chore: Update linglong build script.
+
+ -- wangrong <wangrong@uniontech.com>  Sat, 19 Oct 2024 15:18:45 +0800
+
+dde-calendar (5.14.7) unstable; urgency=medium
+
+  * chore: linglong package slimming.
+
+ -- wangrong <wangrong@uniontech.com>  Fri, 18 Oct 2024 10:33:09 +0800
+
+dde-calendar (5.14.6) unstable; urgency=medium
+
+  * New version 5.14.6
+  * Adapt linglong.
+
+ -- re2zero <yangwu@uniontech.com>  Fri, 13 Sep 2024 14:06:16 +0800
+
+dde-calendar (5.14.5) unstable; urgency=medium
+
+  * fix: sidebar calendar widget(Issue: https://github.com/linuxdeepin/developer-center/issues/10343)
+  * feat: Execute reload after changing systemd(Issue: https://github.com/linuxdeepin/developer-center/issues/10093)
+  * fix: remind widget display position(Issue: https://github.com/linuxdeepin/developer-center/issues/10341)
+
+ -- myml <wurongjie@deepin.org>  Wed, 14 Aug 2024 16:37:30 +0800
+
+dde-calendar (5.14.4) unstable; urgency=medium
+
+  * feat: Unable to set timer reminder in Linglong environment
+
+ -- myml <wurongjie@deepin.org>  Thu, 08 Aug 2024 11:29:59 +0800
+
+dde-calendar (5.14.3) unstable; urgency=medium
+
+  * fix: dialog window display position error(Issue: https://github.com/linuxdeepin/developer-center/issues/10141)
+
+ -- myml <wurongjie@deepin.org>  Mon, 05 Aug 2024 14:16:16 +0800
+
+dde-calendar (5.14.2) unstable; urgency=medium
+
+  * chore: dbus activation adapt to AM(Issue: https://github.com/linuxdeepin/developer-center/issues/9742)
+  * fix: cloud sync being unavailable at startup
+
+ -- myml <wurongjie@deepin.org>  Fri, 26 Jul 2024 13:14:34 +0800
+
+dde-calendar (5.14.1) unstable; urgency=medium
+
+  * fix: cloud sync dbus error
+
+ -- myml <wurongjie@deepin.org>  Mon, 22 Jul 2024 10:41:23 +0800
+
+dde-calendar (5.14.0) unstable; urgency=medium
+
+  * fix: build error in uos system
+  * fix: problem of not displaying the floating frame
+  * chore(CI): add debian check workflow
+    Thanks to kuchune
+  * feat: Delayed start of service
+
+ -- myml <wurongjie@deepin.org>  Fri, 19 Jul 2024 14:21:37 +0800
+
+dde-calendar (5.13.1) unstable; urgency=medium
+
+  * fix: install deb package error(Issue: https://github.com/linuxdeepin/developer-center/issues/7763)
+
+ -- myml <wurongjie@deepin.org>  Tue, 09 Apr 2024 11:41:53 +0800
+
+dde-calendar (5.13.0) unstable; urgency=medium
+
+  * feat: add metainfo of dde
+  * Reapply "feat: get general settings from Control Center"
+  * Reapply "chore: update translations"
+  * feat: add docs files
+  * feat: follow system config
+  * chore: update translations
+  * chore: update reuse
+  * chore: typo
+  * feat: auto update holiday data
+  * feat: get system setting from dbus
+  * feat: enable cloud sync
+
+ -- myml <wurongjie@deepin.org>  Thu, 07 Mar 2024 13:54:33 +0800
+
+dde-calendar (5.12.1) unstable; urgency=medium
+
+  * fix: Unable sync schedule based on cloud sync
+  * feat: keep the json struct of getFestivalMonth
+
+ -- myml <wurongjie@deepin.org> Fri, 12 Jan 2024 17:47:37 +0800
+
+dde-calendar (5.12.0) unstable; urgency=medium
+
+  * feat: add deepin-log config
+  * feat: Supplement the holidays for the year 2024
+  * feat: Optimize holiday query, change the return type to QJsonArray
+
+ -- myml <wurongjie@deepin.org> Thu, 28 Dec 2023 10:23:56 +0800
+
+dde-calendar (5.11.1) unstable; urgency=medium
+
+  * fix: remove unused dframeworkdbus
+    Thanks to Felix Yan
+  * chore: correct typos in en_US docs
+    Thanks to Felix Yan
+  * feat: hide account login in community version(Issue: https://github.com/linuxdeepin/developer-center/issues/5912)
+
+ -- myml <wurongjie@deepin.org>  Tue, 12 Dec 2023 13:25:42 +0800
+
+dde-calendar (5.11.0) unstable; urgency=medium
+
+  [ Deepin Packages Builder ]
+  * feat: support for import ics file(Issue: https://github.com/linuxdeepin/developer-center/issues/5018)
+  * feat: support for export ics file(Issue: https://github.com/linuxdeepin/developer-center/issues/5018)
+  * feat: simplify the import process
+
+ -- myml <wurongjie@deepin.org>  Thu, 27 Jul 2023 14:17:10 +0800
+
+dde-calendar (5.10.1) unstable; urgency=medium
+
+  * fix: remove illegal gcc option
+    Thanks to rewine
+  * chore(CI): Update obs tag build workflow
+  * feat: avoid use hardcode path
+    Thanks to rewine
+  * fix: use imcomplete class QDesktopWidget
+  * feat: Remove caller checks for Huangli dbus interface
+
+ -- myml <wurongjie@deepin.org>  Mon, 24 Jul 2023 14:30:45 +0800
+
+dde-calendar (5.10.0) unstable; urgency=medium
+
+  * chore: deepin system does not support calendar sync
+  * chore: correct a typo in CMakeLists.txt
+
+ -- myml <wurongjie@deepin.org>  Thu, 6 Apr 2023 11:43:00 +0800
+
+
+dde-calendar (5.9.1) unstable; urgency=medium
+
+  * Init.
+
+ -- Clay Stan <claystan97@gmail.com>  Thu, 14 Jul 2022 14:13:00 +0800

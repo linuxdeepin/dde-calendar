@@ -1,0 +1,33 @@
+name: 年视图_suite
+app: dde-calendar
+module: 年视图
+setup:
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_年视图_001_s1
+  name: 悬浮框时间展示_跨天日程
+  description: '原始用例：1500377
+
+    验证内容：年视图中点击2022年3月2日后弹出日程浮窗，跨天非全天日程显示开始日期至结束日期，开始日期显示08:00，后续日期显示全天，时间使用hh:mm格式。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: YearButton
+    do: click
+    description: 切换年视图
+  - step_type: action
+    action: visual_action
+    do: click
+    text: 年视图中2022年3月2日的日期单元格
+    description: 点击年视图中2022年3月2日的日期单元格
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 年视图弹出该日期的日程浮窗，浮窗中跨天非全天日程显示为开始日期至结束日期，开始日期当天显示开始时间08:00，后续日期显示全天，时间点使用hh:mm格式
+    description: 验证年视图浮窗显示跨天日程时间信息
+    mode: tolerant
+teardown:
+- action: session_stop
