@@ -496,7 +496,7 @@ TEST_F(DScheduleTypeTest, OperatorLessThanByDtCreateWhenPrivilegeEqual)
     EXPECT_FALSE(operator<(st2, st1));
 }
 
-TEST_F(DScheduleTypeTest, OperatorLessThanReturnsTrueWhenAllEqual)
+TEST_F(DScheduleTypeTest, OperatorLessThanReturnsFalseWhenAllEqual)
 {
     DScheduleType::Ptr st1(new DScheduleType("a"));
     st1->setPrivilege(DScheduleType::Read);
@@ -504,5 +504,5 @@ TEST_F(DScheduleTypeTest, OperatorLessThanReturnsTrueWhenAllEqual)
     DScheduleType::Ptr st2(new DScheduleType("b"));
     st2->setPrivilege(DScheduleType::Read);
     st2->setDtCreate(QDateTime::fromString("2024-01-01T00:00:00", Qt::ISODate));
-    EXPECT_TRUE(operator<(st1, st2));
+    EXPECT_FALSE(operator<(st1, st2));
 }

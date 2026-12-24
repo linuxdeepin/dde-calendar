@@ -155,7 +155,7 @@ bool DSchedule::operator<(const DSchedule &schedule) const
     if (this->summary() != schedule.summary()) {
         return this->summary() < schedule.summary();
     }
-    return true;
+    return false;
 }
 
 void DSchedule::setAlarmType(const DSchedule::AlarmType &alarmType)

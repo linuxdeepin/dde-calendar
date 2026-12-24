@@ -43,14 +43,23 @@ static void stub_startCalendarServiceSystemdTimer(void *obj)
     Q_UNUSED(obj);
 }
 
+// Capture Notify() hints while returning a valid notification ID.
+static int g_notifyArgCount = 0;
+static QVariantMap g_notifyHints;
+
 // Custom stub: returns a DBus reply with a valid quint32 so Notify() returns >= 0
-static QDBusMessage notify_callWithArgumentList_stub(QDBus::CallMode mode,
+static QDBusMessage notify_callWithArgumentList_stub(QDBusAbstractInterface *self,
+                                                      QDBus::CallMode mode,
                                                       const QString &method,
                                                       const QList<QVariant> &args)
 {
+    Q_UNUSED(self);
     Q_UNUSED(mode);
     Q_UNUSED(method);
-    Q_UNUSED(args);
+    if (args.size() == 8) {
+        g_notifyArgCount = args.size();
+        g_notifyHints = args.at(6).toMap();
+    }
     QDBusMessage reply = QDBusMessage::createMethodCall(
         "org.test", "/test", "org.test", "test");
     reply << QVariant(static_cast<quint32>(42));
@@ -90,6 +99,8 @@ public:
 
     void SetUp() override
     {
+        g_notifyArgCount = 0;
+        g_notifyHints.clear();
         // DBus stub 必须在 manager 构造完成后安装：QDBusAbstractInterface 构造期间
         // QtDBus 内部会发同步 NameHasOwner 查询，若此时 callWithArgumentList 被拦
         // 会拿到无参数应答导致 QVariant 越界崩溃（详见流水线 SEGV 记录）
@@ -307,6 +318,31 @@ TEST_F(test_dalarmmanager, RemindJob_NoAlarms_ReturnsZero)
 
     int result = manager->remindJob(data, schedule);
     EXPECT_EQ(result, 0);
+}
+
+TEST_F(test_dalarmmanager, RemindJob_UsesStringListNotificationActionHint)
+{
+    DRemindData::Ptr data = makeRemindData(0);
+    QDateTime start = QDateTime::currentDateTime().addDays(1);
+    DSchedule::Ptr schedule = makeSchedule(DSchedule::Alarm_Begin,
+                                            start,
+                                            start.addSecs(3600));
+
+    ASSERT_GE(manager->remindJob(data, schedule), 0);
+    ASSERT_EQ(g_notifyArgCount, 8);
+    ASSERT_TRUE(g_notifyHints.contains("x-deepin-action-later"));
+    const QVariant hint = g_notifyHints.value("x-deepin-action-later");
+    EXPECT_STREQ(hint.typeName(), "QStringList");
+    EXPECT_EQ(hint.toStringList(),
+              QStringList({"dbus-send",
+                           "--session",
+                           "--print-reply",
+                           "--dest=com.deepin.dataserver.Calendar",
+                           "/com/deepin/dataserver/Calendar/AccountManager",
+                           "com.deepin.dataserver.Calendar.AccountManager.notifyMsgHanding",
+                           "string:acct-001",
+                           "string:alarm-001",
+                           "int32:2"}));
 }
 
 TEST_F(test_dalarmmanager, RemindJob_NDaysGte3_RemindCount1_FutureStart)

@@ -171,15 +171,22 @@ int DAlarmManager::remindJob(const DRemindData::Ptr &remindData, const DSchedule
 
     QStringList actionlist;
     QVariantMap hints;
-    QString cmd = QString("dbus-send --session --print-reply --dest=com.deepin.dataserver.Calendar "
-                          "/com/deepin/dataserver/Calendar/AccountManager "
-                          "com.deepin.dataserver.Calendar.AccountManager.notifyMsgHanding string:%1 string:%2")
-                  .arg(remindData->accountID())
-                  .arg(remindData->alarmID());
+    const QStringList cmd{
+        QStringLiteral("dbus-send"),
+        QStringLiteral("--session"),
+        QStringLiteral("--print-reply"),
+        QStringLiteral("--dest=com.deepin.dataserver.Calendar"),
+        QStringLiteral("/com/deepin/dataserver/Calendar/AccountManager"),
+        QStringLiteral("com.deepin.dataserver.Calendar.AccountManager.notifyMsgHanding"),
+        QStringLiteral("string:%1").arg(remindData->accountID()),
+        QStringLiteral("string:%1").arg(remindData->alarmID()),
+    };
 
     auto argMake = [&](int operationNum, const QString & text, const QString & transText) {
         actionlist << text << transText;
-        hints.insert("x-deepin-action-" + text, QString("%1 int32:%2").arg(cmd).arg(operationNum));
+        QStringList actionCommand = cmd;
+        actionCommand << QStringLiteral("int32:%1").arg(operationNum);
+        hints.insert("x-deepin-action-" + text, actionCommand);
     };
 
     QDateTime tm = QDateTime::currentDateTime();

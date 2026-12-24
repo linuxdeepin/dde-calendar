@@ -796,6 +796,40 @@ TEST_F(TestDAccountManageModule, SlotSettingChange_SystemTimeFormatUpdatesStateA
     EXPECT_EQ(spy.count(), 2);
 }
 
+TEST_F(TestDAccountManageModule, SelectingManualSystemValuePersistsAfterSystemSource)
+{
+    ASSERT_NE(s_module->m_generalSetting, nullptr);
+    auto originalConfig = s_module->m_reginFormatConfig;
+
+    std::unique_ptr<DTK_CORE_NAMESPACE::DConfig> fakeConfig(
+        DTK_CORE_NAMESPACE::DConfig::createGeneric(
+            new FakeDConfigBackend, QStringLiteral("org.deepin.region-format"), QString(), nullptr));
+    ASSERT_NE(fakeConfig, nullptr);
+
+    ScopedGeneralSettingsState restoreState(s_module, originalConfig,
+                                            s_module->getFirstDayOfWeekSource(),
+                                            s_module->getTimeFormatTypeSource());
+    s_module->m_reginFormatConfig = fakeConfig.get();
+    fakeConfig->setValue(QStringLiteral("firstDayOfWeek"), static_cast<int>(Qt::Monday));
+    s_module->setFirstDayOfWeekSource(DCalendarGeneralSettings::Source_System);
+    s_module->m_generalSetting = s_module->getGeneralSettings();
+    ASSERT_EQ(static_cast<int>(s_module->m_generalSetting->firstDayOfWeek()),
+              static_cast<int>(Qt::Monday));
+
+    DCalendarGeneralSettings::Ptr saved(new DCalendarGeneralSettings);
+    saved->setFirstDayOfWeek(Qt::Sunday);
+    s_module->setGeneralSettings(saved);
+
+    s_module->setFirstDayOfWeekSource(DCalendarGeneralSettings::Source_Database);
+    s_module->setFirstDayOfWeek(static_cast<int>(Qt::Monday));
+
+    DCalendarGeneralSettings::Ptr persisted =
+        s_module->m_accountManagerDB->getCalendarGeneralSettings();
+    ASSERT_NE(persisted, nullptr);
+    EXPECT_EQ(static_cast<int>(persisted->firstDayOfWeek()),
+              static_cast<int>(Qt::Monday));
+}
+
 // ---- setGeneralSettings ----
 
 TEST_F(TestDAccountManageModule, SetGeneralSettings_PersistsToDB)

@@ -487,5 +487,5 @@ bool operator<(const DScheduleType::Ptr &st1, const DScheduleType::Ptr &st2)
         return st1->dtCreate() < st2->dtCreate();
     }
     // qCDebug(CommonLogger) << "Comparing schedule types - st1:" << st1->typeID() << "st2:" << st2->typeID();
-    return true;
+    return false;
 }
