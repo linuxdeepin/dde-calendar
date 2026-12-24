@@ -1722,6 +1722,11 @@ void DAccountManageModule::setFirstDayOfWeekSource(const DCalendarGeneralSetting
 {
     qCDebug(ServiceLogger) << "Setting first day of week source to:" << source;
     m_settings.setValue(firstDayOfWeekSource_key, source);
+    if (m_generalSetting && source == DCalendarGeneralSettings::Source_Database) {
+        DCalendarGeneralSettings::Ptr savedSetting =
+            m_accountManagerDB->getCalendarGeneralSettings();
+        m_generalSetting->setFirstDayOfWeek(savedSetting->firstDayOfWeek());
+    }
     emit firstDayOfWeekChange();
 }
 

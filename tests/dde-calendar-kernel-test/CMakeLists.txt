@@ -25,6 +25,7 @@ add_executable(${APP_BIN_NAME}
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_ics_roundtrip.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_recurrence_expansion.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/test_schedule_order.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_rrule_summary.cpp
 )
 
