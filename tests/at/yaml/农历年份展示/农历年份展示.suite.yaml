@@ -1,0 +1,442 @@
+name: 农历年份展示_suite
+app: dde-calendar
+module: 农历年份展示
+setup:
+- action: command
+  command: rm -f /tmp/dde_calendar_search_title.txt /tmp/dde_calendar_leap_title.txt
+- action: session_start
+  wait: 3.0
+  command: dde-calendar
+suites:
+- id: suite_农历年份展示_001_s1
+  name: 日视图顶部完整农历名_2026-12-31
+  description: '原始用例：AT-42993-01
+
+    验证内容：日视图跳转到2026-12-31后，顶部农历副标题显示完整农历名，与年视图农历年口径一致，文本完整无截断。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮切换到日视图
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2026-12-31（弹窗节点 AT-SPI extents 为 0，使用键盘输入）
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2026年12月31日" --role label
+    description: 断言日视图日期标题实际可见且为2026年12月31日
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "丙午马年 冬月廿三" --role label
+    description: 断言日视图顶部农历副标题实际可见且显示完整农历名
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: YearButton
+    do: click
+    wait: 1
+    description: 点击年视图按钮切换到年视图
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label --text="-丙午马年-" --role label
+    description: 断言年视图农历年份实际可见且为丙午马年
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label --text="-农历冬月廿三-" --role label
+    description: 断言年视图农历日期实际可见且为冬月廿三
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 年视图农历年份显示丙午马年，与日视图口径一致，农历文本完整无截断
+    description: 视觉断言：年视图农历年口径与日视图一致，文本完整无截断
+    mode: tolerant
+- id: suite_农历年份展示_002_s1
+  name: 春节前后换年边界_2027跨年
+  description: '原始用例：AT-42993-02
+
+    验证内容：日视图跳转到2027-01-15显示丙午马年腊月初八，跳转到2027-02-06显示丁未羊年正月初一，严格以春节换年。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮切换到日视图
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2027 1 15
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2027-01-15
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2027年1月15日" --role label
+    description: 断言日视图日期标题实际可见且为2027年1月15日
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "丙午马年 腊月初八" --role label
+    description: 断言2027-01-15日视图农历副标题实际可见且为丙午马年腊月初八
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2027 2 6
+    wait: 1
+    description: 再次打开日期跳转弹窗并跳转到2027-02-06正月初一
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2027年2月6日" --role label
+    description: 断言日视图日期标题实际可见且为2027年2月6日
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "丁未羊年 正月初一" --role label
+    description: 断言2027-02-06日视图农历副标题实际可见且为丁未羊年正月初一
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 春节换年边界正确，2027-02-06日视图顶部显示丁未羊年正月初一，农历名完整无截断
+    description: 视觉断言：春节换年后的农历年份与日期显示完整正确
+    mode: tolerant
+- id: suite_农历年份展示_003_s1
+  name: 闰月日程与新建编辑弹窗_2023闰二月
+  description: '原始用例：AT-42993-03
+
+    验证内容：跳转到2023-04-05创建农历日程，日视图显示癸卯兔年闰二月十五，农历模式日期回显包含完整农历名，重复控件可见可编辑。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2023 4 5
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2023-04-05
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2023年4月5日" --role label
+    description: 断言日视图日期标题实际可见且为2023年4月5日
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "癸卯兔年 闰二月十五" --role label
+    description: 断言日视图农历副标题实际可见且为癸卯兔年闰二月十五
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1
+    description: 点击新建日程按钮打开日程编辑弹窗
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleEditDialog
+    description: 断言日程编辑弹窗实际可见
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1
+    description: 点击农历单选按钮切换到农历模式
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" state --aid LunarRadioBtn --state checked
+    description: 断言农历单选按钮已选中
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" text-contains --aid ScheduleBeginDateEdit "癸卯兔年 闰二月十五"
+    description: 断言开始日期编辑框回显完整农历名
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" text-contains --aid ScheduleEndDateEdit "癸卯兔年 闰二月十五"
+    description: 断言结束日期编辑框回显完整农历名
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleBeginTimeEdit
+    description: 断言开始时间编辑框可见
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleEndTimeEdit
+    description: 断言结束时间编辑框可见
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" select-combo --aid BeginRepeatComboBox --option 每年 --expect 每年
+    description: 修改开始重复为每年，验证重复控件可操作
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" select-combo --aid EndRepeatComboBox --option 于日期 --expect 于日期
+    description: 修改结束重复为于日期，验证结束重复控件可操作
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" state --aid EndRepeatDateEdit --state showing
+    description: 断言结束重复日期控件可见
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" select-combo --aid BeginRepeatComboBox --option 从不 --expect 从不
+    description: 保存前恢复不重复，避免生成重复系列
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" set-title --prefix 闰月 --state-file /tmp/dde_calendar_leap_title.txt
+    description: 输入本次运行唯一的日程标题
+  - step_type: action
+    action: element_action
+    selector:
+      name: '保 存'
+    do: click
+    wait: 1
+    description: 点击保存按钮
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" no-visible-aid --aid ScheduleEditDialog
+    description: 断言保存后日程编辑弹窗已关闭
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 保存农历日程后返回日历主界面，界面无中文乱码，农历日期显示完整
+    description: 视觉断言：保存农历日程后界面正常
+    mode: tolerant
+- id: suite_农历年份展示_004_s1
+  name: 日程详情与搜索侧边栏_农历名展示
+  description: '原始用例：AT-42993-04
+
+    验证内容：创建当前搜索范围内的农历日程后搜索该日程，验证搜索结果列表、搜索条目副行完整农历名，以及鼠标悬停 tooltip 同时包含日程标题和完整农历名。'
+  steps:
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
+    wait: 1
+    description: 跳转到当前搜索范围内（当前日期±6个月）的2026-12-31
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2026年12月31日" --role label
+    description: 断言日视图日期标题实际可见且为2026年12月31日
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1
+    description: 打开新建日程弹窗
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleEditDialog
+    description: 断言日程编辑弹窗实际可见
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1
+    description: 切换到农历模式
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" state --aid LunarRadioBtn --state checked
+    description: 断言农历单选按钮已选中
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" text-contains --aid ScheduleBeginDateEdit "丙午马年 冬月廿三"
+    description: 断言日期编辑框回显丙午马年冬月廿三
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" set-title --prefix 农验 --state-file /tmp/dde_calendar_search_title.txt
+    description: 输入本次运行唯一的短日程标题并记录到状态文件
+  - step_type: action
+    action: element_action
+    selector:
+      name: '保 存'
+    do: click
+    wait: 1
+    description: 保存日程
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" no-visible-aid --aid ScheduleEditDialog
+    description: 断言保存后日程编辑弹窗已关闭
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" search --title-file /tmp/dde_calendar_search_title.txt
+    description: 按唯一标题搜索日程并确认搜索结果条目已出现
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleSearchWidget
+    description: 断言搜索结果容器实际可见
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid GradientItemList
+    description: 断言搜索结果列表实际可见
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    region:
+      x: 1190
+      y: 250
+      width: 320
+      height: 250
+    text: 右侧搜索面板显示一条日程结果
+    description: 视觉断言：搜索面板显示日程结果条目（仅裁剪搜索面板区域）
+    mode: tolerant
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" hover-result
+    description: 悬停到搜索结果日程条目以显示 tooltip
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" tooltip-contains --substring 农验 --substring "丙午马年 冬月廿三"
+    description: 断言 tooltip 名称同时包含日程标题前缀和完整农历名
+  - step_type: assert
+    action: assert_visual
+    region:
+      x: 1190
+      y: 250
+      width: 320
+      height: 250
+    text: 鼠标悬停在搜索结果上时，搜索结果旁弹出提示框
+    description: 视觉断言：悬停搜索结果时弹出 tooltip（仅裁剪搜索面板区域）
+    mode: tolerant
+- id: suite_农历年份展示_005_s1
+  name: 非中文环境不显示农历
+  description: '原始用例：AT-42993-05
+
+    验证内容：英文环境下启动日历，日视图顶部不显示农历副标题信息，日期按英文格式显示。'
+  steps:
+  - step_type: action
+    action: session_start
+    command: pkill -x dde-calendar 2>/dev/null || true; sleep 1; exec env LANG=en_US.UTF-8 LANGUAGE=en LC_ALL=en_US.UTF-8 dde-calendar
+    wait: 3.0
+    description: 以英文环境重启 dde-calendar
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 30
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2026-12-31
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "2026/12/30" --role label
+    description: 断言英文环境日视图日期标题实际可见且为2026/12/30
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" no-visible-text "农历"
+    description: 断言界面没有任何可见的“农历”文本
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" no-visible-text "丙午"
+    description: 断言英文环境日视图没有可见的农历年份文本
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" no-visible-text "冬月"
+    description: 断言英文环境日视图没有可见的农历月文本
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 英文环境下日视图顶部不显示农历副标题，日期显示为2026/12/30
+    description: 视觉断言：英文环境日视图顶部不显示农历副标题
+    mode: tolerant
+- id: suite_农历年份展示_006_s1
+  name: 正常分辨率布局回归_1920x1080
+  description: '原始用例：AT-42993-06
+
+    验证内容：1920x1080环境下日视图顶部、农历模式新建编辑弹窗中完整农历文本不截断不重叠，日期时间重复控件可点击和修改。'
+  steps:
+  - step_type: action
+    action: session_start
+    command: pkill -x dde-calendar 2>/dev/null || true; sleep 1; exec dde-calendar
+    wait: 3.0
+    description: 恢复中文环境重启 dde-calendar
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: DayButton
+    do: click
+    wait: 1
+    description: 点击日视图按钮
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/timejump_helper.py" 2026 12 31
+    wait: 1
+    description: 打开日期跳转弹窗并跳转到2026-12-31
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-label "丙午马年 冬月廿三" --role label
+    description: 断言日视图顶部农历副标题实际可见且显示完整农历名
+  - step_type: assert
+    action: assert_visual
+    text: 日视图顶部完整农历文本不截断、不重叠
+    description: 视觉断言：日视图顶部农历文本完整
+    mode: tolerant
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: NewScheduleBtn
+    do: click
+    wait: 1
+    description: 点击新建日程按钮
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid ScheduleEditDialog
+    description: 断言日程编辑弹窗实际可见
+  - step_type: action
+    action: element_action
+    selector:
+      accessible_id: LunarRadioBtn
+    do: click
+    wait: 1
+    description: 点击农历单选按钮
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" state --aid LunarRadioBtn --state checked
+    description: 断言农历单选按钮已选中
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" text-contains --aid ScheduleBeginDateEdit "丙午马年 冬月廿三"
+    description: 断言开始日期编辑框回显完整农历名
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" text-contains --aid ScheduleEndDateEdit "丙午马年 冬月廿三"
+    description: 断言结束日期编辑框回显完整农历名
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" change-time --aid ScheduleEndTimeEdit --key Down
+    description: 修改结束时间并读回，验证时间控件可点击和修改
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" select-combo --aid BeginRepeatComboBox --option 每年 --expect 每年
+    description: 修改开始重复为每年
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" visible-aid --aid EndRepeatComboBox
+    description: 断言结束重复控件可见
+  - step_type: action
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" select-combo --aid EndRepeatComboBox --option 于日期 --expect 于日期
+    description: 修改结束重复为于日期
+  - step_type: assert
+    action: command
+    command: python3 "${YAML_DIR}/calendar_verify.py" state --aid EndRepeatDateEdit --state showing
+    description: 断言结束重复日期控件可见
+  assert_steps:
+  - step_type: assert
+    action: assert_visual
+    text: 农历模式新建编辑弹窗中完整农历文本不截断、不重叠，日期时间重复控件可点击并修改
+    description: 视觉断言：弹窗农历文本完整，控件可操作
+    mode: tolerant
+teardown:
+- action: session_stop

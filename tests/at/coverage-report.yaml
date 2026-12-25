@@ -1,0 +1,37 @@
+scan_total: 31
+transient_items: []
+unreachable: 0
+denominator: 31
+covered: 24
+uncovered: 7
+coverage: 77.4
+passed: true
+uncovered_elements:
+- name: AllDayCheckBox
+  role: check box
+  locator: accessible_id
+  ui_name: 全天
+- name: DayMonthNextButton
+  role: push button
+  locator: accessible_id
+  ui_name: 下一页
+- name: DayMonthPrevButton
+  role: push button
+  locator: accessible_id
+  ui_name: 上一页
+- name: EndRepeatDateWidget
+  role: ''
+  locator: accessible_id
+  ui_name: 重复结束日期容器
+- name: MonthButton
+  role: push button
+  locator: accessible_id
+  ui_name: 月视图
+- name: SolarRadioBtn
+  role: radio button
+  locator: accessible_id
+  ui_name: 阳历
+- name: WeekButton
+  role: push button
+  locator: accessible_id
+  ui_name: 周视图

@@ -1,0 +1,203 @@
+# 界面元素映射表（at-case-authoring）
+# 定向生成：Task-42993 统一农历年份展示格式
+# id_name = AccessibleName（setAccessibleName 的值）→ selector.name
+# object_name = QObject::objectName（setObjectName 的值）→ selector.accessible_id
+# 有 object_name 的控件映射阶段优先用 selector.accessible_id（更稳定）
+
+app: dde-calendar
+version: "1.0"
+updated: 2026-12-22
+
+elements:
+  # ── 主窗口/标题栏 ──
+  - desc: 切换到年视图按钮
+    ui_name: 年视图
+    id_name: YearButton
+    object_name: YearButton
+    role: push button
+
+  - desc: 切换到月视图按钮
+    ui_name: 月视图
+    id_name: MonthButton
+    object_name: MonthButton
+    role: push button
+
+  - desc: 切换到周视图按钮
+    ui_name: 周视图
+    id_name: WeekButton
+    object_name: WeekButton
+    role: push button
+
+  - desc: 切换到日视图按钮
+    ui_name: 日视图
+    id_name: DayButton
+    object_name: DayButton
+    role: push button
+
+  - desc: 标题栏搜索输入框
+    ui_name: 搜索输入框
+    id_name: SearchEdit
+    object_name: SearchEdit
+    role: text
+
+  - desc: 标题栏搜索确认按钮
+    ui_name: 搜索
+    id_name: SearchPush
+    object_name: SearchPush
+    role: push button
+
+  - desc: 新建日程按钮
+    ui_name: 新建日程
+    id_name: NewScheduleBtn
+    object_name: NewScheduleBtn
+    role: push button
+
+  # ── 日期跳转弹窗 ──
+  - desc: 打开日期跳转弹窗的按钮
+    ui_name: 日期跳转
+    id_name: DialogIconButton
+    object_name: DialogIconButton
+    role: push button
+
+  - desc: 日期跳转-年份输入
+    ui_name: 年份输入框
+    id_name: YearEdit
+    object_name: YearEdit
+    role: text
+
+  - desc: 日期跳转-月份输入
+    ui_name: 月份输入框
+    id_name: MonthEdit
+    object_name: MonthEdit
+    role: text
+
+  - desc: 日期跳转-日期输入
+    ui_name: 日期输入框
+    id_name: DayEdit
+    object_name: DayEdit
+    role: text
+
+  - desc: 日期跳转-跳转按钮
+    ui_name: 跳转
+    id_name: JumpButton
+    object_name: JumpButton
+    role: push button
+
+  # ── 日视图农历标签 ──
+  - desc: 日视图顶部农历副标题标签（QLabel，有 objectName 无 accessibleName）
+    ui_name: 农历副标题
+    id_name: ""
+    object_name: BottomSpacingLabel
+    role: label
+
+  # ── 日/月视图导航 ──
+  - desc: 日/月视图上一页导航按钮
+    ui_name: 上一页
+    id_name: DayMonthPrevButton
+    object_name: DayMonthPrevButton
+    role: push button
+
+  - desc: 日/月视图下一页导航按钮
+    ui_name: 下一页
+    id_name: DayMonthNextButton
+    object_name: DayMonthNextButton
+    role: push button
+
+  # ── 新建/编辑日程弹窗 ──
+  - desc: 新建/编辑日程弹窗容器
+    ui_name: 日程编辑弹窗
+    id_name: ScheduleEditDialog
+    object_name: ScheduleEditDialog
+    role: dialog
+
+  - desc: 日程标题输入框
+    ui_name: 日程标题输入框
+    id_name: ScheduleTitleEdit
+    object_name: ScheduleTitleEdit
+    role: text
+
+  - desc: 阳历模式单选按钮
+    ui_name: 阳历
+    id_name: SolarRadioBtn
+    object_name: SolarRadioBtn
+    role: radio button
+
+  - desc: 农历模式单选按钮
+    ui_name: 农历
+    id_name: LunarRadioBtn
+    object_name: LunarRadioBtn
+    role: radio button
+
+  - desc: 开始日期编辑（农历模式显示完整农历名）
+    ui_name: 开始日期编辑框
+    id_name: ScheduleBeginDateEdit
+    object_name: ScheduleBeginDateEdit
+    role: text
+
+  - desc: 开始时间编辑
+    ui_name: 开始时间编辑框
+    id_name: ScheduleBeginTimeEdit
+    object_name: ScheduleBeginTimeEdit
+    role: text
+
+  - desc: 结束日期编辑（农历模式显示完整农历名）
+    ui_name: 结束日期编辑框
+    id_name: ScheduleEndDateEdit
+    object_name: ScheduleEndDateEdit
+    role: text
+
+  - desc: 结束时间编辑
+    ui_name: 结束时间编辑框
+    id_name: ScheduleEndTimeEdit
+    object_name: ScheduleEndTimeEdit
+    role: text
+
+  - desc: 全天日程复选框
+    ui_name: 全天
+    id_name: AllDayCheckBox
+    object_name: AllDayCheckBox
+    role: check box
+
+  - desc: 重复开始方式下拉框
+    ui_name: 重复开始下拉框
+    id_name: BeginRepeatComboBox
+    object_name: BeginRepeatComboBox
+    role: combo box
+
+  - desc: 重复结束方式下拉框
+    ui_name: 重复结束下拉框
+    id_name: EndRepeatComboBox
+    object_name: EndRepeatComboBox
+    role: combo box
+
+  - desc: 重复结束日期编辑
+    ui_name: 重复结束日期编辑框
+    id_name: EndRepeatDateEdit
+    object_name: EndRepeatDateEdit
+    role: text
+
+  - desc: 重复结束日期容器
+    ui_name: 重复结束日期容器
+    id_name: EndRepeatDateWidget
+    object_name: EndRepeatDateWidget
+    role: ""
+
+  # ── 搜索结果 ──
+  - desc: 搜索结果侧边栏容器
+    ui_name: 搜索结果容器
+    id_name: ScheduleSearchWidget
+    object_name: ScheduleSearchWidget
+    role: ""
+
+  - desc: 搜索结果列表
+    ui_name: 搜索结果列表
+    id_name: GradientItemList
+    object_name: GradientItemList
+    role: list
+
+  # ── 弹窗保存按钮（DDialog 标准按钮，无显式 objectName，accessible name 来自按钮文本）──
+  - desc: 日程弹窗保存按钮（DDialog 标准按钮，accessible name 来自按钮文本"保存"）
+    ui_name: 保存
+    id_name: 保存
+    object_name: ""
+    role: push button
