@@ -218,6 +218,19 @@ bool JobTypeListView::viewportEvent(QEvent *event)
                         auto *exportButton = createActionButton(
                             QStringLiteral("dde_calendar_schedule_export"),
                             tr("Export"));
+                        // Disable delete button when only one schedule type remains.
+                        {
+                            AccountItem::Ptr acct = gAccountManager->getAccountItemByAccountId(m_account_id);
+                            if (acct) {
+                                int activeCount = 0;
+                                for (const auto &t : acct->getScheduleTypeList()) {
+                                    if (t->deleted() == 0) activeCount++;
+                                }
+                                if (activeCount <= 1) {
+                                    deleteButton->setEnabled(false);
+                                }
+                            }
+                        }
                         actionLayout->addWidget(editButton);
                         actionLayout->addWidget(deleteButton);
                         actionLayout->addWidget(exportButton);
@@ -520,13 +533,8 @@ int JobTypeListView::addJobTypeItem(const DScheduleType &info)
     int itemHeight = 0;
     DStandardItem *item = new DStandardItem;
     item->setData(QVariant::fromValue(info), RoleJobTypeInfo);
-    // CalDAV collection types expose event write permission, but the collection
-    // itself is not editable through the generic schedule-type APIs.
-    const AccountItem::Ptr account = gAccountManager->getAccountItemByAccountId(m_account_id);
-    const bool isCalDav = account && account->getAccount()
-        && account->getAccount()->accountType() == DAccount::Account_CalDav;
-    const bool isCalDavRemoteType = isCalDav && isCalDavRemoteScheduleType(info);
-    item->setData(info.privilege() > 1 && !isCalDavRemoteType, RoleJobTypeEditable);
+    // All schedule types (default, custom, CalDAV) are editable and deletable.
+    item->setData(true, RoleJobTypeEditable);
     item->setData(false, RoleJobTypeLine);
 
     //首个 非默认日程类型，前面 添加分割线
@@ -605,6 +613,22 @@ void JobTypeListView::slotDeleteJobType()
     //TODO:获取日程编号
     QString typeNo = info.typeID();
     qCDebug(ClientLogger) << "Deleting schedule type:" << info.displayName() << "ID:" << typeNo;
+
+    // Account guarantee: each account must keep at least one schedule type.
+    DScheduleType::List typeList = account->getScheduleTypeList();
+    int activeTypeCount = 0;
+    for (const auto &t : typeList) {
+        if (t->deleted() == 0) activeTypeCount++;
+    }
+    if (activeTypeCount <= 1) {
+        qCDebug(ClientLogger) << "Cannot delete the last schedule type for account" << m_account_id;
+        CScheduleCtrlDlg msgBox(this);
+        msgBox.setText(tr("Cannot delete the last schedule type"));
+        msgBox.setInformativeText(tr("Each account must keep at least one schedule type"));
+        msgBox.addPushButton(tr("OK", "button"), true);
+        msgBox.exec();
+        return;
+    }
 
     //TODO:根据帐户获取对应信息
     if (account->scheduleTypeIsUsed(typeNo)) {
