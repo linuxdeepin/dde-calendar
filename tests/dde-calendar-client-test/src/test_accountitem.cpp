@@ -113,6 +113,18 @@ static DAccount::Ptr createUnionAccount()
     return account;
 }
 
+static DAccount::Ptr createCalDavAccount()
+{
+    DAccount::Ptr account(new DAccount(DAccount::Account_CalDav));
+    account->setAccountID("caldav-001");
+    account->setAccountName("CalDavAccount");
+    account->setDbusPath("/com/deepin/dataserver/Calendar/Local");
+    account->setDbusInterface("com.deepin.dataserver.Calendar.Local");
+    return account;
+}
+
+
+
 class TestAccountItem : public ::testing::Test
 {
 protected:
@@ -571,6 +583,65 @@ TEST_F(TestAccountItem, ResetAccount)
     stub.set(ADDR(DbusAccountRequest, getScheduleTypeList), stub_void);
     stub.set(ADDR(DbusAccountRequest, getSysColors), stub_void);
     EXPECT_NO_FATAL_FAILURE(item->resetAccount());
+}
+
+// CalDAV account: querySchedulesWithParameter must NOT clamp date range
+TEST_F(TestAccountItem, CalDavQueryParamsNotClamped)
+{
+    DAccount::Ptr caldavAccount = createCalDavAccount();
+    AccountItem::Ptr caldavItem(new AccountItem(caldavAccount));
+
+    Stub stub;
+    stub.set(ADDR(DbusAccountRequest, setCallbackFunc), stub_void_callback);
+    stub.set(ADDR(DbusAccountRequest, querySchedulesWithParameter), stub_void_queryptr);
+
+    QDateTime wideStart(QDate(2020, 1, 1), QTime(0, 0, 0));
+    QDateTime wideEnd(QDate(2030, 12, 31), QTime(23, 59, 59));
+
+    DScheduleQueryPar::Ptr par(new DScheduleQueryPar());
+    par->setQueryType(DScheduleQueryPar::Query_None);
+    par->setDtStart(wideStart);
+    par->setDtEnd(wideEnd);
+
+    EXPECT_NO_FATAL_FAILURE(caldavItem->querySchedulesWithParameter(par));
+
+    // m_preQuery stores the params actually used for the query
+    ASSERT_FALSE(caldavItem->m_preQuery.isNull());
+    EXPECT_EQ(caldavItem->m_preQuery->dtStart(), wideStart);
+    EXPECT_EQ(caldavItem->m_preQuery->dtEnd(), wideEnd);
+}
+
+// CalDAV account: resetAccount uses ±3 months range (aligned with normal accounts)
+TEST_F(TestAccountItem, CalDavResetAccountUsesThreeMonthsRange)
+{
+    DAccount::Ptr caldavAccount = createCalDavAccount();
+    AccountItem::Ptr caldavItem(new AccountItem(caldavAccount));
+
+    Stub stub;
+    stub.set(ADDR(DbusAccountRequest, setCallbackFunc), stub_void_callback);
+    stub.set(ADDR(DbusAccountRequest, querySchedulesWithParameter), stub_void_queryptr);
+    stub.set(ADDR(DbusAccountRequest, getScheduleTypeList), stub_void);
+    stub.set(ADDR(DbusAccountRequest, getSysColors), stub_void);
+
+    EXPECT_NO_FATAL_FAILURE(caldavItem->resetAccount());
+
+    // m_preQuery stores the query params used by resetAccount
+    ASSERT_FALSE(caldavItem->m_preQuery.isNull());
+
+    QDate today = QDate::currentDate();
+    QDate expectedStartMonth = today.addMonths(-3);
+    QDate expectedEndMonth = today.addMonths(3);
+    QDate expectedStartDate(expectedStartMonth.year(), expectedStartMonth.month(), 1);
+    QDate expectedEndDate(expectedEndMonth.year(), expectedEndMonth.month(), expectedEndMonth.daysInMonth());
+
+    EXPECT_EQ(caldavItem->m_preQuery->dtStart().date(), expectedStartDate);
+    EXPECT_EQ(caldavItem->m_preQuery->dtEnd().date(), expectedEndDate);
+
+    // Verify it does NOT use old CalDAV range [-1 month, +6 months]
+    QDate oldStartDate = today.addMonths(-1);
+    QDate oldEndDate = today.addMonths(6);
+    EXPECT_NE(caldavItem->m_preQuery->dtStart().date(), oldStartDate);
+    EXPECT_NE(caldavItem->m_preQuery->dtEnd().date(), oldEndDate);
 }
 
 // getDtLastUpdate
