@@ -1,0 +1,23 @@
+# 源用例 → YouQu 套件对照（人工语义评审，case_coverage.py 的维护入口）
+# 基线：normalized/设置页跳转控制中心.yaml（AT-42997-01～04）
+cases:
+  - source_id: "AT-42997-01"
+    status: partial
+    verification: "suite_001 覆盖打开设置弹窗、在 NavigationBar 导航列表显式点击“通用设置”→“通用”，以及 SettingDialog / FirstDayofWeekCombobox / TimeTypeCombobox 的 showing/visible/enabled 属性断言；suite_002 覆盖 visual_action 点击控制中心链接后的 assert_process_running(app=dde-control-center)、DBus ShowPage 参数断言（system/langAndFormat，禁止 datetime/region 与 system/datetime，无调用亦失败）与 ControlCenter1.Page 属性断言（system/langAndFormat）。未在实机隔离桌面（dde-calendar + JEV + AT-SPI）执行验证；“控制中心未运行”前置未在用例中断言；链接无 accessibleName，点击仍依赖 JEV visual_action。"
+    implementations:
+      - suite: 设置页跳转控制中心/设置页跳转控制中心.suite.yaml
+        case_id: suite_设置页跳转控制中心_001_s1
+      - suite: 设置页跳转控制中心/设置页跳转控制中心.suite.yaml
+        case_id: suite_设置页跳转控制中心_002_s1
+
+  - source_id: "AT-42997-02"
+    status: manual
+    reason: "跨应用：需预置控制中心其他页面并通过窗口管理接口验证激活置顶与跨应用切页，超出单应用 AT-SPI 会话能力；控制中心链接无 accessibleName 也需 JEV 视觉定位。"
+
+  - source_id: "AT-42997-03"
+    status: manual
+    reason: "破坏性系统设置：需修改并恢复共享系统设置（一周首日、短时间格式），AT 环境禁止污染共享设置，需人工验收。"
+
+  - source_id: "AT-42997-04"
+    status: manual
+    reason: "系统环境：AT 环境无法切换系统版本（V23-/V24/V25+）；controlCenterPagePathForVersion 三分支已由 test_settingdialog.cpp UT 覆盖。"

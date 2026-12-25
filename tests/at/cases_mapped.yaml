@@ -1,0 +1,187 @@
+# === 格式范例 ===
+# version: '1.0'
+# cases:
+#   - id: <suite_id>                      # 与 yaml/<module>/*.suite.yaml 的 suites[].id 一致
+#     name: <用例名称>
+#     module: <模块>
+#     annotation:                         # Gate 3 必需
+#       测试界面: <被测界面>
+#       测试功能: <被测功能>
+#       AT元素引用: ['{元素名}', ...]
+#     steps: [...]                        # suite.yaml 的 steps + assert_steps 按顺序展开
+#
+# 说明：本文件由 yaml/设置页跳转控制中心/设置页跳转控制中心.suite.yaml 同步生成，
+# 只包含 2 个可执行 suite；AT-42997-02/03/04 为人工场景，不再写入可执行 suite
+# 与 cases_mapped.yaml，见 case-traceability.yaml / case_coverage_report.md /
+# coverage-report.yaml。
+version: '1.0'
+cases:
+- id: suite_设置页跳转控制中心_001_s1
+  name: 打开设置页并导航到通用设置验证控件显示状态
+  module: 设置页跳转控制中心
+  annotation:
+    测试界面: 日历主窗口标题栏菜单、设置弹窗（通用设置 → 通用）
+    测试功能: 设置弹窗打开与通用分组控件显示状态
+    AT元素引用:
+    - '{SettingDialog}'
+    - '{FirstDayofWeekCombobox}'
+    - '{TimeTypeCombobox}'
+    - '{GeneralSettingsNavItem}'
+    - '{GeneralSubGroupNavItem}'
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    items:
+    - 管理
+    wait: 1.0
+    description: 通过标题栏菜单点击“管理”打开设置弹窗
+  - step_type: action
+    action: element_action
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+    description: 在设置弹窗导航列表点击“通用设置”分组（NavigationBar 列表项，name=通用设置）
+  - step_type: action
+    action: element_action
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+    description: 在设置弹窗导航列表点击“通用”子分组，将一周首日/时间/控制中心链接三行滚入可视区域
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: SettingDialog
+    property: showing
+    expected: true
+    description: 验证设置弹窗处于显示状态（真实 showing 属性）
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: SettingDialog
+    property: visible
+    expected: true
+    description: 验证设置弹窗为可见状态
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: SettingDialog
+    property: enabled
+    expected: true
+    description: 验证设置弹窗处于可用/活动状态（未被禁用或被模态阻塞）
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: showing
+    expected: true
+    description: 验证一周首日下拉框处于显示状态（真实 showing 属性）
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: visible
+    expected: true
+    description: 验证一周首日下拉框为可见状态
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: FirstDayofWeekCombobox
+    property: enabled
+    expected: true
+    description: 验证一周首日下拉框处于可用状态
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: showing
+    expected: true
+    description: 验证时间格式下拉框处于显示状态（真实 showing 属性）
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: visible
+    expected: true
+    description: 验证时间格式下拉框为可见状态
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: TimeTypeCombobox
+    property: enabled
+    expected: true
+    description: 验证时间格式下拉框处于可用状态
+- id: suite_设置页跳转控制中心_002_s1
+  name: 点击控制中心链接验证跳转到系统语言和区域页面
+  module: 设置页跳转控制中心
+  annotation:
+    测试界面: 日历设置弹窗（通用设置 → 通用）底部控制中心链接、控制中心页面
+    测试功能: 点击控制中心链接跳转到系统/语言和区域（system/langAndFormat）
+    AT元素引用:
+    - '{SettingDialog}'
+    - '{FirstDayofWeekCombobox}'
+    - '{TimeTypeCombobox}'
+    - '{GeneralSettingsNavItem}'
+    - '{GeneralSubGroupNavItem}'
+  steps:
+  - step_type: action
+    action: dtk_main_menu
+    items:
+    - 管理
+    wait: 1.0
+    description: 通过标题栏菜单点击“管理”打开设置弹窗
+  - step_type: action
+    action: element_action
+    selector:
+      parent: NavigationBar
+      name: 通用设置
+    do: click
+    wait: 1.0
+    description: 在设置弹窗导航列表点击“通用设置”分组
+  - step_type: action
+    action: element_action
+    selector:
+      parent: NavigationBar
+      name: 通用
+    do: click
+    wait: 1.0
+    description: 在设置弹窗导航列表点击“通用”子分组，使控制中心链接滚入可视区域
+  - step_type: action
+    action: command
+    command: python3 tests/at/tools/control_center_guard.py monitor --log /tmp/dde-calendar-at-cc-showpage.log
+      --pidfile /tmp/dde-calendar-at-cc-showpage.pid
+    description: 启动 DBus 监视，捕获日历发出的 org.deepin.dde.ControlCenter1.ShowPage 调用（确定性路径证据）
+  - step_type: action
+    action: visual_action
+    do: click
+    text: 设置弹窗“请到控制中心更改系统设置”中的“控制中心”链接
+    wait: 3.0
+    scope: active_window
+    description: 通过 JEV 视觉定位点击控制中心链接（富文本 DLabel 无 accessibleName/objectName，AT-SPI
+      无法按名定位）
+  - step_type: action
+    action: command
+    command: python3 tests/at/tools/control_center_guard.py verify --log /tmp/dde-calendar-at-cc-showpage.log
+      --pidfile /tmp/dde-calendar-at-cc-showpage.pid --expect system/langAndFormat
+      --forbid datetime/region,system/datetime --timeout 12
+    description: 确定性断言 ShowPage 参数为 system/langAndFormat；路径回退为 datetime/region、system/datetime
+      或链接无响应（无调用）均失败
+  - step_type: action
+    action: command
+    command: python3 tests/at/tools/control_center_guard.py check-page --expect system/langAndFormat
+      --timeout 15
+    description: 读取控制中心只读属性 ControlCenter1.Page，确定性断言实际停留页面为 system/langAndFormat
+  - step_type: assert
+    action: assert_process_running
+    app: dde-control-center
+    description: 验证控制中心进程已启动（YouQu 读取 app/value/context.app，原 process 字段被忽略）
+  - step_type: assert
+    action: assert_element_property
+    selector:
+      accessible_id: SettingDialog
+    property: showing
+    expected: true
+    description: 验证跳转后日历设置弹窗仍处于显示状态
