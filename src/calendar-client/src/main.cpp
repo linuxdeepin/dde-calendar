@@ -14,6 +14,8 @@
 #include "calendarmanage.h"
 #include "lunarmanager.h"
 #include "constants.h"
+#include "calendarglobalshortcut.h"
+#include "dialog/scheduledlg.h"
 
 #include <DApplication>
 #include <DLog>
@@ -82,6 +84,7 @@ int main(int argc, char *argv[])
         _commandLine.addHelpOption(); //增加-h/-help解析命令
         _commandLine.addVersionOption(); //增加-v 解析命令
         _commandLine.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
+        _commandLine.addOption(QCommandLineOption("quick-add", QApplication::translate("CalendarWindow", "Quick add a new event")));
         _commandLine.process(*app);
 
         app->setAutoActivateWindows(true);
@@ -99,6 +102,37 @@ int main(int argc, char *argv[])
         QDBusConnection dbus = QDBusConnection::sessionBus();
         if (!dbus.registerService("com.deepin.Calendar")) {
             qCWarning(ClientLogger) << "Failed to register DBus service:" << dbus.lastError().message();
+        }
+
+        bool quickAdd = _commandLine.isSet("quick-add");
+
+        if (quickAdd) {
+            qCInfo(ClientLogger) << "Quick add mode: creating schedule dialog without main window";
+            //快速添加模式：不创建主窗口，直接弹出新建日程对话框
+            gAccountManager->resetAccount();
+
+            CalendarGlobalShortcut shortcut;
+            shortcut.registerService();
+            QObject::connect(&shortcut, &CalendarGlobalShortcut::activated, app, [app]() {
+                static QPointer<CScheduleDlg> quickDlg;
+                if (quickDlg) {
+                    quickDlg->raise();
+                    quickDlg->activateWindow();
+                    return;
+                }
+                quickDlg = new CScheduleDlg(1, nullptr, false);
+                quickDlg->setQuickAddMode();
+                QDateTime beginTime(QDate::currentDate(), QTime::currentTime());
+                quickDlg->setDate(beginTime);
+                QObject::connect(quickDlg.data(), &QDialog::finished, app, [app](int) {
+                    app->quit();
+                });
+                quickDlg->show();
+            });
+
+            //直接触发一次快速添加
+            emit shortcut.activated();
+            return app->exec();
         }
 
         //为了与老版本配置兼容

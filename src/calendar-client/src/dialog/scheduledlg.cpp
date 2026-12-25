@@ -76,6 +76,17 @@ CScheduleDlg::~CScheduleDlg()
     qCDebug(ClientLogger) << "CScheduleDlg::~CScheduleDlg";
 }
 
+void CScheduleDlg::setQuickAddMode()
+{
+    qCDebug(ClientLogger) << "CScheduleDlg::setQuickAddMode";
+    setWindowFlags(windowFlags() | Qt::WindowStaysOnTopHint | Qt::Dialog);
+    QTimer::singleShot(0, this, [this]() {
+        if (m_textEdit) {
+            m_textEdit->setFocus();
+        }
+    });
+}
+
 void CScheduleDlg::setData(const DSchedule::Ptr &info)
 {
     qCDebug(ClientLogger) << "Setting schedule data for editing:" << (info ? info->summary() : "null");

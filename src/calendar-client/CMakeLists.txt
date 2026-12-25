@@ -100,3 +100,9 @@ install(DIRECTORY ${APP_RES_DIR}/dde-calendar
 install(FILES ${APP_DESKTOP} DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/dbus/com.deepin.Calendar.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
 install(FILES assets/org.deepin.calendar.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+
+# 快捷键配置文件（dde-services DSG config）
+install(DIRECTORY ${APP_RES_DIR}/conf/shortcut/org.deepin.calendar.shortcut.quick-add
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/deepin/org.deepin.dde.keybinding)
+install(FILES ${APP_RES_DIR}/conf/shortcut/org.deepin.dde.calendar.ini
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/deepin/org.deepin.dde.keybinding)
