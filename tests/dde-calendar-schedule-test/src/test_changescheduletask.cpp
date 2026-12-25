@@ -314,13 +314,17 @@ TEST(ChangeScheduleTaskTest, ChangeDateTimeIsInNormalRange_BeyondMaxRange)
 // ============================================================================
 // getNewInfo
 // ============================================================================
+// 注意: getNewInfo 尾部会做 changeDateTimeIsInNormalRange 校验, 过去的开始时间
+// 会被拒绝, 因此下列用例的日程时间一律使用基于当前时间的动态未来日期,
+// 避免固定日期随时间过期(时间炸弹)。
+// ============================================================================
 TEST(ChangeScheduleTaskTest, GetNewInfo_WithToTitleName)
 {
     changeScheduleTask task;
     scheduleState *current = task.getCurrentState();
     CLocalData::Ptr data(new CLocalData());
-    DSchedule::Ptr sch = makeSch(QDateTime(QDate(2026, 12, 1), QTime(10, 0)),
-                                   QDateTime(QDate(2026, 12, 1), QTime(11, 0)));
+    const QDateTime base = QDateTime::currentDateTime().addDays(1);
+    DSchedule::Ptr sch = makeSch(base, base.addSecs(3600));
     data->setSelectInfo(sch);
     data->setToTitleName("Updated Title");
     current->setLocalData(data);
@@ -332,12 +336,12 @@ TEST(ChangeScheduleTaskTest, GetNewInfo_WithDateOnly)
     changeScheduleTask task;
     scheduleState *current = task.getCurrentState();
     CLocalData::Ptr data(new CLocalData());
-    DSchedule::Ptr sch = makeSch(QDateTime(QDate(2026, 12, 1), QTime(10, 0)),
-                                   QDateTime(QDate(2026, 12, 1), QTime(11, 0)));
+    const QDateTime base = QDateTime::currentDateTime().addDays(1);
+    DSchedule::Ptr sch = makeSch(base, base.addSecs(3600));
     data->setSelectInfo(sch);
     SemanticsDateTime toTime;
     DateTimeInfo dti;
-    dti.m_Date = QDate(2026, 12, 15);
+    dti.m_Date = QDate::currentDate().addDays(14);
     dti.hasDate = true;
     dti.hasTime = false;
     toTime.dateTime.append(dti);
@@ -351,18 +355,18 @@ TEST(ChangeScheduleTaskTest, GetNewInfo_WithTimeOnly_NonTodayDate)
     changeScheduleTask task;
     scheduleState *current = task.getCurrentState();
     CLocalData::Ptr data(new CLocalData());
-    DSchedule::Ptr sch = makeSch(QDateTime(QDate(2026, 12, 1), QTime(10, 0)),
-                                   QDateTime(QDate(2026, 12, 1), QTime(11, 0)));
+    const QDateTime base = QDateTime::currentDateTime().addDays(1);
+    DSchedule::Ptr sch = makeSch(base, base.addSecs(3600));
     data->setSelectInfo(sch);
     SemanticsDateTime toTime;
     DateTimeInfo dti;
-    dti.m_Date = QDate(2026, 12, 15);
+    dti.m_Date = QDate::currentDate().addDays(14);
     dti.m_Time = QTime(14, 0);
     dti.hasDate = true;
     dti.hasTime = true;
     toTime.dateTime.append(dti);
     SuggestDatetimeInfo sdt;
-    sdt.datetime = QDateTime(QDate(2026, 12, 15), QTime(14, 0));
+    sdt.datetime = QDateTime(QDate::currentDate().addDays(14), QTime(14, 0));
     sdt.hasTime = true;
     toTime.suggestDatetime.append(sdt);
     data->setToTime(toTime);
@@ -375,14 +379,14 @@ TEST(ChangeScheduleTaskTest, GetNewInfo_WithTwoDateTimes)
     changeScheduleTask task;
     scheduleState *current = task.getCurrentState();
     CLocalData::Ptr data(new CLocalData());
-    DSchedule::Ptr sch = makeSch(QDateTime(QDate(2026, 12, 1), QTime(10, 0)),
-                                   QDateTime(QDate(2026, 12, 1), QTime(11, 0)));
+    const QDateTime base = QDateTime::currentDateTime().addDays(1);
+    DSchedule::Ptr sch = makeSch(base, base.addSecs(3600));
     data->setSelectInfo(sch);
     SemanticsDateTime toTime;
     DateTimeInfo dti1, dti2;
-    dti1.m_Date = QDate(2026, 12, 15);
+    dti1.m_Date = QDate::currentDate().addDays(14);
     dti1.hasDate = true;
-    dti2.m_Date = QDate(2026, 12, 16);
+    dti2.m_Date = QDate::currentDate().addDays(15);
     dti2.hasDate = true;
     toTime.dateTime.append(dti1);
     toTime.dateTime.append(dti2);
@@ -396,14 +400,14 @@ TEST(ChangeScheduleTaskTest, GetNewInfo_WithTwoDateTimes_EndBeforeStart)
     changeScheduleTask task;
     scheduleState *current = task.getCurrentState();
     CLocalData::Ptr data(new CLocalData());
-    DSchedule::Ptr sch = makeSch(QDateTime(QDate(2026, 12, 1), QTime(10, 0)),
-                                   QDateTime(QDate(2026, 12, 1), QTime(11, 0)));
+    const QDateTime base = QDateTime::currentDateTime().addDays(1);
+    DSchedule::Ptr sch = makeSch(base, base.addSecs(3600));
     data->setSelectInfo(sch);
     SemanticsDateTime toTime;
     DateTimeInfo dti1, dti2;
-    dti1.m_Date = QDate(2026, 12, 20);
+    dti1.m_Date = QDate::currentDate().addDays(20);
     dti1.hasDate = true;
-    dti2.m_Date = QDate(2026, 12, 10);
+    dti2.m_Date = QDate::currentDate().addDays(10);
     dti2.hasDate = true;
     toTime.dateTime.append(dti1);
     toTime.dateTime.append(dti2);

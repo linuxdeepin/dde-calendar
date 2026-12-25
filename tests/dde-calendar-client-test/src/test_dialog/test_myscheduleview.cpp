@@ -149,6 +149,11 @@ TEST_F(test_myscheduleview, slotAutoFeed_LongText_EnableScroll)
 
     mScheduleView->setSchedules(schedule);
 
+    // slotAutoFeed 按 m_scheduleLabel 的 contentsRect 宽度逐字符换行,对话框未 show 时
+    // 该宽度取决于环境布局几何与字体度量,CI 上可能整段只折成少数几行而不触发溢出。
+    // 固定一个足够窄的换行宽度,保证任意字体下都换出超过 kMaxContentHeight(100)/行高 的行数。
+    mScheduleView->m_scheduleLabel->setFixedWidth(60);
+
     QFont font;
     mScheduleView->slotAutoFeed(font);
 
