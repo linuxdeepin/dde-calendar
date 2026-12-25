@@ -15,6 +15,8 @@
 #include "calendarmanage.h"
 #include "caldavaccountdialog.h"
 #include "units.h"
+#include "schedulemanager.h"
+#include "configsettings.h"
 
 #include <QSpacerItem>
 #include <QAction>
@@ -143,6 +145,7 @@ static CalendarSettingSetting setting_general = {
                 { "firstday", QObject::tr("First day of week"), "FirstDayofWeek", "", "Sunday" },
                 { "time", QObject::tr("Time"), "Time", "" },
                 { "control-center-button", "", "ControlCenterLink", "" },
+                { "showFestivalSchedule", QObject::tr("Show holiday schedules"), "checkbox", "true", "" },
             },
         },
     }
@@ -202,6 +205,13 @@ void CSettingDialog::initView()
     updateSettings(settings);
     setFixedWidth(width() + kSettingsDialogWidthIncrease);
 
+    //初始化节假日日程开关值
+    settings->setOption("setting_general.general.showFestivalSchedule",
+                       gSetting->getShowFestivalSchedule());
+    //连接开关变更信号
+    connect(settings, &Dtk::Core::DSettings::valueChanged,
+            this, &CSettingDialog::slotShowFestivalScheduleChanged);
+
     //恢复默认设置按钮不显示
     setResetVisible(false);
     //QList<Widget>
@@ -218,6 +228,11 @@ void CSettingDialog::initView()
             if (wid->accessibleName().contains("DefaultWidgetAtContentRow")
                     && wid->findChild<JobTypeListView *>(QStringLiteral("JobTypeListView"))) {
                 wid->layout()->setContentsMargins(0, 0, 0, 0);
+            }
+            //非中文环境隐藏节假日日程开关行
+            if (!isChineseEnv()
+                    && wid->accessibleName().contains(QStringLiteral("showFestivalSchedule"))) {
+                wid->setVisible(false);
             }
         }
     }
@@ -1354,4 +1369,13 @@ QWidget *CSettingDialog::createControlCenterLink(QObject *obj)
 
     w->setLayout(layout);
     return w;
+}
+
+void CSettingDialog::slotShowFestivalScheduleChanged(const QString &key, const QVariant &value)
+{
+    if (key == QStringLiteral("setting_general.general.showFestivalSchedule")) {
+        gSetting->setShowFestivalSchedule(value.toBool());
+        gSetting->sync();
+        gScheduleManager->slotScheduleUpdate();
+    }
 }

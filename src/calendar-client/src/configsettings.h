@@ -45,6 +45,10 @@ public:
     bool getUserSidebarStatus();
     void setUserSidebarStatus(bool);
 
+    //显示节假日日程开关
+    bool getShowFestivalSchedule();
+    void setShowFestivalSchedule(bool);
+
 signals:
     void signalFirstDayOfWeekChange();
 
@@ -59,6 +63,7 @@ protected:
 private:
     QPointer<QSettings> m_settings;
     bool m_userSidebarStatus = true;    //帐户侧边栏显示状态
+    bool m_showFestivalSchedule = true; //显示节假日日程开关
 };
 
 #define gSetting CConfigSettings::getInstance()

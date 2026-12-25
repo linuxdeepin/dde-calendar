@@ -47,3 +47,25 @@ TEST_F(test_configsettings, setOption)
     stub.set(ADDR(QSettings, setValue), setValue_stub);
     conf->setOption("base.state", 0);
 }
+
+TEST_F(test_configsettings, showFestivalSchedule_default)
+{
+    EXPECT_TRUE(conf->getShowFestivalSchedule());
+}
+
+TEST_F(test_configsettings, showFestivalSchedule_setFalse)
+{
+    Stub stub;
+    stub.set(ADDR(QSettings, setValue), setValue_stub);
+    conf->setShowFestivalSchedule(false);
+    EXPECT_FALSE(conf->getShowFestivalSchedule());
+}
+
+TEST_F(test_configsettings, showFestivalSchedule_setTrue)
+{
+    Stub stub;
+    stub.set(ADDR(QSettings, setValue), setValue_stub);
+    conf->setShowFestivalSchedule(false);
+    conf->setShowFestivalSchedule(true);
+    EXPECT_TRUE(conf->getShowFestivalSchedule());
+}
