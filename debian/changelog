@@ -1,3 +1,22 @@
+dde-calendar (6.6.14) unstable; urgency=medium
+
+  * chore: Update version to 6.6.14
+  * fix: use accountName() for UnionID accounts in schedule dialog dropdown
+  * i18n: Translate dde-calendar_en_US.ts in ja
+  * i18n: Translate dde-calendar-service_en_US.ts in es
+  * i18n: Translate dde-calendar_en_US.ts in es
+  * i18n: Translate dde-calendar_en_US.ts in es
+  * fix: only autostart the calendar service in DDE
+  * fix(settingdialog): correct control center link to language and region page
+  * feat: unify lunar year display format across calendar views
+  * fix(calendar-service): sync system 12-hour format
+  * fix(calendar): correct lunar yearly recurrence expansion
+  * feat(ut): support module mode via --git-diff for pipeline module testing
+  * fix(calendar): fix reminder, week start, and ordering
+  * fix(calendar): keep lunar date edit display consistent
+  * fix(calendar): harden ordering and settings reads
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Fri, 25 Dec 2026 14:32:32 +0800
 dde-calendar (6.6.13) unstable; urgency=medium
 
   * docs: remove deepin ID cloud sync from calendar manual
