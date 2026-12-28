@@ -294,8 +294,11 @@ TEST_F(test_scheduledlg, slotAccountUpdate)
 }
 
 // PMS: https://pms.uniontech.com/bug-view-385353.html  commit: 08084873
-// Bug: UnionID accounts showed "UOS ID" instead of display name in calendar dropdown
-// Fix: slotAccountUpdate() now uses displayName() for all non-Local accounts
+// PMS: https://pms.uniontech.com/bug-view-386769.html  commit: 8263b6c6
+// Bug: UnionID accounts showed "UOS ID" (displayName) instead of accountName in dropdown
+// Fix (385353): slotAccountUpdate() uses displayName() for non-Local accounts
+// Fix (386769): slotAccountUpdate() now uses accountName() for UnionID accounts
+//                (displayName stores UOSID system username, not control center account name)
 TEST_F(test_scheduledlg, BUG385353_UnionIDDisplayNameInDropdown)
 {
     AccountManager *mgr = AccountManager::getInstance();
@@ -331,7 +334,9 @@ TEST_F(test_scheduledlg, BUG385353_UnionIDDisplayNameInDropdown)
         QString label = mScheduleDlg->m_accountComBox->itemText(i);
         QString id = mScheduleDlg->m_accountComBox->itemData(i).toString();
         if (id == "union-bug385353") {
-            EXPECT_EQ(label.toStdString(), "张三的日历");
+            // After fix 386769: UnionID accounts use accountName(), not displayName()
+            EXPECT_EQ(label.toStdString(), "UnionAccount385353");
+            EXPECT_NE(label.toStdString(), "张三的日历");
             EXPECT_NE(label.toStdString(), "UOS ID");
             foundUnion = true;
         }
@@ -342,6 +347,155 @@ TEST_F(test_scheduledlg, BUG385353_UnionIDDisplayNameInDropdown)
     }
     EXPECT_TRUE(foundUnion);
     EXPECT_TRUE(foundLocal);
+
+    mgr->m_unionAccountItem.clear();
+    mgr->m_localAccountItem.clear();
+}
+
+// PMS: https://pms.uniontech.com/bug-view-386769.html  commit: 8263b6c6
+// Verify that UnionID accounts display accountName() (control center account name)
+// rather than displayName() (UOSID system username) in the schedule dialog dropdown.
+// This test uses distinct values for accountName and displayName to ensure the
+// correct one is selected.
+TEST_F(test_scheduledlg, BUG386769_UnionIDAccountNameInDropdown)
+{
+    AccountManager *mgr = AccountManager::getInstance();
+
+    DAccount::Ptr unionAccount(new DAccount(DAccount::Account_UnionID));
+    unionAccount->setAccountID("union-386769");
+    unionAccount->setAccountName("ControlCenterUser");
+    unionAccount->setDisplayName("UOSIDSystemName");
+    unionAccount->setDbusPath("/com/deepin/dataserver/Calendar/Union");
+    unionAccount->setDbusInterface("com.deepin.dataserver.Calendar.Union");
+    AccountItem::Ptr unionItem(new AccountItem(unionAccount, mgr));
+    mgr->m_unionAccountItem = unionItem;
+
+    DAccount::Ptr localAccount(new DAccount(DAccount::Account_Local));
+    localAccount->setAccountID("local-386769");
+    localAccount->setAccountName("LocalAccount386769");
+    localAccount->setDisplayName("Local Display");
+    localAccount->setDbusPath("/com/deepin/dataserver/Calendar/Local");
+    localAccount->setDbusInterface("com.deepin.dataserver.Calendar.Local");
+    AccountItem::Ptr localItem(new AccountItem(localAccount, mgr));
+    mgr->m_localAccountItem = localItem;
+
+    Stub stub;
+    typedef void (*fptr_initJobType)(CScheduleDlg *);
+    fptr_initJobType p_initJobType = (fptr_initJobType)(&CScheduleDlg::initJobTypeComboBox);
+    stub.set(p_initJobType, stub_resize);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    bool foundUnion = false;
+    bool foundLocal = false;
+    for (int i = 0; i < mScheduleDlg->m_accountComBox->count(); ++i) {
+        QString label = mScheduleDlg->m_accountComBox->itemText(i);
+        QString id = mScheduleDlg->m_accountComBox->itemData(i).toString();
+        if (id == "union-386769") {
+            EXPECT_EQ(label.toStdString(), "ControlCenterUser");
+            EXPECT_NE(label.toStdString(), "UOSIDSystemName");
+            foundUnion = true;
+        }
+        if (id == "local-386769") {
+            EXPECT_EQ(label.toStdString(), "Local calendar");
+            foundLocal = true;
+        }
+    }
+    EXPECT_TRUE(foundUnion);
+    EXPECT_TRUE(foundLocal);
+
+    mgr->m_unionAccountItem.clear();
+    mgr->m_localAccountItem.clear();
+}
+
+// PMS: https://pms.uniontech.com/bug-view-386769.html  commit: 8263b6c6
+// Verify that Local accounts always display "Local calendar" regardless of
+// accountName/displayName values, and that the dropdown order is
+// Local first, then UnionID.
+TEST_F(test_scheduledlg, BUG386769_AccountDropdownOrderAndLocalLabel)
+{
+    AccountManager *mgr = AccountManager::getInstance();
+
+    DAccount::Ptr localAccount(new DAccount(DAccount::Account_Local));
+    localAccount->setAccountID("local-order-386769");
+    localAccount->setAccountName("ShouldNotAppear");
+    localAccount->setDisplayName("ShouldNotAppearEither");
+    localAccount->setDbusPath("/com/deepin/dataserver/Calendar/Local");
+    localAccount->setDbusInterface("com.deepin.dataserver.Calendar.Local");
+    AccountItem::Ptr localItem(new AccountItem(localAccount, mgr));
+    mgr->m_localAccountItem = localItem;
+
+    DAccount::Ptr unionAccount(new DAccount(DAccount::Account_UnionID));
+    unionAccount->setAccountID("union-order-386769");
+    unionAccount->setAccountName("UnionOrderAccount");
+    unionAccount->setDisplayName("UnionDisplay");
+    unionAccount->setDbusPath("/com/deepin/dataserver/Calendar/Union");
+    unionAccount->setDbusInterface("com.deepin.dataserver.Calendar.Union");
+    AccountItem::Ptr unionItem(new AccountItem(unionAccount, mgr));
+    mgr->m_unionAccountItem = unionItem;
+
+    Stub stub;
+    typedef void (*fptr_initJobType)(CScheduleDlg *);
+    fptr_initJobType p_initJobType = (fptr_initJobType)(&CScheduleDlg::initJobTypeComboBox);
+    stub.set(p_initJobType, stub_resize);
+
+    mScheduleDlg->slotAccountUpdate();
+
+    // Local should be first (added before UnionID per slotAccountUpdate ordering)
+    ASSERT_GE(mScheduleDlg->m_accountComBox->count(), 2);
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(0).toStdString(), "Local calendar");
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemData(0).toString().toStdString(), "local-order-386769");
+
+    // UnionID should be second, showing accountName() not displayName()
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemText(1).toStdString(), "UnionOrderAccount");
+    EXPECT_EQ(mScheduleDlg->m_accountComBox->itemData(1).toString().toStdString(), "union-order-386769");
+
+    mgr->m_unionAccountItem.clear();
+    mgr->m_localAccountItem.clear();
+}
+
+// PMS: https://pms.uniontech.com/bug-view-386769.html  commit: 8263b6c6
+// Verify that slotAccountUpdate preserves the previously selected account
+// by restoring the combo box current index via previousAccountID.
+TEST_F(test_scheduledlg, BUG386769_PreserveSelectedAccountOnUpdate)
+{
+    AccountManager *mgr = AccountManager::getInstance();
+
+    DAccount::Ptr localAccount(new DAccount(DAccount::Account_Local));
+    localAccount->setAccountID("local-preserve-386769");
+    localAccount->setAccountName("LocalPreserve");
+    localAccount->setDisplayName("Local Display");
+    localAccount->setDbusPath("/com/deepin/dataserver/Calendar/Local");
+    localAccount->setDbusInterface("com.deepin.dataserver.Calendar.Local");
+    AccountItem::Ptr localItem(new AccountItem(localAccount, mgr));
+    mgr->m_localAccountItem = localItem;
+
+    DAccount::Ptr unionAccount(new DAccount(DAccount::Account_UnionID));
+    unionAccount->setAccountID("union-preserve-386769");
+    unionAccount->setAccountName("UnionPreserve");
+    unionAccount->setDisplayName("Union Display");
+    unionAccount->setDbusPath("/com/deepin/dataserver/Calendar/Union");
+    unionAccount->setDbusInterface("com.deepin.dataserver.Calendar.Union");
+    AccountItem::Ptr unionItem(new AccountItem(unionAccount, mgr));
+    mgr->m_unionAccountItem = unionItem;
+
+    Stub stub;
+    typedef void (*fptr_initJobType)(CScheduleDlg *);
+    fptr_initJobType p_initJobType = (fptr_initJobType)(&CScheduleDlg::initJobTypeComboBox);
+    stub.set(p_initJobType, stub_resize);
+
+    // First update populates the combo box
+    mScheduleDlg->slotAccountUpdate();
+
+    // Select the UnionID account (index 1)
+    mScheduleDlg->m_accountComBox->setCurrentIndex(1);
+    QString selectedId = mScheduleDlg->m_accountComBox->currentData().toString();
+    EXPECT_EQ(selectedId.toStdString(), "union-preserve-386769");
+
+    // Second update should preserve the selection
+    mScheduleDlg->slotAccountUpdate();
+    QString currentId = mScheduleDlg->m_accountComBox->currentData().toString();
+    EXPECT_EQ(currentId.toStdString(), "union-preserve-386769");
 
     mgr->m_unionAccountItem.clear();
     mgr->m_localAccountItem.clear();
