@@ -1,3 +1,10 @@
+dde-calendar (6.6.15) unstable; urgency=medium
+
+  * chore: Update version to 6.6.15
+  * i18n: Translate dde-calendar_en_US.ts in es
+  * fix: show lunar month names on the first day in date picker
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Mon, 28 Dec 2026 13:08:19 +0800
 dde-calendar (6.6.14) unstable; urgency=medium
 
   * chore: Update version to 6.6.14
