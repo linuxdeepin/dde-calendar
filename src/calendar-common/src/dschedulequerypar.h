@@ -31,6 +31,13 @@ public:
         RRule_Year, //每年
     };
 
+    // 搜索结果的日程对象类型筛选；默认全部
+    enum ObjectType {
+        Object_All = 0,
+        Object_Schedule = 1, //仅日程
+        Object_Festival = 2, //仅节日
+    };
+
     DScheduleQueryPar();
 
     QDateTime dtStart() const;
@@ -54,6 +61,30 @@ public:
     RRuleType rruleType() const;
     void setRruleType(const RRuleType &rruleType);
 
+    // 搜索最大结果数（0 表示不限制，保持兼容旧协议）
+    int maxResults() const;
+    void setMaxResults(int maxResults);
+
+    // 搜索结果对象类型筛选（默认全部）
+    ObjectType objectType() const;
+    void setObjectType(const ObjectType &objectType);
+
+    // 分页搜索：页面结果按 master 的 (dtStart, scheduleID, accountID) 游标继续加载
+    bool pagedSearch() const;
+    void setPagedSearch(bool pagedSearch);
+
+    QDateTime afterStart() const;
+    void setAfterStart(const QDateTime &afterStart);
+    bool hasAfterCursor() const;
+
+    QString afterId() const;
+    void setAfterId(const QString &afterId);
+
+    QString afterAccountId() const;
+    void setAfterAccountId(const QString &afterAccountId);
+
+    void clearAfterCursor();
+
 private:
     QString m_key; //查询关键字，如果查询类型为日程ID，则表示日程ID
     int m_queryTop; //查询范围内前多少个日程
@@ -61,6 +92,12 @@ private:
     QueryType m_queryType; //查询的类型
     QDateTime m_dtStart; //查询的起始时间
     QDateTime m_dtEnd; //查询的截止时间
+    int m_maxResults; //搜索结果最大返回数，0 表示不限制
+    ObjectType m_objectType; //搜索结果对象类型
+    bool m_pagedSearch = false; //分页搜索响应，重复主记录按搜索范围逐页展开
+    QDateTime m_afterStart; //下一页起始：上一页最后一条主日程的 dtStart
+    QString m_afterId; //下一页起始：上一页最后一条主日程的 scheduleID
+    QString m_afterAccountId; //下一页起始：上一页最后一条主日程的 accountID
 };
 
 Q_DECLARE_METATYPE(DScheduleQueryPar)

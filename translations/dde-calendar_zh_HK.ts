@@ -949,6 +949,11 @@
             <source>Search events and festivals</source>
             <translation>搜索日程/節日</translation>
         </message>
+        <message>
+            <location filename="../src/calendar-client/src/customWidget/ctitlewidget.cpp" line="144" />
+            <source>Search filters</source>
+            <translation>搜尋篩選</translation>
+        </message>
     </context>
     <context>
         <name>CWeekWindow</name>
@@ -1673,4 +1678,178 @@
             <translation>今天</translation>
         </message>
     </context>
+    <context>
+        <name>SearchFilterWidget</name>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="229" />
+            <source>Search filters</source>
+            <translation>搜尋篩選</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="81" />
+            <source>Local</source>
+            <translation>本地</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="83" />
+            <source>Cloud sync</source>
+            <translation>雲同步</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="85" />
+            <source>Third-party</source>
+            <translation>第三方</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="100" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="477" />
+            <source>Local account</source>
+            <translation>本地帳戶</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="106" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="109" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="478" />
+            <source>UOS ID</source>
+            <translation>UOS ID</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="115" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="479" />
+            <source>Third-party account</source>
+            <translation>第三方帳戶</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="254" />
+            <source>Object type</source>
+            <translation>物件類型:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="263" />
+            <source>All</source>
+            <translation>全部</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="266" />
+            <source>Schedules only</source>
+            <translation>僅日程</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="269" />
+            <source>Festivals only</source>
+            <translation>僅節日</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="295" />
+            <source>Account filter</source>
+            <translation>帳戶篩選:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="307" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="661" />
+            <source>All accounts</source>
+            <translation>全部帳戶</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="319" />
+            <source>All accounts (selected by default)</source>
+            <translation>全選帳戶（預設全選）</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="338" />
+            <source>Time range</source>
+            <translation>時間範圍:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="347" />
+            <source>Unlimited (all history and future)</source>
+            <translation>不限（全部歷史與未來）</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="348" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="805" />
+            <source>Today</source>
+            <translation>今天</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="349" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="808" />
+            <source>Within three days</source>
+            <translation>三天內</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="350" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="811" />
+            <source>Within one week</source>
+            <translation>一週內</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="351" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="814" />
+            <source>Within one month</source>
+            <translation>一個月內</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="352" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="817" />
+            <source>Within one year</source>
+            <translation>一年內</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="353" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="820" />
+            <source>Custom</source>
+            <translation>自訂</translation>
+        </message>
+<message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="378" />
+            <source>Start date</source>
+            <translation>開始日期</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="389" />
+            <source>End date</source>
+            <translation>結束日期</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="423" />
+            <source>Reset</source>
+            <translation>重設</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="427" />
+            <source>Confirm</source>
+            <translation>確定</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="910" />
+            <source>Please select both start and end dates</source>
+            <translation>請選擇開始和結束日期</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="913" />
+            <source>End date cannot be earlier than start date</source>
+            <translation>結束日期不能早於開始日期</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="918" />
+            <source>At least one account must be selected</source>
+            <translation>請至少選擇一個帳戶</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="669" />
+            <source>No account selected</source>
+            <translation>未選擇帳戶</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="709" />
+            <source>%1 + %2 more</source>
+            <translation>%1 等 %2 個帳戶</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="778" />
+            <source>Not account-specific</source>
+            <translation>不分帳戶</translation>
+        </message>
+</context>
 </TS>

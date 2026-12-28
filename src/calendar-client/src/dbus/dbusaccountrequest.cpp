@@ -47,6 +47,7 @@ bool isValidScheduleQueryResult(const QString &payload)
 DbusAccountRequest::DbusAccountRequest(const QString &path, const QString &interface, QObject *parent)
     : DbusRequestBase(path, interface, QDBusConnection::sessionBus(), parent)
 {
+    qRegisterMetaType<DSchedule::SearchPageResult>("DSchedule::SearchPageResult");
     const auto connectSignal = [this](const char *signal, const char *signature) {
         if (!QDBusConnection::sessionBus().connect(this->service(), this->path(),
                                                    this->interface(), signal, signature, this,
@@ -411,9 +412,28 @@ void DbusAccountRequest::slotCallFinished(CDBusPendingCallWatcher *call)
                 qCWarning(ClientLogger) << "Invalid schedule search result for path:" << this->path();
                 ret = 2;
             } else {
-                QMap<QDate, DSchedule::List> map = DSchedule::fromQueryResult(str);
-                qCDebug(ClientLogger) << "Search returned schedules for" << map.size() << "dates";
-                emit signalSearchScheduleListFinish(map);
+                DSchedule::SearchPageResult page;
+                if (DSchedule::fromSearchPageResult(str, page)) {
+                    QMap<QDate, DSchedule::List> combined = page.normalSchedules;
+                    for (auto it = page.staticSchedules.constBegin(); it != page.staticSchedules.constEnd(); ++it) {
+                        combined[it.key()].append(it.value());
+                    }
+                    qCDebug(ClientLogger) << "Paged search returned schedules for" << combined.size() << "dates";
+                    msg = QVariant::fromValue(page);
+                    emit signalSearchScheduleListFinish(combined);
+                } else {
+                    // Compatibility with an older service that ignores the
+                    // pagedSearch flag and returns the legacy list payload.
+                    QMap<QDate, DSchedule::List> map = DSchedule::fromQueryResult(str);
+                    DSchedule::SearchPageResult legacyPage;
+                    legacyPage.normalSchedules = map;
+                    // Negative means this response has no paging protocol: the
+                    // client may drain it locally but must not request it again.
+                    legacyPage.normalRecordCount = -1;
+                    msg = QVariant::fromValue(legacyPage);
+                    qCDebug(ClientLogger) << "Search returned schedules for" << map.size() << "dates";
+                    emit signalSearchScheduleListFinish(map);
+                }
             }
         } else if (call->getmember() == "getSysColors") {
             qCDebug(ClientLogger) << "Processing system colors response for path:" << this->path();

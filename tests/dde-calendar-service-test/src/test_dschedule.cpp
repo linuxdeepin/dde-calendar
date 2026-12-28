@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -907,6 +908,338 @@ TEST(DSchedule, OperatorStreamToQDebug)
     EXPECT_TRUE(output.contains("dtStart:"));
     EXPECT_TRUE(output.contains("summary:"));
     EXPECT_TRUE(output.contains("Test Summary"));
+}
+
+
+// ---- Bounded full-history search (AC-01-4 / unlimited range) ----
+
+namespace {
+
+QDateTime searchTestDateTime(const QDate &date, const QTime &time)
+{
+    return QDateTime(date, time, QTimeZone::systemTimeZone());
+}
+
+DSchedule::Ptr makeSearchNormalSchedule(int idx, const QDate &today)
+{
+    DSchedule::Ptr schedule(new DSchedule);
+    schedule->setSummary(QStringLiteral("AC01-4 match normal %1").arg(idx));
+    const QDate date = today.addDays((idx % 2800) - 1400);
+    const QDateTime start = searchTestDateTime(date, QTime(9, 0));
+    schedule->setDtStart(start);
+    schedule->setDtEnd(start.addSecs(3600));
+    return schedule;
+}
+
+DSchedule::Ptr makeSearchInfiniteDailySchedule(int idx, const QDate &today)
+{
+    DSchedule::Ptr schedule(new DSchedule);
+    schedule->setSummary(QStringLiteral("AC01-4 match infinite %1").arg(idx));
+    const QDateTime start = searchTestDateTime(today.addDays(-10 - idx), QTime(10, 0));
+    schedule->setDtStart(start);
+    schedule->setDtEnd(start.addSecs(3600));
+    schedule->setRRuleType(DSchedule::RRule_Day);
+    return schedule;
+}
+
+int countSearchEntries(const QMap<QDate, DSchedule::List> &map)
+{
+    int total = 0;
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
+        total += it.value().size();
+    }
+    return total;
+}
+
+bool containsRecurringInstance(const QMap<QDate, DSchedule::List> &map)
+{
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
+        for (const DSchedule::Ptr &schedule : it.value()) {
+            if (!schedule.isNull() && schedule->hasRecurrenceId()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+TEST(DSchedule, QueryParMaxResultsAndObjectTypeRoundTrip)
+{
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("match"));
+    query->setDtStart(QDateTime(QDate(2026, 1, 1), QTime(0, 0)));
+    query->setDtEnd(QDateTime(QDate(2026, 12, 31), QTime(23, 59, 59)));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setMaxResults(500);
+    query->setObjectType(DScheduleQueryPar::Object_Festival);
+
+    const QString json = DScheduleQueryPar::toJsonString(query);
+    DScheduleQueryPar::Ptr parsed = DScheduleQueryPar::fromJsonString(json);
+    ASSERT_FALSE(parsed.isNull());
+    EXPECT_EQ(500, parsed->maxResults());
+    EXPECT_EQ(DScheduleQueryPar::Object_Festival, parsed->objectType());
+}
+
+TEST(DSchedule, QueryParDefaultsWithoutSearchFields)
+{
+    // Legacy payload without maxResults/objectType keeps old unlimited behaviour.
+    QJsonObject obj;
+    obj.insert("key", QStringLiteral("legacy"));
+    obj.insert("dtStart", QStringLiteral("2026-01-01T00:00:00+08:00"));
+    obj.insert("dtEnd", QStringLiteral("2026-12-31T23:59:59+08:00"));
+    obj.insert("queryType", 0);
+    const QString json = QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+
+    DScheduleQueryPar::Ptr parsed = DScheduleQueryPar::fromJsonString(json);
+    ASSERT_FALSE(parsed.isNull());
+    EXPECT_EQ(0, parsed->maxResults());
+    EXPECT_EQ(DScheduleQueryPar::Object_All, parsed->objectType());
+}
+
+TEST(DSchedule, ConvertSchedulesFullHistorySearchIncludesSixYearOldEvent)
+{
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("AC011"));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0), zone));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone));
+    query->setMaxResults(500);
+
+    DSchedule::List schedules;
+    const QList<QDate> dates = { QDate(2020, 12, 29), QDate(2024, 12, 29), QDate(2027, 12, 29) };
+    for (int i = 0; i < dates.size(); ++i) {
+        DSchedule::Ptr schedule(new DSchedule);
+        schedule->setSummary(QStringLiteral("AC011 history %1").arg(i));
+        const QDateTime start = searchTestDateTime(dates.at(i), QTime(9, 0));
+        schedule->setDtStart(start);
+        schedule->setDtEnd(start.addSecs(3600));
+        schedules.append(schedule);
+    }
+
+    const QMap<QDate, DSchedule::List> map = DSchedule::convertSchedules(query, schedules);
+    for (const QDate &date : dates) {
+        EXPECT_TRUE(map.contains(date)) << date.toString(Qt::ISODate).toStdString();
+    }
+}
+
+TEST(DSchedule, SearchLimitBoundsSerializationAndExpansionFor10kPlusInfinite)
+{
+    const QDate today = QDate::currentDate();
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+
+    DSchedule::List withFive;
+    withFive.reserve(10005);
+    for (int i = 0; i < 10000; ++i) {
+        withFive.append(makeSearchNormalSchedule(i, today));
+    }
+    for (int i = 0; i < 5; ++i) {
+        withFive.append(makeSearchInfiniteDailySchedule(i, today));
+    }
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("AC01-4 match"));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0), zone));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone));
+    query->setMaxResults(500);
+    const QString queryJson = DScheduleQueryPar::toJsonString(query);
+
+    QElapsedTimer timer;
+    timer.start();
+    const QString payload = DSchedule::toListString(queryJson, withFive);
+    const qint64 serializeMs = timer.elapsed();
+
+    // Serialization boundary must keep the payload bounded and preserve recurring masters.
+    const QPair<QString, DSchedule::List> parsed = DSchedule::fromListString(payload);
+    EXPECT_LE(parsed.second.size(), 500);
+    int recurringKept = 0;
+    for (const DSchedule::Ptr &schedule : parsed.second) {
+        if (!schedule.isNull() && schedule->recurs()) {
+            ++recurringKept;
+        }
+    }
+    EXPECT_EQ(5, recurringKept);
+    EXPECT_LT(payload.toUtf8().size(), 4 * 1024 * 1024);
+
+    timer.restart();
+    const QMap<QDate, DSchedule::List> map = DSchedule::fromQueryResult(payload);
+    const qint64 parseMs = timer.elapsed();
+    const int entries = countSearchEntries(map);
+
+    EXPECT_GT(entries, 0);
+    EXPECT_LE(entries, 1000); // at most maxResults normal + maxResults recurring entries
+    EXPECT_TRUE(containsRecurringInstance(map));
+    // Old unbounded path took ~767ms serialize + ~1426ms parse + ~104ms expansion.
+    EXPECT_LT(serializeMs + parseMs, 2000)
+        << "serialize_ms=" << serializeMs << " parse_ms=" << parseMs;
+}
+
+TEST(DSchedule, ConvertSchedulesBoundsEntriesForUncappedScheduleList)
+{
+    const QDate today = QDate::currentDate();
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+
+    DSchedule::List withFive;
+    withFive.reserve(10005);
+    for (int i = 0; i < 10000; ++i) {
+        withFive.append(makeSearchNormalSchedule(i, today));
+    }
+    for (int i = 0; i < 5; ++i) {
+        withFive.append(makeSearchInfiniteDailySchedule(i, today));
+    }
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("AC01-4 match"));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0), zone));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone));
+    query->setMaxResults(500);
+
+    const QMap<QDate, DSchedule::List> map = DSchedule::convertSchedules(query, withFive);
+    const int entries = countSearchEntries(map);
+    EXPECT_GT(entries, 0);
+    EXPECT_LE(entries, 1000);
+    EXPECT_TRUE(containsRecurringInstance(map));
+}
+
+TEST(DSchedule, SearchPageKeepsRecurringMastersForRangeExpansion)
+{
+    const QDate today = QDate::currentDate();
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("AC01-4 match"));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0), zone));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone));
+    query->setMaxResults(500);
+    query->setPagedSearch(true);
+
+    DSchedule::List normal;
+    normal.append(makeSearchNormalSchedule(0, today));
+    normal.append(makeSearchNormalSchedule(1, today));
+    DSchedule::List staticList;
+    staticList.append(makeSearchInfiniteDailySchedule(0, today));
+    staticList.append(makeSearchInfiniteDailySchedule(1, today));
+
+    const QString payload = DSchedule::toSearchPageString(
+        DScheduleQueryPar::toJsonString(query), normal, staticList);
+    DSchedule::SearchPageResult page;
+    ASSERT_TRUE(DSchedule::fromSearchPageResult(payload, page));
+    EXPECT_EQ(2, countSearchEntries(page.normalSchedules));
+    EXPECT_TRUE(page.staticSchedules.isEmpty());
+    ASSERT_EQ(2, page.recurringSchedules.size());
+    EXPECT_TRUE(page.recurringSchedules.at(0)->recurs());
+    EXPECT_TRUE(page.recurringSchedules.at(1)->recurs());
+
+    // The paged payload keeps recurring masters raw and each page expands a
+    // bounded number of occurrences instead of reducing the series to one row.
+    const QMap<QDate, DSchedule::List> expanded = DSchedule::expandRecurrencePage(
+        page.recurringSchedules.first(), query->key(), query->dtStart(), query->dtEnd(), 500);
+    EXPECT_EQ(500, countSearchEntries(expanded));
+
+    const QMap<QDate, DSchedule::List> combined = DSchedule::fromQueryResult(payload);
+    EXPECT_EQ(2, countSearchEntries(combined));
+}
+
+TEST(DSchedule, ExpandRecurrencePageWalksEveryOccurrenceInRange)
+{
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    const QDate firstDay(2026, 12, 17);
+    const QDate lastDay(2027, 1, 15);
+    const QDateTime rangeStart(firstDay, QTime(0, 0), zone);
+    const QDateTime rangeEnd(lastDay, QTime(23, 59, 59, 999), zone);
+
+    DSchedule::Ptr recurring(new DSchedule);
+    recurring->setSummary(QStringLiteral("V25 Ai Native 工作推行日总结"));
+    const QDateTime start(firstDay, QTime(17, 0, 0), zone);
+    recurring->setDtStart(start);
+    recurring->setDtEnd(start.addSecs(1800));
+    recurring->setRRuleType(DSchedule::RRule_Work);
+
+    int expected = 0;
+    for (QDate day = firstDay; day <= lastDay; day = day.addDays(1)) {
+        if (day.dayOfWeek() != Qt::Saturday && day.dayOfWeek() != Qt::Sunday) {
+            ++expected;
+        }
+    }
+
+    int actual = 0;
+    QDateTime cursor = rangeStart;
+    bool sawDec30 = false;
+    for (int pageGuard = 0; pageGuard < 100 && cursor <= rangeEnd; ++pageGuard) {
+        const QMap<QDate, DSchedule::List> page = DSchedule::expandRecurrencePage(
+            recurring, QStringLiteral("v25"), cursor, rangeEnd, 5);
+        if (page.isEmpty()) {
+            break;
+        }
+        QDateTime lastStart;
+        for (auto it = page.cbegin(); it != page.cend(); ++it) {
+            for (const DSchedule::Ptr &occurrence : it.value()) {
+                if (occurrence.isNull()) {
+                    continue;
+                }
+                ++actual;
+                if (occurrence->dtStart().date() == QDate(2026, 12, 30)) {
+                    sawDec30 = true;
+                }
+                if (!lastStart.isValid() || occurrence->dtStart() > lastStart) {
+                    lastStart = occurrence->dtStart();
+                }
+            }
+        }
+        ASSERT_TRUE(lastStart.isValid());
+        cursor = lastStart.addSecs(1);
+    }
+
+    EXPECT_EQ(expected, actual);
+    EXPECT_TRUE(sawDec30);
+
+    // Unlimited search stops at the calendar's supported 2100 boundary while
+    // still producing complete pages, never a single folded representative.
+    const QMap<QDate, DSchedule::List> farPage = DSchedule::expandRecurrencePage(
+        recurring, QStringLiteral("v25"),
+        QDateTime(firstDay, QTime(0, 0), zone),
+        QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59), zone), 500);
+    EXPECT_EQ(500, countSearchEntries(farPage));
+}
+
+TEST(DSchedule, SearchPagePreservesMultiDayNormalRecord)
+{
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    const QDate firstDay(2026, 12, 1);
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("multi-day"));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0), zone));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone));
+    query->setMaxResults(500);
+    query->setPagedSearch(true);
+
+    DSchedule::Ptr schedule(new DSchedule);
+    schedule->setUid(QStringLiteral("ut-multiday"));
+    schedule->setSummary(QStringLiteral("multi-day"));
+    schedule->setDtStart(QDateTime(firstDay, QTime(9, 0), zone));
+    schedule->setDtEnd(QDateTime(firstDay.addDays(2), QTime(10, 0), zone));
+    DSchedule::List normal;
+    normal.append(schedule);
+
+    const QString payload = DSchedule::toSearchPageString(
+        DScheduleQueryPar::toJsonString(query), normal, DSchedule::List());
+    DSchedule::SearchPageResult page;
+    ASSERT_TRUE(DSchedule::fromSearchPageResult(payload, page));
+    EXPECT_EQ(1, page.normalRecordCount);
+    EXPECT_EQ(3, countSearchEntries(page.normalSchedules));
+    EXPECT_TRUE(page.normalSchedules.contains(firstDay));
+    EXPECT_TRUE(page.normalSchedules.contains(firstDay.addDays(1)));
+    EXPECT_TRUE(page.normalSchedules.contains(firstDay.addDays(2)));
+
+    const QMap<QDate, DSchedule::List> combined = DSchedule::fromQueryResult(payload);
+    EXPECT_EQ(3, countSearchEntries(combined));
 }
 
 } // namespace

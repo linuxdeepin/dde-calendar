@@ -7,14 +7,18 @@
 
 #include "dschedule.h"
 #include "schedulemanager.h"
+#include "searchfilterwidget.h"
 
 #include <DLabel>
 #include <DMenu>
 #include <DListWidget>
 #include <QHash>
+#include <QPointer>
+#include <QSet>
 
 DWIDGET_USE_NAMESPACE
 class QVBoxLayout;
+class QTimer;
 class CScheduleListWidget;
 class CScheduleSearchItem;
 class CScheduleSearchDateItem;
@@ -35,6 +39,8 @@ public:
     bool getHasScheduleShow();
     bool getScheduleStatus();
     void deleteSchedule();
+    void setFilter(const SearchFilter &filter);
+    SearchFilter getFilter() const;
 signals:
     void signalSelectSchedule(const DSchedule::Ptr &scheduleInfo);
     void signalScheduleHide();
@@ -49,8 +55,10 @@ public slots:
     void slotSelectCurrentItem(CScheduleSearchItem *item, bool itemFocusOut);
     void slotListWidgetClicked();
     void slotScearedScheduleUpdate();
+    void slotSearchPageLoaded(const QMap<QDate, DSchedule::List> &page, bool hasMore, bool reset);
 
 protected:
+    void showEvent(QShowEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
@@ -59,9 +67,37 @@ protected:
 private:
     void updateDateShow();
     void updateLunarSearchItems(const QDate &start, const QDate &end);
-    void createItemWidget(DSchedule::Ptr info, QDate date, int rtype);
-    QListWidgetItem *createItemWidget(QDate date);
+    bool shouldShowSchedule(const DSchedule::Ptr &schedule) const;
+    QListWidgetItem *createItemWidget(DSchedule::Ptr info, QDate date, int rtype, int insertRow = -1);
+    QListWidgetItem *createItemWidget(QDate date, int insertRow = -1);
+    void clearResultWidgets();
+    void appendSearchPage(const QMap<QDate, DSchedule::List> &page, bool reset);
+    void showEmptyResultState();
+    void updateDateRoundTypes(const QDate &date);
+    void rebuildSearchItemOrder();
+    void configurePagedDateRow(QListWidgetItem *rowItem, const QDate &date);
+    void configurePagedScheduleRow(QListWidgetItem *rowItem,
+                                   const DSchedule::Ptr &schedule,
+                                   const QDate &date,
+                                   int rtype);
+    int searchRowHeight(const DSchedule::Ptr &schedule) const;
+    void ensureSearchRowWidget(QListWidgetItem *rowItem);
+    void releaseSearchRowWidget(QListWidgetItem *rowItem);
+    void updateVisibleSearchWidgets();
+    void startPagedSearch();
+    void maybeLoadNextSearchPage();
 private:
+    struct DateGroup {
+        QListWidgetItem *header = nullptr;
+        QVector<QListWidgetItem *> rows;
+    };
+    struct PagedRowInfo {
+        bool header = false;
+        QDate date;
+        DSchedule::Ptr schedule;
+        int roundType = 1;
+        QPointer<QWidget> widget;
+    };
     CScheduleListWidget *m_gradientItemList = nullptr; //下拉列表窗
     bool m_widgetFlag;
     QMap<QDate, DSchedule::List> m_vlistData;
@@ -82,6 +118,26 @@ private:
     CScheduleSearchItem *m_selectItem = nullptr;
     QVector<CScheduleSearchItem *> m_scheduleSearchItem{};
     QMultiHash<QDate, CScheduleSearchItem *> m_lunarSearchItems;
+    QMap<QDate, DateGroup> m_dateGroups;
+    QHash<QListWidgetItem *, PagedRowInfo> m_pagedRowInfo;
+    QVector<QListWidgetItem *> m_pagedScheduleRows;
+    QSet<QListWidgetItem *> m_materializedRows;
+    QHash<QWidget *, QListWidgetItem *> m_widgetRows;
+    static constexpr int SearchPageSize = 500;  ///< 分页搜索每页最多加载的展示条目数
+    // 兼容已有测试/调用方的名称；语义已改为“每页大小”，不是全局硬上限。
+    static constexpr int MaxSearchResultItems = SearchPageSize;
+    SearchFilter m_filter;
+    bool m_updateDateShowPending = false;
+    QTimer *m_searchDebounceTimer = nullptr;
+    bool m_pagedSearchMode = false;
+    bool m_searchLoading = false;
+    bool m_searchHasMore = false;
+    bool m_searchFirstPagePending = false;
+    bool m_suppressLegacySearchUpdate = false;
+    // Guard against scrollbar valueChanged signals emitted while a page is
+    // being inserted into the list. Re-entering loadNextSearchPage here would
+    // build page after page on the UI thread and make scrolling appear stuck.
+    bool m_appendingSearchPage = false;
 };
 
 class CScheduleListWidget : public DListWidget
@@ -90,6 +146,8 @@ class CScheduleListWidget : public DListWidget
 public:
     explicit CScheduleListWidget(QWidget *parent = nullptr);
     ~CScheduleListWidget() override;
+    // Recompute item/editor geometries once after a batched rebuild.
+    void refreshLayout();
 signals:
     void signalListWidgetClicked();
 
@@ -134,6 +192,7 @@ public slots:
 protected:
     void paintEvent(QPaintEvent *e) override;
     void contextMenuEvent(QContextMenuEvent *event) override;
+    void ensureContextMenu();
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;

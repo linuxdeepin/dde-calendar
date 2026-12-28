@@ -564,6 +564,83 @@ TEST_F(TestDAccountModule, QuerySchedulesWithParameter_QueryScheduleID_ReturnsJs
     EXPECT_NO_FATAL_FAILURE(module->querySchedulesWithParameter(queryJson));
 }
 
+TEST_F(TestDAccountModule, QuerySchedulesWithParameter_BoundedSearch_CapsAndFiltersObjectType)
+{
+    QString typeID = createType();
+    ASSERT_FALSE(typeID.isEmpty());
+    for (int i = 0; i < 12; ++i) {
+        const QString ics = QStringLiteral(
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+            "UID:bounded-%1\r\n"
+            "DTSTART:202608%2T120000Z\r\n"
+            "DTEND:202608%2T130000Z\r\n"
+            "SUMMARY:BoundedKey %1\r\n"
+            "END:VEVENT\r\nEND:VCALENDAR\r\n")
+            .arg(i, 2, 10, QLatin1Char('0'))
+            .arg(10 + i, 2, 10, QLatin1Char('0'));
+        const QString schedJson = QStringLiteral("{\"schedule\":\"%1\",\"type\":\"%2\"}")
+            .arg(QString(ics).replace("\"", "\\\"").replace("\r\n", "\\r\\n"))
+            .arg(typeID);
+        ASSERT_FALSE(module->createSchedule(schedJson).isEmpty());
+    }
+
+    DScheduleQueryPar::Ptr par(new DScheduleQueryPar);
+    par->setKey(QStringLiteral("BoundedKey"));
+    par->setDtStart(QDateTime(QDate(2026, 8, 1), QTime(0, 0, 0)));
+    par->setDtEnd(QDateTime(QDate(2026, 12, 31), QTime(23, 59, 59)));
+    par->setQueryType(DScheduleQueryPar::Query_None);
+    par->setMaxResults(5);
+    par->setObjectType(DScheduleQueryPar::Object_Schedule);
+    const QString payload = module->querySchedulesWithParameter(DScheduleQueryPar::toJsonString(par));
+    const QPair<QString, DSchedule::List> parsed = DSchedule::fromListString(payload);
+    EXPECT_GT(parsed.second.size(), 0);
+    EXPECT_LE(parsed.second.size(), 5);
+
+    // Bounded FestivalOnly query must skip the matching normal schedules.
+    par->setObjectType(DScheduleQueryPar::Object_Festival);
+    const QString festivalPayload = module->querySchedulesWithParameter(DScheduleQueryPar::toJsonString(par));
+    const QPair<QString, DSchedule::List> festivalParsed = DSchedule::fromListString(festivalPayload);
+    for (const DSchedule::Ptr &schedule : festivalParsed.second) {
+        EXPECT_FALSE(schedule.isNull() || schedule->summary().contains(QStringLiteral("BoundedKey")));
+    }
+}
+
+// Unlimited far-range festival search must not silently clamp generated festivals
+// to a five-year window around today.
+TEST_F(TestDAccountModule, QuerySchedulesWithParameter_UnlimitedFestivalIncludesFullHistory)
+{
+    if (!isChineseEnv())
+        GTEST_SKIP() << "Festival generation is enabled only in a Chinese locale";
+
+    DScheduleQueryPar::Ptr par(new DScheduleQueryPar);
+    par->setKey(QStringLiteral("春节"));
+    par->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0)));
+    par->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59)));
+    par->setQueryType(DScheduleQueryPar::Query_None);
+    par->setMaxResults(500);
+    par->setObjectType(DScheduleQueryPar::Object_Festival);
+
+    const QString payload = module->querySchedulesWithParameter(DScheduleQueryPar::toJsonString(par));
+    const QPair<QString, DSchedule::List> parsed = DSchedule::fromListString(payload);
+    ASSERT_GT(parsed.second.size(), 0);
+    EXPECT_LE(parsed.second.size(), 500);
+
+    const QDate cutoff = QDate::currentDate().addYears(-5);
+    bool hasHistoryBeyondFiveYears = false;
+    bool hasSpringFestival2020 = false;
+    for (const DSchedule::Ptr &schedule : parsed.second) {
+        if (schedule.isNull())
+            continue;
+        EXPECT_TRUE(schedule->isSystemFestival());
+        if (schedule->dtStart().date() < cutoff)
+            hasHistoryBeyondFiveYears = true;
+        if (schedule->dtStart().date() == QDate(2020, 1, 25))
+            hasSpringFestival2020 = true;
+    }
+    EXPECT_TRUE(hasHistoryBeyondFiveYears);
+    EXPECT_TRUE(hasSpringFestival2020);
+}
+
 // ---- getFestivalSchedule (private) ----
 
 TEST_F(TestDAccountModule, GetFestivalSchedule_DateRange_ReturnsList)

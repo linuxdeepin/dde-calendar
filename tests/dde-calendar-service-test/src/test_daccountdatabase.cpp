@@ -20,6 +20,9 @@
 #include <QSqlError>
 #include <QFile>
 #include <QDateTime>
+#include <QElapsedTimer>
+#include <QSet>
+#include <iostream>
 
 class DAccountDataBaseTest : public ::testing::Test
 {
@@ -334,6 +337,304 @@ TEST_F(DAccountDataBaseTest, QuerySchedulesByKey)
     db->createSchedule(schedule);
     DSchedule::List results = db->querySchedulesByKey("Searchable");
     EXPECT_FALSE(results.isEmpty());
+}
+
+TEST_F(DAccountDataBaseTest, QuerySchedulesByKeyForSearchBoundsAndKeepsRecurring)
+{
+    DScheduleType::Ptr type = makeScheduleType();
+    DTypeColor typeColor = type->typeColor();
+    db->addTypeColor(typeColor);
+    db->createScheduleType(type);
+
+    const QDate today = QDate::currentDate();
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    const auto makeTimed = [&](const QString &summary, const QDate &date, const QTime &time) {
+        DSchedule::Ptr schedule = makeSchedule(type->typeID());
+        schedule->setSummary(summary);
+        const QDateTime start(date, time, zone);
+        schedule->setDtStart(start);
+        schedule->setDtEnd(start.addSecs(3600));
+        return schedule;
+    };
+
+    for (int i = 0; i < 12; ++i) {
+        db->createSchedule(makeTimed(QStringLiteral("SearchLimit normal %1").arg(i),
+                                     today.addDays((i % 1000) - 500), QTime(9, 0)));
+    }
+    for (int i = 0; i < 3; ++i) {
+        DSchedule::Ptr recurring = makeTimed(QStringLiteral("SearchLimit infinite %1").arg(i),
+                                             today.addDays(-10 - i), QTime(10, 0));
+        recurring->setRRuleType(DSchedule::RRule_Day);
+        db->createSchedule(recurring);
+    }
+    db->createSchedule(makeTimed(QStringLiteral("SearchLimit six years old"),
+                                 today.addYears(-6), QTime(9, 0)));
+
+    const QDateTime rangeStart(QDate(1900, 1, 1), QTime(0, 0), zone);
+    const QDateTime rangeEnd(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone);
+
+    QElapsedTimer timer;
+    timer.start();
+    DSchedule::List results = db->querySchedulesByKeyForSearch(
+        QStringLiteral("SearchLimit"), rangeStart, rangeEnd, 10);
+    const qint64 elapsedMs = timer.elapsed();
+
+    EXPECT_LE(results.size(), 10);
+    EXPECT_GT(results.size(), 0);
+    int recurringKept = 0;
+    bool sixYearsOldFound = false;
+    for (const DSchedule::Ptr &schedule : results) {
+        if (!schedule.isNull() && schedule->recurs()) {
+            ++recurringKept;
+        }
+        if (!schedule.isNull() && schedule->summary().contains(QStringLiteral("six years old"))) {
+            sixYearsOldFound = true;
+        }
+    }
+    EXPECT_EQ(3, recurringKept);
+    EXPECT_TRUE(sixYearsOldFound);
+    EXPECT_LT(elapsedMs, 2000) << "query_ms=" << elapsedMs;
+
+    // The unlimited 1900-2100 search range is honored (the six-year-old event is matched).
+    const DSchedule::List oldOnly = db->querySchedulesByKeyForSearch(
+        QStringLiteral("six years old"), rangeStart, rangeEnd, 10);
+    EXPECT_EQ(1, oldOnly.size());
+}
+
+TEST_F(DAccountDataBaseTest, PagedSearchCursorWalksNormalRowsAndSeparatesRecurring)
+{
+    DScheduleType::Ptr type = makeScheduleType();
+    DTypeColor typeColor = type->typeColor();
+    db->addTypeColor(typeColor);
+    db->createScheduleType(type);
+
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    const QDate baseDate = QDate::currentDate();
+    DSchedule::List created;
+    for (int i = 0; i < 8; ++i) {
+        DSchedule::Ptr schedule = makeSchedule(type->typeID());
+        schedule->setSummary(QStringLiteral("PagedSearch normal %1").arg(i));
+        const QDateTime start(baseDate.addDays(i), QTime(9, 0), zone);
+        schedule->setDtStart(start);
+        schedule->setDtEnd(start.addSecs(3600));
+        ASSERT_FALSE(db->createSchedule(schedule).isEmpty());
+        created.append(schedule);
+    }
+
+    DSchedule::Ptr recurring = makeSchedule(type->typeID());
+    recurring->setSummary(QStringLiteral("PagedSearch infinite"));
+    const QDateTime recurringStart(baseDate.addDays(-2), QTime(10, 0), zone);
+    recurring->setDtStart(recurringStart);
+    recurring->setDtEnd(recurringStart.addSecs(3600));
+    recurring->setRRuleType(DSchedule::RRule_Day);
+    ASSERT_FALSE(db->createSchedule(recurring).isEmpty());
+
+    const QDateTime rangeStart(QDate(1900, 1, 1), QTime(0, 0), zone);
+    const QDateTime rangeEnd(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone);
+
+    QSet<QString> seenIds;
+    QDateTime afterStart;
+    QString afterId;
+    QString afterAccount;
+    DSchedule::Ptr last;
+    int pages = 0;
+    while (pages < 5) {
+        const DSchedule::List page = db->queryNonRecurringSchedulesByKeyForSearch(
+            QStringLiteral("PagedSearch"), rangeStart, rangeEnd, 3,
+            afterStart, afterId, afterAccount);
+        if (page.isEmpty()) {
+            break;
+        }
+        EXPECT_LE(page.size(), 3);
+        for (const DSchedule::Ptr &schedule : page) {
+            ASSERT_FALSE(schedule.isNull());
+            EXPECT_FALSE(schedule->recurs());
+            EXPECT_FALSE(seenIds.contains(schedule->schedulingID()));
+            seenIds.insert(schedule->schedulingID());
+            EXPECT_FALSE(schedule->summary().contains(QStringLiteral("infinite")));
+            if (last) {
+                EXPECT_LE(last->dtStart(), schedule->dtStart());
+            }
+            last = schedule;
+        }
+        afterStart = page.last()->dtStart();
+        afterId = page.last()->schedulingID();
+        afterAccount = account->accountID();
+        ++pages;
+    }
+    EXPECT_EQ(8, seenIds.size());
+    EXPECT_EQ(3, pages);
+
+    const DSchedule::List recurringPage = db->queryRecurringSchedulesByKeyForSearch(
+        QStringLiteral("PagedSearch"), rangeStart, rangeEnd);
+    ASSERT_EQ(1, recurringPage.size());
+    EXPECT_TRUE(recurringPage.first()->recurs());
+    EXPECT_EQ(QStringLiteral("PagedSearch infinite"), recurringPage.first()->summary());
+}
+
+// Regression test for AC-01-4: full production path (bounded DB query +
+// serialization + client parse/expansion) with 10,000 normal schedules and 5
+// infinite daily recurring schedules over the full 1900-2100 history range.
+TEST_F(DAccountDataBaseTest, SearchBoundedFullHistoryPerformancePath)
+{
+    DScheduleType::Ptr type = makeScheduleType();
+    DTypeColor typeColor = type->typeColor();
+    db->addTypeColor(typeColor);
+    db->createScheduleType(type);
+    const QString typeID = type->typeID();
+
+    const QDate today = QDate::currentDate();
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    const QString nowIso = dtToString(QDateTime::currentDateTime());
+    const QString insertSql = QStringLiteral(
+        "INSERT INTO schedules (scheduleID, scheduleTypeID, summary, description, allDay, dtStart, dtEnd, "
+        "isAlarm, titlePinyin, isLunar, ics, fileName, dtCreate, isDeleted) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+    {
+        SqliteQuery transaction(db->m_database);
+        ASSERT_TRUE(transaction.transaction());
+        SqliteQuery insert(db->m_database);
+        ASSERT_TRUE(insert.prepare(insertSql));
+
+        const auto insertRow = [&](const QString &uid, const QString &summary, const QDateTime &start,
+                                   const QDateTime &end, bool recurring) {
+            const QString icsStart = start.toUTC().toString(QStringLiteral("yyyyMMddTHHmmss")) + QStringLiteral("Z");
+            const QString icsEnd = end.toUTC().toString(QStringLiteral("yyyyMMddTHHmmss")) + QStringLiteral("Z");
+            const QString ics = QStringLiteral(
+                "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Deepin//Calendar//EN\r\nBEGIN:VEVENT\r\n"
+                "UID:%1\r\nDTSTAMP:20261229T000000Z\r\nDTSTART:%2\r\nDTEND:%3\r\n%4SUMMARY:%5\r\n"
+                "END:VEVENT\r\nEND:VCALENDAR\r\n")
+                .arg(uid, icsStart, icsEnd,
+                     recurring ? QStringLiteral("RRULE:FREQ=DAILY\r\n") : QString())
+                .arg(summary);
+            insert.addBindValue(uid);
+            insert.addBindValue(typeID);
+            insert.addBindValue(summary);
+            insert.addBindValue(QString());
+            insert.addBindValue(0);
+            insert.addBindValue(dtToString(start));
+            insert.addBindValue(dtToString(end));
+            insert.addBindValue(0);
+            insert.addBindValue(QString());
+            insert.addBindValue(0);
+            insert.addBindValue(ics);
+            insert.addBindValue(QString());
+            insert.addBindValue(nowIso);
+            insert.addBindValue(0);
+            return insert.exec();
+        };
+
+        for (int i = 0; i < 10000; ++i) {
+            const QDate date = today.addDays((i % 2800) - 1400);
+            const QDateTime start(date, QTime(9, 0), zone);
+            ASSERT_TRUE(insertRow(QStringLiteral("perf-normal-%1").arg(i),
+                                  QStringLiteral("AC01-4 match normal %1").arg(i),
+                                  start, start.addSecs(3600), false));
+        }
+        for (int i = 0; i < 5; ++i) {
+            const QDateTime start(today.addDays(-10 - i), QTime(10, 0), zone);
+            ASSERT_TRUE(insertRow(QStringLiteral("perf-infinite-%1").arg(i),
+                                  QStringLiteral("AC01-4 match infinite %1").arg(i),
+                                  start, start.addSecs(3600), true));
+        }
+        ASSERT_TRUE(transaction.commit());
+    }
+
+    DScheduleQueryPar::Ptr par(new DScheduleQueryPar);
+    par->setKey(QStringLiteral("AC01-4 match"));
+    par->setQueryType(DScheduleQueryPar::Query_None);
+    par->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0), zone));
+    par->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59, 999), zone));
+    par->setMaxResults(500);
+    const QString queryJson = DScheduleQueryPar::toJsonString(par);
+
+    QElapsedTimer timer;
+    timer.start();
+    DSchedule::List masters = db->querySchedulesByKeyForSearch(
+        par->key(), par->dtStart(), par->dtEnd(), par->maxResults());
+    const qint64 dbMs = timer.elapsed();
+    EXPECT_GT(masters.size(), 0);
+    EXPECT_LE(masters.size(), 500);
+
+    timer.restart();
+    const QString payload = DSchedule::toListString(queryJson, masters);
+    const qint64 serializeMs = timer.elapsed();
+
+    timer.restart();
+    const DSchedule::Map map = DSchedule::fromQueryResult(payload);
+    const qint64 parseMs = timer.elapsed();
+
+    int entries = 0;
+    bool hasRecurringInstance = false;
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
+        entries += it.value().size();
+        for (const DSchedule::Ptr &schedule : it.value()) {
+            if (!schedule.isNull() && schedule->hasRecurrenceId()) {
+                hasRecurringInstance = true;
+            }
+        }
+    }
+    EXPECT_GT(entries, 0);
+    EXPECT_LE(entries, 1000);
+    EXPECT_TRUE(hasRecurringInstance);
+    std::cout << "[search-perf] db_ms=" << dbMs << " serialize_ms=" << serializeMs
+              << " parse_ms=" << parseMs << " total_ms=" << (dbMs + serializeMs + parseMs)
+              << " masters=" << masters.size() << " entries=" << entries
+              << " payload_bytes=" << payload.toUtf8().size() << std::endl;
+    // Generous guard for the coverage-instrumented unit-test build; the Release
+    // benchmark asserts the AC-01-4 <= 500ms target.
+    EXPECT_LT(dbMs + serializeMs + parseMs, 1500);
+
+    // Exercise the paginated path as well: the first page must stay bounded
+    // while recurring masters still make it into the static page payload.
+    DScheduleQueryPar::Ptr pagedPar(new DScheduleQueryPar(*par));
+    pagedPar->setPagedSearch(true);
+    const QString pagedQueryJson = DScheduleQueryPar::toJsonString(pagedPar);
+
+    timer.restart();
+    const DSchedule::List pagedNormal = db->queryNonRecurringSchedulesByKeyForSearch(
+        pagedPar->key(), pagedPar->dtStart(), pagedPar->dtEnd(), pagedPar->maxResults(),
+        QDateTime(), QString(), QString());
+    const DSchedule::List pagedStatic = db->queryRecurringSchedulesByKeyForSearch(
+        pagedPar->key(), pagedPar->dtStart(), pagedPar->dtEnd());
+    const qint64 pagedDbMs = timer.elapsed();
+
+    timer.restart();
+    const QString pagedPayload = DSchedule::toSearchPageString(pagedQueryJson, pagedNormal, pagedStatic);
+    const qint64 pagedSerializeMs = timer.elapsed();
+
+    timer.restart();
+    DSchedule::SearchPageResult pagedResult;
+    const bool pagedParsed = DSchedule::fromSearchPageResult(pagedPayload, pagedResult);
+    const qint64 pagedParseMs = timer.elapsed();
+    int pagedEntries = 0;
+    for (auto it = pagedResult.normalSchedules.constBegin(); it != pagedResult.normalSchedules.constEnd(); ++it) {
+        pagedEntries += it.value().size();
+    }
+    int pagedStaticEntries = 0;
+    for (auto it = pagedResult.staticSchedules.constBegin(); it != pagedResult.staticSchedules.constEnd(); ++it) {
+        pagedStaticEntries += it.value().size();
+        pagedEntries += it.value().size();
+    }
+    EXPECT_TRUE(pagedParsed);
+    EXPECT_LE(pagedNormal.size(), 500);
+    // Recurring masters stay raw for page-by-page expansion; they are not
+    // folded into one static result here.
+    EXPECT_EQ(5, pagedStatic.size());
+    EXPECT_EQ(5, pagedResult.recurringSchedules.size());
+    EXPECT_EQ(0, pagedStaticEntries);
+    EXPECT_LE(pagedEntries, 500);
+    std::cout << "[search-paging-perf] db_ms=" << pagedDbMs
+              << " serialize_ms=" << pagedSerializeMs
+              << " parse_ms=" << pagedParseMs
+              << " total_ms=" << (pagedDbMs + pagedSerializeMs + pagedParseMs)
+              << " normal_records=" << pagedNormal.size()
+              << " static_entries=" << pagedStaticEntries
+              << " recurring_masters=" << pagedResult.recurringSchedules.size()
+              << " entries=" << pagedEntries
+              << " payload_bytes=" << pagedPayload.toUtf8().size() << std::endl;
+    EXPECT_LT(pagedDbMs + pagedSerializeMs + pagedParseMs, 1500);
 }
 
 TEST_F(DAccountDataBaseTest, QuerySchedulesByRRule)

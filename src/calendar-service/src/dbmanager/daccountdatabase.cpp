@@ -458,6 +458,244 @@ DSchedule::List DAccountDataBase::querySchedulesByKey(const QString &key)
     return scheduleList;
 }
 
+DSchedule::List DAccountDataBase::querySchedulesByKeyForSearch(const QString &key, const QDateTime &dtStart,
+                                                                 const QDateTime &dtEnd, int maxResults)
+{
+    DSchedule::List scheduleList;
+    if (maxResults <= 0) {
+        return querySchedulesByKey(key);
+    }
+    if (!dtStart.isValid() || !dtEnd.isValid() || dtStart > dtEnd) {
+        qCWarning(ServiceLogger) << Q_FUNC_INFO << "invalid search date range";
+        return scheduleList;
+    }
+    QString predicate = QStringLiteral("1");
+    QMap<QString, QString> bindings;
+    if (!key.isEmpty()) {
+        predicate = QStringLiteral("instr(UPPER(s.summary), UPPER(:key))");
+        bindings.insert(QStringLiteral(":key"), key);
+        if (pinyinsearch::CanQueryByPinyin(key)) {
+            predicate += QStringLiteral(" OR s.titlePinyin LIKE :pinyin");
+            bindings.insert(QStringLiteral(":pinyin"), pinyinsearch::getPinPinSearch()->CreatePinyinQuery(key.trimmed().toLower()));
+        }
+    }
+    // VTIMEZONE blocks also carry RRULE lines, so recurrence detection must look
+    // at the VEVENT component only.
+    const QString eventBody = QStringLiteral("substr(s.ics, instr(UPPER(s.ics), 'BEGIN:VEVENT'))");
+    const QString recurringRow = QStringLiteral(
+        "(instr(UPPER(%1), 'RRULE:') > 0 OR instr(UPPER(%1), 'RDATE:') > 0 OR instr(UPPER(%1), 'RDATE;') > 0)")
+        .arg(eventBody);
+    QString sql = QStringLiteral(
+        "SELECT s.scheduleTypeID, s.ics, (%1) AS masterMatches FROM schedules s "
+        "JOIN scheduleType st ON s.scheduleTypeID = st.typeID WHERE s.isDeleted = 0 AND st.showState = 1")
+        .arg(predicate);
+    if (!key.isEmpty()) {
+        sql += QStringLiteral(" AND ((%1) OR instr(UPPER(s.ics), 'RECURRENCE-ID'))").arg(predicate);
+    }
+    // Non-recurring rows must overlap the searched range. Recurring masters are
+    // kept regardless of their original date so an infinite series is not
+    // dropped by the range filter.
+    sql += QStringLiteral(" AND (%1 OR (julianday(s.dtEnd) >= julianday(:rangeStart) "
+                          "AND julianday(s.dtStart) <= julianday(:rangeEnd)))")
+               .arg(recurringRow);
+    // Recurring masters first, then the earliest matching rows. The SQL LIMIT
+    // bounds the number of ICS strings that are parsed and serialized.
+    sql += QStringLiteral(" ORDER BY CASE WHEN %1 THEN 0 ELSE 1 END, s.dtStart ASC LIMIT :limit").arg(recurringRow);
+
+    bindings.insert(QStringLiteral(":rangeStart"), dtToString(dtStart));
+    bindings.insert(QStringLiteral(":rangeEnd"), dtToString(dtEnd));
+    bindings.insert(QStringLiteral(":limit"), QString::number(maxResults));
+
+    SqliteQuery query(m_database);
+    if (query.prepare(sql)) {
+        for (auto iter = bindings.constBegin(); iter != bindings.constEnd(); iter++) {
+            query.bindValue(iter.key(), iter.value());
+        }
+        if (query.exec()) {
+            while (query.next()) {
+                DSchedule::Ptr schedule;
+                if (DSchedule::fromStoredIcsString(schedule, query.value("ics").toString())) {
+                    if (!query.value("masterMatches").toBool()) {
+                        bool instanceMatches = false;
+                        for (const auto &event : schedule->recurrenceExceptions()) {
+                            if (!event->cancelled() && DSchedule(*event).titleMatches(key)) {
+                                instanceMatches = true;
+                                break;
+                            }
+                        }
+                        if (!instanceMatches) {
+                            continue;
+                        }
+                    }
+                    schedule->setScheduleTypeID(query.value("scheduleTypeID").toString());
+                    scheduleList.append(schedule);
+                }
+            }
+        } else {
+            qCWarning(ServiceLogger) << Q_FUNC_INFO << query.lastError();
+        }
+    } else {
+        qCWarning(ServiceLogger) << Q_FUNC_INFO << query.lastError();
+    }
+
+    if (query.isActive()) {
+        query.finish();
+    }
+    return scheduleList;
+}
+
+DSchedule::List DAccountDataBase::queryNonRecurringSchedulesByKeyForSearch(
+    const QString &key, const QDateTime &dtStart, const QDateTime &dtEnd, int maxResults,
+    const QDateTime &afterStart, const QString &afterId, const QString &afterAccountId)
+{
+    DSchedule::List scheduleList;
+    if (maxResults <= 0 || !dtStart.isValid() || !dtEnd.isValid() || dtStart > dtEnd) {
+        qCWarning(ServiceLogger) << Q_FUNC_INFO << "invalid search parameters";
+        return scheduleList;
+    }
+
+    QString predicate = QStringLiteral("1");
+    QMap<QString, QString> bindings;
+    if (!key.isEmpty()) {
+        predicate = QStringLiteral("instr(UPPER(s.summary), UPPER(:key))");
+        bindings.insert(QStringLiteral(":key"), key);
+        if (pinyinsearch::CanQueryByPinyin(key)) {
+            predicate += QStringLiteral(" OR s.titlePinyin LIKE :pinyin");
+            bindings.insert(QStringLiteral(":pinyin"),
+                            pinyinsearch::getPinPinSearch()->CreatePinyinQuery(key.trimmed().toLower()));
+        }
+    }
+
+    const QString eventBody = QStringLiteral("substr(s.ics, instr(UPPER(s.ics), 'BEGIN:VEVENT'))");
+    const QString recurringRow = QStringLiteral(
+        "(instr(UPPER(%1), 'RRULE:') > 0 OR instr(UPPER(%1), 'RDATE:') > 0 OR instr(UPPER(%1), 'RDATE;') > 0)")
+        .arg(eventBody);
+
+    QString sql = QStringLiteral(
+        "SELECT s.scheduleTypeID, s.ics FROM schedules s "
+        "JOIN scheduleType st ON s.scheduleTypeID = st.typeID "
+        "WHERE s.isDeleted = 0 AND st.showState = 1 AND NOT %1")
+        .arg(recurringRow);
+    if (!key.isEmpty()) {
+        // predicate contains an OR for pinyin matching; keep it grouped so it
+        // cannot bypass the recurrence or range predicates.
+        sql += QStringLiteral(" AND (%1)").arg(predicate);
+    }
+    sql += QStringLiteral(" AND julianday(s.dtEnd) >= julianday(:rangeStart) "
+                          "AND julianday(s.dtStart) <= julianday(:rangeEnd)");
+    bindings.insert(QStringLiteral(":rangeStart"), dtToString(dtStart));
+    bindings.insert(QStringLiteral(":rangeEnd"), dtToString(dtEnd));
+
+    if (afterStart.isValid()) {
+        sql += QStringLiteral(
+            " AND (julianday(s.dtStart) > julianday(:afterStart) "
+            "OR (julianday(s.dtStart) = julianday(:afterStart) "
+            "AND (s.scheduleID > :afterId OR (s.scheduleID = :afterId AND :accountId > :afterAccountId))))");
+        bindings.insert(QStringLiteral(":afterStart"), dtToString(afterStart));
+        bindings.insert(QStringLiteral(":afterId"), afterId);
+        bindings.insert(QStringLiteral(":accountId"), m_account->accountID());
+        bindings.insert(QStringLiteral(":afterAccountId"), afterAccountId);
+    }
+    sql += QStringLiteral(" ORDER BY julianday(s.dtStart) ASC, s.scheduleID ASC LIMIT :limit");
+    bindings.insert(QStringLiteral(":limit"), QString::number(maxResults));
+
+    SqliteQuery query(m_database);
+    if (query.prepare(sql)) {
+        for (auto iter = bindings.constBegin(); iter != bindings.constEnd(); ++iter) {
+            query.bindValue(iter.key(), iter.value());
+        }
+        if (query.exec()) {
+            while (query.next()) {
+                DSchedule::Ptr schedule;
+                if (DSchedule::fromStoredIcsString(schedule, query.value("ics").toString())) {
+                    schedule->setScheduleTypeID(query.value("scheduleTypeID").toString());
+                    scheduleList.append(schedule);
+                }
+            }
+        } else {
+            qCWarning(ServiceLogger) << Q_FUNC_INFO << query.lastError();
+        }
+    } else {
+        qCWarning(ServiceLogger) << Q_FUNC_INFO << query.lastError();
+    }
+    if (query.isActive()) {
+        query.finish();
+    }
+    return scheduleList;
+}
+
+DSchedule::List DAccountDataBase::queryRecurringSchedulesByKeyForSearch(
+    const QString &key, const QDateTime &dtStart, const QDateTime &dtEnd)
+{
+    Q_UNUSED(dtStart);
+    Q_UNUSED(dtEnd);
+    DSchedule::List scheduleList;
+
+    QString predicate = QStringLiteral("1");
+    QMap<QString, QString> bindings;
+    if (!key.isEmpty()) {
+        predicate = QStringLiteral("instr(UPPER(s.summary), UPPER(:key))");
+        bindings.insert(QStringLiteral(":key"), key);
+        if (pinyinsearch::CanQueryByPinyin(key)) {
+            predicate += QStringLiteral(" OR s.titlePinyin LIKE :pinyin");
+            bindings.insert(QStringLiteral(":pinyin"),
+                            pinyinsearch::getPinPinSearch()->CreatePinyinQuery(key.trimmed().toLower()));
+        }
+    }
+
+    const QString eventBody = QStringLiteral("substr(s.ics, instr(UPPER(s.ics), 'BEGIN:VEVENT'))");
+    const QString recurringRow = QStringLiteral(
+        "(instr(UPPER(%1), 'RRULE:') > 0 OR instr(UPPER(%1), 'RDATE:') > 0 OR instr(UPPER(%1), 'RDATE;') > 0)")
+        .arg(eventBody);
+
+    QString sql = QStringLiteral(
+        "SELECT s.scheduleTypeID, s.ics, (%1) AS masterMatches FROM schedules s "
+        "JOIN scheduleType st ON s.scheduleTypeID = st.typeID "
+        "WHERE s.isDeleted = 0 AND st.showState = 1 AND %2")
+        .arg(predicate, recurringRow);
+    if (!key.isEmpty()) {
+        sql += QStringLiteral(" AND ((%1) OR instr(UPPER(s.ics), 'RECURRENCE-ID'))").arg(predicate);
+    }
+    sql += QStringLiteral(" ORDER BY julianday(s.dtStart) ASC, s.scheduleID ASC");
+
+    SqliteQuery query(m_database);
+    if (query.prepare(sql)) {
+        for (auto iter = bindings.constBegin(); iter != bindings.constEnd(); ++iter) {
+            query.bindValue(iter.key(), iter.value());
+        }
+        if (query.exec()) {
+            while (query.next()) {
+                DSchedule::Ptr schedule;
+                if (!DSchedule::fromStoredIcsString(schedule, query.value("ics").toString())) {
+                    continue;
+                }
+                if (!query.value("masterMatches").toBool()) {
+                    bool instanceMatches = false;
+                    for (const auto &event : schedule->recurrenceExceptions()) {
+                        if (!event->cancelled() && DSchedule(*event).titleMatches(key)) {
+                            instanceMatches = true;
+                            break;
+                        }
+                    }
+                    if (!instanceMatches) {
+                        continue;
+                    }
+                }
+                schedule->setScheduleTypeID(query.value("scheduleTypeID").toString());
+                scheduleList.append(schedule);
+            }
+        } else {
+            qCWarning(ServiceLogger) << Q_FUNC_INFO << query.lastError();
+        }
+    } else {
+        qCWarning(ServiceLogger) << Q_FUNC_INFO << query.lastError();
+    }
+    if (query.isActive()) {
+        query.finish();
+    }
+    return scheduleList;
+}
+
 DSchedule::List DAccountDataBase::querySchedulesByRRule(const QString &key, const int &rruleType)
 {
     DSchedule::List scheduleList;

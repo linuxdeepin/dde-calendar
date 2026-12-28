@@ -19,6 +19,35 @@
 #include <QColor>
 #include <QPixmap>
 #include <QTest>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QScrollBar>
+#include <QWheelEvent>
+#include <iostream>
+
+static int g_loadNextSearchPageCalls = 0;
+
+static void stub_loadNextSearchPage(void *)
+{
+    ++g_loadNextSearchPageCalls;
+}
+
+typedef void (*fptr_loadNextSearchPage)(void *);
+
+class CountingSearchItem : public CScheduleSearchItem
+{
+public:
+    int paintCount = 0;
+    using CScheduleSearchItem::focusInEvent;
+    using CScheduleSearchItem::focusOutEvent;
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        ++paintCount;
+        CScheduleSearchItem::paintEvent(event);
+    }
+};
 
 static DSchedule::Ptr createTestSchedule()
 {
@@ -271,6 +300,43 @@ TEST_F(test_schedulesearchview, CScheduleSearchItem_keyPressEvent)
     mScheduleSearchItem->keyPressEvent(&altMEvent);
 }
 
+TEST_F(test_schedulesearchview, CScheduleSearchItem_FocusChangesStillRepaint)
+{
+    CountingSearchItem item;
+    item.setData(createTestSchedule(), QDate::currentDate());
+    item.resize(200, 50);
+    item.show();
+    QTest::qWait(50);
+
+    const int beforeFocus = item.paintCount;
+    QFocusEvent focusIn(QEvent::FocusIn, Qt::TabFocusReason);
+    item.focusInEvent(&focusIn);
+    QCoreApplication::processEvents();
+    QTest::qWait(20);
+    EXPECT_GT(item.paintCount, beforeFocus);
+
+    const int beforeFocusOut = item.paintCount;
+    QFocusEvent focusOut(QEvent::FocusOut, Qt::TabFocusReason);
+    item.focusOutEvent(&focusOut);
+    QCoreApplication::processEvents();
+    QTest::qWait(20);
+    EXPECT_GT(item.paintCount, beforeFocusOut);
+}
+
+TEST_F(test_schedulesearchview, CScheduleSearchItem_DoesNotRepaintContinuously)
+{
+    CountingSearchItem item;
+    item.setData(createTestSchedule(), QDate::currentDate());
+    item.resize(200, 50);
+    item.show();
+    QTest::qWait(100);
+    const int paintsAfterShow = item.paintCount;
+    QTest::qWait(100);
+    EXPECT_LE(item.paintCount - paintsAfterShow, 1)
+        << "search row self-triggered a repaint loop";
+    item.hide();
+}
+
 // ==================== CScheduleSearchView tests ====================
 
 // Constructor
@@ -462,6 +528,270 @@ TEST_F(test_schedulesearchview, CScheduleSearchView_updateDateShow_noResults)
     calendarDDialogExecStub(stub);
 
     mScheduleSearchView->updateDateShow();
+}
+
+// Paged rendering must not keep one live QWidget child per result row.
+// Thousands of setItemWidget children make Qt walk the full sibling list on
+// every repaint (QWidgetPrivate::subtractOpaqueSiblings), which is the remote
+// scroll-stall root cause. Only the visible neighborhood should be materialized.
+TEST_F(test_schedulesearchview, PagedSearchResetWithOverlappingDatesKeepsDateHeaders)
+{
+    mScheduleSearchView->resize(400, 600);
+    mScheduleSearchView->setMaxWidth(400);
+    mScheduleSearchView->show();
+    QCoreApplication::processEvents();
+    mScheduleSearchView->m_pagedSearchMode = true;
+    mScheduleSearchView->m_searchFirstPagePending = false;
+    mScheduleSearchView->m_searchHasMore = false;
+
+    QMap<QDate, DSchedule::List> page;
+    const QDate firstDate(2030, 1, 1);
+    const QDate secondDate(2030, 1, 2);
+    page[firstDate].append(createTestSchedule());
+    page[firstDate].append(createTestSchedule());
+    page[secondDate].append(createTestSchedule());
+
+    mScheduleSearchView->slotSearchPageLoaded(page, false, true);
+    QCoreApplication::processEvents();
+    ASSERT_EQ(mScheduleSearchView->m_dateGroups.size(), 2);
+    ASSERT_TRUE(mScheduleSearchView->m_dateGroups.contains(firstDate));
+    ASSERT_TRUE(mScheduleSearchView->m_dateGroups.contains(secondDate));
+
+    // A new search with the same date groups must rebuild headers instead of
+    // reusing the previous page's m_dateGroups while it is still populated.
+    mScheduleSearchView->slotSearchPageLoaded(page, false, true);
+    QCoreApplication::processEvents();
+    EXPECT_EQ(mScheduleSearchView->m_dateGroups.size(), 2)
+        << "reset with overlapping dates dropped date group records";
+    EXPECT_TRUE(mScheduleSearchView->m_dateGroups.contains(firstDate));
+    EXPECT_TRUE(mScheduleSearchView->m_dateGroups.contains(secondDate));
+}
+
+TEST_F(test_schedulesearchview, PagedSearchKeepsWidgetCountBounded)
+{
+    mScheduleSearchView->resize(400, 600);
+    mScheduleSearchView->setMaxWidth(400);
+    mScheduleSearchView->show();
+    QCoreApplication::processEvents();
+    mScheduleSearchView->m_pagedSearchMode = true;
+    mScheduleSearchView->m_searchHasMore = false;
+
+    const QDate baseDate(2030, 1, 1);
+    int maxLiveWidgets = 0;
+    qint64 maxPageMs = 0;
+    QElapsedTimer totalTimer;
+    totalTimer.start();
+    for (int pageNo = 0; pageNo < 6; ++pageNo) {
+        QMap<QDate, DSchedule::List> page;
+        for (int i = 0; i < 500; ++i) {
+            const int absoluteIndex = pageNo * 500 + i;
+            const QDate date = baseDate.addDays(absoluteIndex / 7);
+            DSchedule::Ptr schedule(new DSchedule);
+            schedule->setSummary(QStringLiteral("schedule %1").arg(absoluteIndex));
+            schedule->setDtStart(QDateTime(date, QTime(9, 0)));
+            schedule->setDtEnd(QDateTime(date, QTime(10, 0)));
+            schedule->setScheduleTypeID(QStringLiteral("1"));
+            page[date].append(schedule);
+        }
+
+        QElapsedTimer pageTimer;
+        pageTimer.start();
+        mScheduleSearchView->slotSearchPageLoaded(page, false, pageNo == 0);
+        const qint64 appendMs = pageTimer.elapsed();
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        const qint64 pageMs = pageTimer.elapsed();
+
+        const int liveScheduleWidgets = mScheduleSearchView->findChildren<CScheduleSearchItem *>().size();
+        const int liveDateWidgets = mScheduleSearchView->findChildren<CScheduleSearchDateItem *>().size();
+        maxLiveWidgets = qMax(maxLiveWidgets, liveScheduleWidgets);
+        maxPageMs = qMax(maxPageMs, pageMs);
+        std::cout << "[paged-render-perf] page=" << pageNo
+                  << " live_widgets=" << liveScheduleWidgets
+                  << " live_date_widgets=" << liveDateWidgets
+                  << " append_ms=" << appendMs
+                  << " page_ms=" << pageMs << std::endl;
+        EXPECT_LE(liveScheduleWidgets, 80)
+            << "page " << pageNo << " left too many live schedule widgets";
+        EXPECT_GT(liveDateWidgets, 0)
+            << "page " << pageNo << " has no materialized date headers";
+    }
+    EXPECT_EQ(3000, mScheduleSearchView->m_pagedScheduleRows.size());
+    const int expectedDateGroups = (2999 / 7) + 1;
+    EXPECT_EQ(3000 + expectedDateGroups, mScheduleSearchView->m_gradientItemList->count());
+    mScheduleSearchView->m_gradientItemList->verticalScrollBar()->setValue(
+        mScheduleSearchView->m_gradientItemList->verticalScrollBar()->maximum());
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    const int scrolledWidgets = mScheduleSearchView->findChildren<CScheduleSearchItem *>().size();
+    const int scrolledDateWidgets = mScheduleSearchView->findChildren<CScheduleSearchDateItem *>().size();
+    std::cout << "[paged-render-perf] max_live_widgets=" << maxLiveWidgets
+              << " max_page_ms=" << maxPageMs
+              << " scrolled_live_widgets=" << scrolledWidgets
+              << " scrolled_date_widgets=" << scrolledDateWidgets
+              << " total_ms=" << totalTimer.elapsed() << std::endl;
+    EXPECT_GT(scrolledWidgets, 0);
+    EXPECT_GT(scrolledDateWidgets, 0);
+    EXPECT_LE(scrolledWidgets, 80);
+    EXPECT_LT(maxPageMs, 500);
+
+    // Repeated top/bottom scrolling must recycle widgets without leaks or
+    // dangling pointers.
+    const int topValue = mScheduleSearchView->m_gradientItemList->verticalScrollBar()->minimum();
+    const int bottomValue = mScheduleSearchView->m_gradientItemList->verticalScrollBar()->maximum();
+    for (int i = 0; i < 10; ++i) {
+        mScheduleSearchView->m_gradientItemList->verticalScrollBar()->setValue(
+            i % 2 == 0 ? topValue : bottomValue);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        const int liveWidgets = mScheduleSearchView->findChildren<CScheduleSearchItem *>().size();
+        EXPECT_GT(liveWidgets, 0);
+        EXPECT_LE(liveWidgets, 80);
+    }
+}
+
+TEST_F(test_schedulesearchview, PagedKeyboardNavigationStaysOnLastRow)
+{
+    mScheduleSearchView->resize(400, 600);
+    mScheduleSearchView->setMaxWidth(400);
+    mScheduleSearchView->show();
+    QCoreApplication::processEvents();
+    mScheduleSearchView->m_pagedSearchMode = true;
+    mScheduleSearchView->m_searchHasMore = false;
+
+    const QDate date = QDate::currentDate();
+    QMap<QDate, DSchedule::List> page;
+    for (int i = 0; i < 5; ++i) {
+        DSchedule::Ptr schedule(new DSchedule);
+        schedule->setSummary(QStringLiteral("keyboard %1").arg(i));
+        schedule->setDtStart(QDateTime(date, QTime(9 + i, 0)));
+        schedule->setDtEnd(QDateTime(date, QTime(10 + i, 0)));
+        schedule->setScheduleTypeID(QStringLiteral("1"));
+        page[date].append(schedule);
+    }
+    mScheduleSearchView->slotSearchPageLoaded(page, false, true);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+
+    QFocusEvent focusEvent(QEvent::FocusIn, Qt::TabFocusReason);
+    mScheduleSearchView->focusInEvent(&focusEvent);
+    QCoreApplication::processEvents();
+    ASSERT_NE(nullptr, mScheduleSearchView->m_selectItem);
+
+    for (int i = 0; i < 10; ++i) {
+        QKeyEvent downEvent(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+        mScheduleSearchView->keyPressEvent(&downEvent);
+        QCoreApplication::processEvents();
+    }
+
+    ASSERT_NE(nullptr, mScheduleSearchView->m_selectItem);
+    QListWidgetItem *selectedRow = mScheduleSearchView->m_widgetRows.value(
+        mScheduleSearchView->m_selectItem, nullptr);
+    ASSERT_NE(nullptr, selectedRow);
+    EXPECT_EQ(mScheduleSearchView->m_gradientItemList->row(selectedRow),
+              mScheduleSearchView->m_gradientItemList->count() - 1);
+    EXPECT_LE(mScheduleSearchView->findChildren<CScheduleSearchItem *>().size(), 80);
+}
+
+TEST_F(test_schedulesearchview, PagedSearchDoesNotAutoLoadOnProgrammaticScroll)
+{
+    mScheduleSearchView->resize(400, 600);
+    mScheduleSearchView->setMaxWidth(400);
+    mScheduleSearchView->show();
+    QCoreApplication::processEvents();
+    mScheduleSearchView->m_pagedSearchMode = true;
+
+    Stub stub;
+    stub.set((fptr_loadNextSearchPage)(&ScheduleManager::loadNextSearchPage), stub_loadNextSearchPage);
+    g_loadNextSearchPageCalls = 0;
+
+    const QDate baseDate(2030, 1, 1);
+    QMap<QDate, DSchedule::List> firstPage;
+    for (int i = 0; i < 500; ++i) {
+        const QDate date = baseDate.addDays(i / 10);
+        DSchedule::Ptr schedule(new DSchedule);
+        schedule->setSummary(QStringLiteral("auto-load %1").arg(i));
+        schedule->setDtStart(QDateTime(date, QTime(9, 0)));
+        schedule->setDtEnd(QDateTime(date, QTime(10, 0)));
+        schedule->setScheduleTypeID(QStringLiteral("1"));
+        firstPage[date].append(schedule);
+    }
+    mScheduleSearchView->slotSearchPageLoaded(firstPage, true, true);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+
+    QScrollBar *bar = mScheduleSearchView->m_gradientItemList->verticalScrollBar();
+    bar->setValue(bar->maximum());
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    EXPECT_EQ(0, g_loadNextSearchPageCalls)
+        << "programmatic scrollbar changes must not load another page";
+
+    // Explicit user action at the bottom still triggers the next page.
+    bar->triggerAction(QAbstractSlider::SliderToMaximum);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    EXPECT_EQ(1, g_loadNextSearchPageCalls);
+
+    QMap<QDate, DSchedule::List> nextPage;
+    for (int i = 0; i < 500; ++i) {
+        const QDate date = baseDate.addDays(50 + i / 10);
+        DSchedule::Ptr schedule(new DSchedule);
+        schedule->setSummary(QStringLiteral("next %1").arg(i));
+        schedule->setDtStart(QDateTime(date, QTime(9, 0)));
+        schedule->setDtEnd(QDateTime(date, QTime(10, 0)));
+        schedule->setScheduleTypeID(QStringLiteral("1"));
+        nextPage[date].append(schedule);
+    }
+    mScheduleSearchView->slotSearchPageLoaded(nextPage, true, false);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 150);
+    EXPECT_EQ(1, g_loadNextSearchPageCalls)
+        << "appending a page must not feed back into another page load";
+
+    // A real wheel event at the bottom remains a valid user trigger.
+    bar->setValue(bar->maximum());
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    EXPECT_EQ(1, g_loadNextSearchPageCalls);
+    QWheelEvent wheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0),
+                           QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                           Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(mScheduleSearchView->m_gradientItemList->viewport(), &wheelEvent);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    EXPECT_EQ(2, g_loadNextSearchPageCalls);
+}
+
+TEST_F(test_schedulesearchview, PagedOnePerDateKeepsHeadersAtBottom)
+{
+    mScheduleSearchView->resize(400, 600);
+    mScheduleSearchView->setMaxWidth(400);
+    mScheduleSearchView->show();
+    QCoreApplication::processEvents();
+    mScheduleSearchView->m_pagedSearchMode = true;
+    mScheduleSearchView->m_searchHasMore = false;
+
+    const QDate baseDate(2030, 1, 1);
+    for (int pageNo = 0; pageNo < 6; ++pageNo) {
+        QMap<QDate, DSchedule::List> page;
+        for (int i = 0; i < 500; ++i) {
+            const int absoluteIndex = pageNo * 500 + i;
+            const QDate date = baseDate.addDays(absoluteIndex);
+            DSchedule::Ptr schedule(new DSchedule);
+            schedule->setSummary(QStringLiteral("one-per-date %1").arg(absoluteIndex));
+            schedule->setDtStart(QDateTime(date, QTime(17, 0)));
+            schedule->setDtEnd(QDateTime(date, QTime(17, 30)));
+            schedule->setScheduleTypeID(QStringLiteral("1"));
+            page[date].append(schedule);
+        }
+        mScheduleSearchView->slotSearchPageLoaded(page, false, pageNo == 0);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        QScrollBar *bar = mScheduleSearchView->m_gradientItemList->verticalScrollBar();
+        bar->setValue(bar->maximum());
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        const int dateWidgets = mScheduleSearchView->findChildren<CScheduleSearchDateItem *>().size();
+        const int scheduleWidgets = mScheduleSearchView->findChildren<CScheduleSearchItem *>().size();
+        EXPECT_GT(dateWidgets, 0) << "page " << pageNo;
+        EXPECT_GT(scheduleWidgets, 0) << "page " << pageNo;
+    }
+
+    EXPECT_EQ(6000, mScheduleSearchView->m_gradientItemList->count());
+    EXPECT_EQ(3000, mScheduleSearchView->m_pagedScheduleRows.size());
+    const int dateWidgets = mScheduleSearchView->findChildren<CScheduleSearchDateItem *>().size();
+    const int scheduleWidgets = mScheduleSearchView->findChildren<CScheduleSearchItem *>().size();
+    EXPECT_GT(dateWidgets, 0);
+    EXPECT_GT(scheduleWidgets, 0);
 }
 
 // ==================== CScheduleSearchDateItem tests ====================

@@ -365,6 +365,29 @@ TEST(DScheduleQueryPar, ToJsonStringSerializesQueryRRule)
     EXPECT_FALSE(obj.contains("queryTop"));
 }
 
+TEST(DScheduleQueryPar, PagedCursorRoundTrip)
+{
+    DScheduleQueryPar::Ptr original(new DScheduleQueryPar);
+    original->setKey(QStringLiteral("paged"));
+    original->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0, 0)));
+    original->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59)));
+    original->setMaxResults(500);
+    original->setPagedSearch(true);
+    original->setAfterStart(QDateTime(QDate(2025, 6, 1), QTime(9, 0, 0)));
+    original->setAfterId(QStringLiteral("schedule-42"));
+    original->setAfterAccountId(QStringLiteral("account-7"));
+
+    const QString json = DScheduleQueryPar::toJsonString(original);
+    DScheduleQueryPar::Ptr restored = DScheduleQueryPar::fromJsonString(json);
+    ASSERT_NE(nullptr, restored);
+    EXPECT_TRUE(restored->pagedSearch());
+    EXPECT_TRUE(restored->hasAfterCursor());
+    EXPECT_EQ(original->afterStart(), restored->afterStart());
+    EXPECT_EQ(original->afterId(), restored->afterId());
+    EXPECT_EQ(original->afterAccountId(), restored->afterAccountId());
+    EXPECT_EQ(500, restored->maxResults());
+}
+
 TEST(DScheduleQueryPar, ToJsonStringReturnsEmptyForNullPtr)
 {
     DScheduleQueryPar::Ptr nullPtr;

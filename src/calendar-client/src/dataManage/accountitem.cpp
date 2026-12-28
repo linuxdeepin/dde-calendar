@@ -131,6 +131,11 @@ QMap<QDate, DSchedule::List> AccountItem::getScheduleMap()
     return m_scheduleMap;
 }
 
+void AccountItem::clearSearchScheduleMap()
+{
+    m_searchedScheduleMap.clear();
+}
+
 QMap<QDate, DSchedule::List> AccountItem::getSearchScheduleMap()
 {
     // qCDebug(ClientLogger) << "Getting search schedule map with" << m_searchedScheduleMap.size() << "dates for account:" << m_account->accountName();
@@ -454,7 +459,8 @@ void AccountItem::querySchedulesWithParameter(const DScheduleQueryPar::Ptr &para
 {
     DScheduleQueryPar::Ptr effectiveParams = params;
     if (m_account->accountType() == DAccount::Account_CalDav
-        && params->queryType() == DScheduleQueryPar::Query_None) {
+        && params->queryType() == DScheduleQueryPar::Query_None
+        && params->key().isEmpty()) {
         const QDateTime now = QDateTime::currentDateTime();
         const QDateTime rangeStart(now.date().addMonths(-1), QTime(0, 0), now.timeZone());
         const QDateTime rangeEnd(now.date().addMonths(6), QTime(23, 59, 59, 999), now.timeZone());

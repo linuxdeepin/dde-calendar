@@ -79,9 +79,15 @@
         <file>builtin/icons/icon_refresh.svg</file>
         <file>builtin/icons/dde_calendar_search_light_32px.svg</file>
         <file>builtin/icons/dde_calendar_search_dark_32px.svg</file>
+        <file>builtin/icons/dde_calendar_filter_active_light_16px.svg</file>
+        <file>builtin/icons/dde_calendar_filter_active_dark_16px.svg</file>
+        <file>builtin/icons/dde_calendar_filter_white_16px.svg</file>
+        <file>builtin/icons/dde_calendar_filter_btn_active_26px.svg</file>
         <file>builtin/dark/icons/dde_calendar_account_32px.svg</file>
         <file>builtin/dark/icons/dde_calendar_create_32px.svg</file>
         <file>builtin/dark/icons/dde_calendar_sidebar_32px.svg</file>
+        <file>builtin/dark/icons/dde_calendar_filter_16px.svg</file>
+        <file>builtin/dark/icons/dde_calendar_filter_btn_26px.svg</file>
         <file>builtin/dark/icons/dde_calendar_add_16px.svg</file>
         <file>builtin/dark/icons/dde_calendar_delete_16px.svg</file>
         <file>builtin/dark/icons/dde_calendar_logout_16px.svg</file>
@@ -91,6 +97,8 @@
         <file>builtin/light/icons/dde_calendar_account_32px.svg</file>
         <file>builtin/light/icons/dde_calendar_create_32px.svg</file>
         <file>builtin/light/icons/dde_calendar_sidebar_32px.svg</file>
+        <file>builtin/light/icons/dde_calendar_filter_16px.svg</file>
+        <file>builtin/light/icons/dde_calendar_filter_btn_26px.svg</file>
         <file>builtin/light/icons/dde_calendar_add_16px.svg</file>
         <file>builtin/light/icons/dde_calendar_delete_16px.svg</file>
         <file>builtin/light/icons/dde_calendar_logout_16px.svg</file>
