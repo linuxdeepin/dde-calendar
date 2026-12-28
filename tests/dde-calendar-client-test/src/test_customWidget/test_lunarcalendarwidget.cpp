@@ -3,12 +3,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "test_lunarcalendarwidget.h"
+#include "lunarmanager.h"
 
 #include <QProxyStyle>
 #include <QStyleOptionViewItem>
 #include <QPainter>
 #include <QPixmap>
 #include <QPalette>
+#include <QScopedValueRollback>
 #include <QTableView>
 #include <QTest>
 
@@ -22,7 +24,7 @@ public:
     void drawCalenderEllipse(QPainter *p, const QRect &rect, int offset) const;
     void drawItemViewSelected(QPainter *p, const QStyleOption *opt) const;
     void drawItemViewFocus(QPainter *p, const QStyleOption *opt, const QWidget *w) const;
-    QString getLunarDayName(const QDate &date) const;
+    QString getLunarDateLabel(const QDate &date) const;
     QString getLunarYearDesc(const QDate &date) const;
     void updateLunarInfo(const QDate &date) const;
     void drawControl(QStyle::ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override;
@@ -123,12 +125,29 @@ TEST_F(test_lunarcalendarwidget, drawItemViewFocus)
     painter.end();
 }
 
-// QString CalenderStyle::getLunarDayName(const QDate &date)
-TEST_F(test_lunarcalendarwidget, getLunarDayName)
+TEST_F(test_lunarcalendarwidget, lunarDateLabelShowsMonthOnlyOnFirstLunarDay)
 {
-    QString name = mWidget->m_style->getLunarDayName(QDate::currentDate());
-    // May return empty if lunar manager data unavailable; just verify no crash
-    EXPECT_TRUE(name.isEmpty() || !name.isEmpty());
+    auto &cache = gLunarManager->m_lunarInfoMap;
+    QScopedValueRollback<QMap<QDate, CaHuangLiDayInfo>> restoreCache(cache);
+
+    const QDate firstDay(2027, 1, 8);
+    const QDate secondDay(2027, 1, 9);
+    const QDate leapMonthFirstDay(2025, 7, 25);
+    CaHuangLiDayInfo info;
+    info.mGanZhiYear = QStringLiteral("丙午");
+    info.mLunarMonthName = QStringLiteral("腊月");
+    info.mLunarDayName = QStringLiteral("初一");
+    cache.insert(firstDay, info);
+    info.mLunarDayName = QStringLiteral("初二");
+    cache.insert(secondDay, info);
+    info.mGanZhiYear = QStringLiteral("乙巳");
+    info.mLunarMonthName = QStringLiteral("闰六月");
+    info.mLunarDayName = QStringLiteral("初一");
+    cache.insert(leapMonthFirstDay, info);
+
+    EXPECT_EQ(mWidget->m_style->getLunarDateLabel(firstDay), QStringLiteral("腊月"));
+    EXPECT_EQ(mWidget->m_style->getLunarDateLabel(secondDay), QStringLiteral("初二"));
+    EXPECT_EQ(mWidget->m_style->getLunarDateLabel(leapMonthFirstDay), QStringLiteral("闰六月"));
 }
 
 // QString CalenderStyle::getLunarYearDesc(const QDate &date)
