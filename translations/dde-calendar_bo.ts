@@ -754,6 +754,11 @@
         <source>Search events and festivals</source>
         <translation>ཉིན་རེའི་ལས་རིམ་དང་དུས་ཆེན་འཚོལ་ཞིབ།</translation>
     </message>
+    <message>
+        <location filename="../calendar-client/src/customWidget/ctitlewidget.cpp" line="145"/>
+        <source>Search filters</source>
+        <translation>འཚོལ་བཤེར་ཚག་འདེམས།</translation>
+    </message>
 </context>
 <context>
     <name>CWeekWindow</name>
@@ -1243,5 +1248,179 @@
         <comment>Today</comment>
         <translation>དེ་རིང་།</translation>
     </message>
+</context>
+    <context>
+        <name>SearchFilterWidget</name>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="229" />
+            <source>Search filters</source>
+            <translation>འཚོལ་བཤེར་ཚག་འདེམས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="81" />
+            <source>Local</source>
+            <translation>ས་གནས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="83" />
+            <source>Cloud sync</source>
+            <translation>སྤྲིན་མཐུད།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="85" />
+            <source>Third-party</source>
+            <translation>ཕྱོགས་གསུམ་པ།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="100" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="477" />
+            <source>Local account</source>
+            <translation>ས་གནས་རྩིས་ཐོ།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="106" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="109" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="478" />
+            <source>UOS ID</source>
+            <translation>UOS ID</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="115" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="479" />
+            <source>Third-party account</source>
+            <translation>ཕྱོགས་གསུམ་པའི་རྩིས་ཐོ།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="254" />
+            <source>Object type</source>
+            <translation>རྣམ་གྲངས་ཀྱི་རིགས།:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="263" />
+            <source>All</source>
+            <translation>ཡོངས་རྫོགས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="266" />
+            <source>Schedules only</source>
+            <translation>ལྟ་རིམ་ཁོ་ན།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="269" />
+            <source>Festivals only</source>
+            <translation>དུས་ཆེན་ཁོ་ན།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="295" />
+            <source>Account filter</source>
+            <translation>རྩིས་ཐོ་ཚག་འདེམས།:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="307" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="661" />
+            <source>All accounts</source>
+            <translation>རྩིས་ཐོ་ཡོངས་རྫོགས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="319" />
+            <source>All accounts (selected by default)</source>
+            <translation>རྩིས་ཐོ་ཡོངས་རྫོགས། (སྔོན་གཞི་ནས་ཚང་མ་འདེམས་པ།)</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="338" />
+            <source>Time range</source>
+            <translation>དུས་ཚོད་ཀྱི་ཁྱབ་ཁོངས།:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="347" />
+            <source>Unlimited (all history and future)</source>
+            <translation>ཚད་མེད། (ལོ་རྒྱུས་དང་མ་འོངས་པ་ཚང་མ།)</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="348" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="805" />
+            <source>Today</source>
+            <translation>དེ་རིང་།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="349" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="808" />
+            <source>Within three days</source>
+            <translation>ཉིན་གསུམ་གྱི་ནང་།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="350" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="811" />
+            <source>Within one week</source>
+            <translation>གཟའ་འཁོར་གཅིག་གི་ནང་།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="351" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="814" />
+            <source>Within one month</source>
+            <translation>ཟླ་བ་གཅིག་གི་ནང་།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="352" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="817" />
+            <source>Within one year</source>
+            <translation>ལོ་གཅིག་གི་ནང་།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="353" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="820" />
+            <source>Custom</source>
+            <translation>རང་སྒྲིག</translation>
+        </message>
+<message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="378" />
+            <source>Start date</source>
+            <translation>འགོ་རྩོམ་དུས་ཚེས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="389" />
+            <source>End date</source>
+            <translation>མཇུག་རྫོགས་དུས་ཚེས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="423" />
+            <source>Reset</source>
+            <translation>སླར་གསོ།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="427" />
+            <source>Confirm</source>
+            <translation>གཏན་འཁེལ།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="910" />
+            <source>Please select both start and end dates</source>
+            <translation>འགོ་རྩོམ་དུས་ཚེས་དང་མཇུག་རྫོགས་དུས་ཚེས་གཉིས་ཀ་འདེམས་རོགས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="913" />
+            <source>End date cannot be earlier than start date</source>
+            <translation>མཇུག་རྫོགས་དུས་ཚེས་འགོ་རྩོམ་དུས་ཚེས་ལས་སྔ་མི་རུང་།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="918" />
+            <source>At least one account must be selected</source>
+            <translation>མ་མཐར་ཡང་རྩིས་ཐོ་གཅིག་འདེམས་དགོས།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="669" />
+            <source>No account selected</source>
+            <translation>རྩིས་ཐོ་འདེམས་མེད།</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="709" />
+            <source>%1 + %2 more</source>
+            <translation>%1 + %2 more</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="778" />
+            <source>Not account-specific</source>
+            <translation>རྩིས་ཐོ་དང་མི་འབྲེལ།</translation>
+        </message>
 </context>
 </TS>

@@ -122,13 +122,34 @@ public:
     static QPair<QString, DSchedule::List> fromListString(const QString &json);
     static QString toListString(const QString &query, const DSchedule::List &scheduleList);
 
-    static void expendRecurrence(DSchedule::Map &scheduleMap, const DSchedule::Ptr &schedule, const QDateTime &dtStart, const QDateTime &dtEnd);
+    struct SearchPageResult {
+        QMap<QDate, DSchedule::List> normalSchedules;
+        QMap<QDate, DSchedule::List> staticSchedules;
+        // Recurring masters are kept raw here. The paged client expands one
+        // bounded batch at a time so every occurrence remains searchable
+        // without materializing a full 1900-2100 recurrence series at once.
+        DSchedule::List recurringSchedules;
+        int normalRecordCount = 0;
+    };
+    static QString toSearchPageString(const QString &query,
+                                      const DSchedule::List &normalSchedules,
+                                      const DSchedule::List &staticSchedules);
+    static bool fromSearchPageResult(const QString &query, SearchPageResult &result);
+
+    static int expendRecurrence(DSchedule::Map &scheduleMap, const DSchedule::Ptr &schedule, const QDateTime &dtStart, const QDateTime &dtEnd,
+                                int maxOccurrences = -1);
+    // Expand at most maxOccurrences instances of one recurring master in the
+    // requested range. Search paging uses this to preserve every occurrence
+    // while keeping each page bounded.
+    static QMap<QDate, DSchedule::List> expandRecurrencePage(
+        const DSchedule::Ptr &schedule, const QString &searchKey,
+        const QDateTime &dtStart, const QDateTime &dtEnd, int maxOccurrences);
     static QMap<QDate, DSchedule::List> convertSchedules(const DScheduleQueryPar::Ptr &queryPar, const DSchedule::List &scheduleList);
     static QMap<QDate, DSchedule::List> fromQueryResult(const QString &query);
 
 private:
     static bool parseIcsString(Ptr &schedule, const QString &string, bool existingData);
-    QList<QDateTime> recurrenceStarts(const QDateTime &from, const QDateTime &through) const;
+    QList<QDateTime> recurrenceStarts(const QDateTime &from, const QDateTime &through, int maxOccurrences = -1) const;
     Ptr makeOccurrence(const CalendarCore::CalEvent &event) const;
     Ptr rangeContinuation(const CalendarCore::CalEvent &range, const QDateTime &from) const;
     Ptr rangeOccurrence(const CalendarCore::CalEvent &range, const QDateTime &id) const;

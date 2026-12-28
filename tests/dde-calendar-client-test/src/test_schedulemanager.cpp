@@ -32,10 +32,18 @@ static QMap<QDate, DSchedule::List> g_stubScheduleMap;
 static QMap<QDate, DSchedule::List> g_stubSearchScheduleMap;
 static bool g_queryParamsCallbackInvoked = false;
 static DScheduleType::Privileges g_stubPrivilege = DScheduleType::User;
+static QList<AccountItem::Ptr> g_stubAccountList;
+static DScheduleQueryPar::Ptr g_capturedQuery;
+static int g_queryParamsCallCount = 0;
+static QMap<QString, DSchedule::SearchPageResult> g_stubSearchPages;
+static int g_stubPagedQueryCount = 0;
 
 // ---- Stub functions ----
 QList<AccountItem::Ptr> stub_getAccountList(void *)
 {
+    if (!g_stubAccountList.isEmpty()) {
+        return g_stubAccountList;
+    }
     QList<AccountItem::Ptr> list;
     char *dummy = new char[sizeof(AccountItem)];
     memset(dummy, 0, sizeof(AccountItem));
@@ -87,6 +95,61 @@ void stub_queryParams(void *, const DScheduleQueryPar::Ptr &, CallbackFunc callb
     g_queryParamsCallbackInvoked = true;
     if (callback) {
         callback(CallMessge{0, {}});
+    }
+}
+
+void stub_queryParamsCapture(void *, const DScheduleQueryPar::Ptr &query, CallbackFunc callback)
+{
+    g_queryParamsCallbackInvoked = true;
+    g_capturedQuery = query;
+    ++g_queryParamsCallCount;
+    if (callback) {
+        callback(CallMessge{0, {}});
+    }
+}
+
+static bool stubPageEntryAfterCursor(const DSchedule::Ptr &schedule,
+                                     const DScheduleQueryPar::Ptr &query,
+                                     const QString &accountId)
+{
+    if (schedule.isNull() || !query->hasAfterCursor()) {
+        return !schedule.isNull();
+    }
+    if (schedule->dtStart() > query->afterStart()) {
+        return true;
+    }
+    if (schedule->dtStart() < query->afterStart()) {
+        return false;
+    }
+    if (schedule->schedulingID() > query->afterId()) {
+        return true;
+    }
+    if (schedule->schedulingID() < query->afterId()) {
+        return false;
+    }
+    return accountId > query->afterAccountId();
+}
+
+void stub_queryParamsPages(void *self, const DScheduleQueryPar::Ptr &query, CallbackFunc callback)
+{
+    g_queryParamsCallbackInvoked = true;
+    ++g_stubPagedQueryCount;
+    const QString accountId = static_cast<AccountItem *>(self)->getAccount()->accountID();
+    const DSchedule::SearchPageResult source = g_stubSearchPages.value(accountId);
+    DSchedule::SearchPageResult page;
+    for (auto it = source.normalSchedules.constBegin(); it != source.normalSchedules.constEnd(); ++it) {
+        for (const DSchedule::Ptr &schedule : it.value()) {
+            if (stubPageEntryAfterCursor(schedule, query, accountId)) {
+                page.normalSchedules[it.key()].append(schedule);
+            }
+        }
+    }
+    if (!query->hasAfterCursor()) {
+        page.staticSchedules = source.staticSchedules;
+        page.recurringSchedules = source.recurringSchedules;
+    }
+    if (callback) {
+        callback(CallMessge{0, QVariant::fromValue(page)});
     }
 }
 
@@ -431,6 +494,219 @@ TEST_F(test_schedulemanager, searchSchedule_withCallback)
     manager->searchSchedule("test", start, end);
 
     EXPECT_TRUE(g_queryParamsCallbackInvoked);
+}
+
+// searchSchedule(query, selectedAccountTypes): pushes bounded query params and skips unselected account types
+TEST_F(test_schedulemanager, searchSchedule_AppliesQueryAndAccountTypeFilter)
+{
+    DAccount::Ptr localAccount(new DAccount(DAccount::Account_Local));
+    localAccount->setAccountID("ut-local");
+    DAccount::Ptr caldavAccount(new DAccount(DAccount::Account_CalDav));
+    caldavAccount->setAccountID("ut-caldav");
+
+    g_stubAccountList.clear();
+    g_stubAccountList.append(AccountItem::Ptr(new AccountItem(localAccount)));
+    g_stubAccountList.append(AccountItem::Ptr(new AccountItem(caldavAccount)));
+
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_queryParams)(static_cast<void (AccountItem::*)(const DScheduleQueryPar::Ptr &, CallbackFunc)>(&AccountItem::querySchedulesWithParameter)), stub_queryParamsCapture);
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("ut-key"));
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0, 0)));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59)));
+    query->setQueryType(DScheduleQueryPar::Query_None);
+    query->setMaxResults(500);
+    query->setObjectType(DScheduleQueryPar::Object_Festival);
+
+    g_queryParamsCallCount = 0;
+    g_capturedQuery.clear();
+    QSet<DAccount::Type> selected;
+    selected.insert(DAccount::Account_Local);
+    manager->searchSchedule(query, selected);
+
+    EXPECT_EQ(1, g_queryParamsCallCount);
+    ASSERT_FALSE(g_capturedQuery.isNull());
+    EXPECT_EQ(QStringLiteral("ut-key"), g_capturedQuery->key());
+    EXPECT_EQ(500, g_capturedQuery->maxResults());
+    EXPECT_EQ(DScheduleQueryPar::Object_Festival, g_capturedQuery->objectType());
+
+    // Empty selection (e.g. FestivalOnly with all accounts unchecked) queries every account.
+    g_queryParamsCallCount = 0;
+    manager->searchSchedule(query, QSet<DAccount::Type>());
+    EXPECT_EQ(2, g_queryParamsCallCount);
+
+    g_stubAccountList.clear();
+}
+
+TEST_F(test_schedulemanager, searchSchedulePage_MergesPagesAndFiltersAccountIds)
+{
+    DAccount::Ptr localA(new DAccount(DAccount::Account_Local));
+    localA->setAccountID(QStringLiteral("ut-local-a"));
+    DAccount::Ptr localB(new DAccount(DAccount::Account_Local));
+    localB->setAccountID(QStringLiteral("ut-local-b"));
+
+    g_stubAccountList.clear();
+    g_stubAccountList.append(AccountItem::Ptr(new AccountItem(localA)));
+    g_stubAccountList.append(AccountItem::Ptr(new AccountItem(localB)));
+    g_stubSearchPages.clear();
+    g_stubPagedQueryCount = 0;
+
+    const auto makePageSchedule = [](const QString &uid, const QDate &date) {
+        DSchedule::Ptr schedule(new DSchedule());
+        schedule->setUid(uid);
+        schedule->setScheduleTypeID(QStringLiteral("type_1"));
+        const QDateTime start(date, QTime(9, 0));
+        schedule->setDtStart(start);
+        schedule->setDtEnd(start.addSecs(3600));
+        return schedule;
+    };
+    const QDate today = QDate::currentDate();
+    const QDate dateA1 = today.addDays(1);
+    const QDate dateB1 = today.addDays(2);
+    const QDate dateA2 = today.addDays(3);
+
+    DSchedule::SearchPageResult pageA;
+    pageA.normalSchedules[dateA1].append(makePageSchedule(QStringLiteral("ut-a-1"), dateA1));
+    pageA.normalSchedules[dateA2].append(makePageSchedule(QStringLiteral("ut-a-2"), dateA2));
+    DSchedule::SearchPageResult pageB;
+    pageB.normalSchedules[dateB1].append(makePageSchedule(QStringLiteral("ut-b-1"), dateB1));
+    g_stubSearchPages.insert(QStringLiteral("ut-local-a"), pageA);
+    g_stubSearchPages.insert(QStringLiteral("ut-local-b"), pageB);
+
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+    stub.set((fptr_queryParams)(static_cast<void (AccountItem::*)(const DScheduleQueryPar::Ptr &, CallbackFunc)>(&AccountItem::querySchedulesWithParameter)), stub_queryParamsPages);
+
+    QList<QMap<QDate, DSchedule::List>> pages;
+    bool lastHasMore = false;
+    bool lastReset = false;
+    const QMetaObject::Connection connection = QObject::connect(
+        manager, &ScheduleManager::signalSearchPageLoaded,
+        [&pages, &lastHasMore, &lastReset](const QMap<QDate, DSchedule::List> &page,
+                                           bool hasMore, bool reset) {
+            pages.append(page);
+            lastHasMore = hasMore;
+            lastReset = reset;
+        });
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("paged"));
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0)));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59)));
+    query->setMaxResults(2);
+    query->setPagedSearch(true);
+
+    manager->searchSchedulePage(query, QSet<DAccount::Type>(), QSet<QString>());
+    ASSERT_EQ(1, pages.size());
+    EXPECT_TRUE(lastReset);
+    ASSERT_TRUE(pages.first().contains(dateA1));
+    ASSERT_TRUE(pages.first().contains(dateB1));
+    EXPECT_TRUE(lastHasMore);
+
+    manager->loadNextSearchPage();
+    ASSERT_EQ(2, pages.size());
+    ASSERT_TRUE(pages.last().contains(dateA2));
+    EXPECT_FALSE(lastReset);
+    // The second page came from the already-fetched batch. The server reported
+    // exactly the per-page row count, so one confirming fetch is still needed
+    // before hasMore can become false.
+    EXPECT_TRUE(lastHasMore);
+    EXPECT_EQ(2, g_stubPagedQueryCount);
+
+    manager->loadNextSearchPage();
+    ASSERT_EQ(3, pages.size());
+    EXPECT_TRUE(pages.last().isEmpty());
+    EXPECT_FALSE(lastHasMore);
+    EXPECT_EQ(4, g_stubPagedQueryCount);
+
+    pages.clear();
+    lastHasMore = false;
+    QSet<QString> selectedIds;
+    selectedIds.insert(QStringLiteral("ut-local-b"));
+    manager->searchSchedulePage(query, QSet<DAccount::Type>(), selectedIds);
+    ASSERT_EQ(1, pages.size());
+    EXPECT_TRUE(lastReset);
+    EXPECT_TRUE(pages.first().contains(dateB1));
+    EXPECT_FALSE(pages.first().contains(dateA1));
+    EXPECT_FALSE(lastHasMore);
+
+    QObject::disconnect(connection);
+    manager->clearSearchSchedule();
+    g_stubAccountList.clear();
+    g_stubSearchPages.clear();
+}
+
+TEST_F(test_schedulemanager, searchSchedulePage_ExpandsEveryRecurringOccurrence)
+{
+    DAccount::Ptr local(new DAccount(DAccount::Account_Local));
+    local->setAccountID(QStringLiteral("ut-local-recurring"));
+    g_stubAccountList.clear();
+    g_stubAccountList.append(AccountItem::Ptr(new AccountItem(local)));
+    g_stubSearchPages.clear();
+    g_stubPagedQueryCount = 0;
+
+    const QDate rangeStart = QDate::currentDate().addDays(-30);
+    const QDate rangeEnd = QDate::currentDate().addDays(30);
+    DSchedule::Ptr recurring(new DSchedule());
+    recurring->setUid(QStringLiteral("ut-recurring"));
+    recurring->setSummary(QStringLiteral("recurring"));
+    recurring->setScheduleTypeID(QStringLiteral("type_1"));
+    const QDateTime start(rangeStart, QTime(17, 0));
+    recurring->setDtStart(start);
+    recurring->setDtEnd(start.addSecs(1800));
+    recurring->setRRuleType(DSchedule::RRule_Work);
+    DSchedule::SearchPageResult source;
+    source.recurringSchedules.append(recurring);
+    g_stubSearchPages.insert(QStringLiteral("ut-local-recurring"), source);
+
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+    stub.set((fptr_queryParams)(static_cast<void (AccountItem::*)(const DScheduleQueryPar::Ptr &, CallbackFunc)>(&AccountItem::querySchedulesWithParameter)), stub_queryParamsPages);
+
+    QList<QMap<QDate, DSchedule::List>> pages;
+    bool lastHasMore = false;
+    const QMetaObject::Connection connection = QObject::connect(
+        manager, &ScheduleManager::signalSearchPageLoaded,
+        [&pages, &lastHasMore](const QMap<QDate, DSchedule::List> &page, bool hasMore, bool) {
+            pages.append(page);
+            lastHasMore = hasMore;
+        });
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("recurring"));
+    query->setDtStart(QDateTime(rangeStart, QTime(0, 0)));
+    query->setDtEnd(QDateTime(rangeEnd, QTime(23, 59, 59)));
+    query->setMaxResults(3);
+    query->setPagedSearch(true);
+
+    int expected = 0;
+    for (QDate day = rangeStart; day <= rangeEnd; day = day.addDays(1)) {
+        if (day.dayOfWeek() != Qt::Saturday && day.dayOfWeek() != Qt::Sunday) {
+            ++expected;
+        }
+    }
+
+    manager->searchSchedulePage(query, QSet<DAccount::Type>(), QSet<QString>());
+    for (int guard = 0; guard < 100 && lastHasMore; ++guard) {
+        manager->loadNextSearchPage();
+    }
+
+    int actual = 0;
+    for (const auto &page : pages) {
+        for (auto it = page.constBegin(); it != page.constEnd(); ++it) {
+            actual += it.value().size();
+        }
+    }
+    EXPECT_EQ(expected, actual);
+
+    QObject::disconnect(connection);
+    manager->clearSearchSchedule();
+    g_stubAccountList.clear();
+    g_stubSearchPages.clear();
 }
 
 // initconnect CalDav lambda (emit signalCalDavAccountStatusChanged)

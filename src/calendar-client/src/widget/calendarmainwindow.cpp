@@ -543,12 +543,24 @@ void Calendarmainwindow::initConnection()
 
     connect(qApp, &QGuiApplication::applicationStateChanged, this, &Calendarmainwindow::slotapplicationStateChanged);
     connect(m_titleWidget, &CTitleWidget::signalSidebarStatusChange, this, &Calendarmainwindow::slotSidebarStatusChange);
+    connect(m_titleWidget, &CTitleWidget::signalFilterChanged, this, &Calendarmainwindow::slotFilterChanged);
     //signalAccountUpdate
     connect(gAccountManager, &AccountManager::signalSyncNum, this, &Calendarmainwindow::slotShowSyncToast);
     connect(gAccountManager, &AccountManager::signalCalDavScheduleCreateFailed, this,
             &Calendarmainwindow::slotCalDavScheduleCreateFailed);
     connect(gAccountManager, &AccountManager::signalCalDavAccountStatusChanged, this,
             &Calendarmainwindow::slotCalDavAccountStatusChanged);
+}
+
+void Calendarmainwindow::slotFilterChanged(const SearchFilter &filter)
+{
+    qCDebug(ClientLogger) << "Calendarmainwindow::slotFilterChanged";
+    if (m_scheduleSearchView) {
+        m_scheduleSearchView->setFilter(filter);
+        if (!m_searchEdit->text().isEmpty()) {
+            m_scheduleSearchView->slotsetSearch(m_searchEdit->text());
+        }
+    }
 }
 
 void Calendarmainwindow::initData()

@@ -15,6 +15,12 @@
 #include <QEvent>
 #include <QKeyEvent>
 #include <QFocusEvent>
+#include <QToolButton>
+#include <QLineEdit>
+#include <QFrame>
+#include <QScreen>
+#include <QGuiApplication>
+#include <QTimer>
 
 CTitleWidget::CTitleWidget(QWidget *parent)
     : QWidget(parent)
@@ -126,6 +132,51 @@ CTitleWidget::CTitleWidget(QWidget *parent)
     //设置+
     m_newScheduleBtn->setIcon(style.standardIcon(DStyle::SP_IncreaseElement));
 
+    // 浮层打开时焦点转到弹层，搜索框原生焦点蓝边会消失；使用一个透明边框覆盖层保持参考图的蓝色激活边框
+    m_searchFocusBorder = new QFrame(m_searchEdit);
+    m_searchFocusBorder->setObjectName("SearchFocusBorder");
+    m_searchFocusBorder->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    m_searchFocusBorder->setStyleSheet(QStringLiteral(
+        "#SearchFocusBorder { border: 1px solid #0081FF; border-radius: 8px; background: transparent; }"));
+    m_searchFocusBorder->setGeometry(m_searchEdit->rect());
+    m_searchFocusBorder->raise();
+    m_searchFocusBorder->hide();
+
+    //筛选入口：使用 QLineEdit 原生 trailing action 放在搜索框内部右侧
+    m_appliedFilter.reset();
+    m_filterAction = new QAction(this);
+    m_filterAction->setObjectName("FilterBtnAction");
+    updateFilterIcon();
+    m_searchEdit->lineEdit()->addAction(m_filterAction, QLineEdit::TrailingPosition);
+    const QList<QToolButton *> actionButtons = m_searchEdit->lineEdit()->findChildren<QToolButton *>();
+    for (QToolButton *button : actionButtons) {
+        if (button->defaultAction() == m_filterAction) {
+            m_filterBtn = button;
+            m_filterBtn->setObjectName("FilterBtn");
+            m_filterBtn->setAccessibleName("FilterBtn");
+            m_filterBtn->setToolTip(tr("Search filters"));
+            // 与搜索框清除按钮（QLineEditIconButton 26x22，y=7）保持同高同中心
+            m_filterBtn->setFixedSize(26, 22);
+            m_filterBtn->setIconSize(QSize(22, 22));
+            m_filterBtn->setCursor(Qt::PointingHandCursor);
+            m_filterBtn->setStyleSheet(QString());
+            break;
+        }
+    }
+    connect(m_filterAction, &QAction::triggered, this, &CTitleWidget::showFilterWidget);
+    connect(DGuiApplicationHelper::instance(), &DGuiApplicationHelper::themeTypeChanged,
+            this, &CTitleWidget::updateFilterIcon);
+    connect(m_searchEdit, &DLineEdit::focusChanged, this, [this](bool) { updateFilterIcon(); });
+
+    // 筛选弹窗：普通无边框 Popup（无气泡箭头、无关闭按钮，点击外部/Esc 自动关闭）
+    m_filterWidget = new SearchFilterWidget(this);
+    m_filterWidget->installEventFilter(this);
+    connect(m_filterWidget, &SearchFilterWidget::signalFilterConfirmed, this, [this](const SearchFilter &filter) {
+        m_appliedFilter = filter;
+        updateFilterIcon();
+        emit signalFilterChanged(filter);
+    });
+
     //除新建日程按钮外的控件放在这个widget内，因为这些控件会根据窗口的大小显示变化而变化
     QWidget *leftWidget = new QWidget(this);
     {
@@ -144,6 +195,7 @@ CTitleWidget::CTitleWidget(QWidget *parent)
 
     QHBoxLayout *layout = new QHBoxLayout;
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(10);
     layout->addWidget(leftWidget);
     layout->addWidget(m_newScheduleBtn, Qt::AlignRight);
     this->setLayout(layout);
@@ -266,12 +318,106 @@ void CTitleWidget::updateSidebarIconStatus()
     m_sidebarIcon->setIcon(QIcon::fromTheme("dde_calendar_sidebar"));
 }
 
+void CTitleWidget::updateFilterIcon()
+{
+    qCDebug(ClientLogger) << "CTitleWidget::updateFilterIcon";
+    if (!m_filterAction) {
+        return;
+    }
+    const bool isDark = DGuiApplicationHelper::instance()->themeType() == DGuiApplicationHelper::DarkType;
+    const bool filterActive = !m_appliedFilter.isDefault();
+    const bool searchFocused = m_searchEdit && m_searchEdit->lineEdit()->hasFocus();
+    const bool dialogOpen = m_filterDialogOpen;
+
+    // PMS Story #42991：存在任意非默认筛选条件（对象/账户/时间）生效时，
+    // 筛选按钮高亮并显示橙色激活点；搜索框聚焦或打开弹窗本身不改变按钮图标（保持 deepin-mail 扁平风格）。
+    QString iconPath;
+    if (filterActive) {
+        iconPath = QStringLiteral(":/icons/deepin/builtin/icons/dde_calendar_filter_btn_active_26px.svg");
+    } else {
+        iconPath = isDark
+            ? QStringLiteral(":/icons/deepin/builtin/dark/icons/dde_calendar_filter_btn_26px.svg")
+            : QStringLiteral(":/icons/deepin/builtin/light/icons/dde_calendar_filter_btn_26px.svg");
+    }
+    m_filterAction->setIcon(QIcon(iconPath));
+    if (m_filterBtn && !m_filterBtn->styleSheet().isEmpty())
+        m_filterBtn->setStyleSheet(QString());
+
+    if (m_searchFocusBorder && m_searchEdit) {
+        m_searchFocusBorder->setGeometry(m_searchEdit->rect());
+        const bool showPopupRing = dialogOpen && !searchFocused;
+        m_searchFocusBorder->setVisible(showPopupRing);
+        if (showPopupRing)
+            m_searchFocusBorder->raise();
+    }
+}
+
+void CTitleWidget::showFilterWidget()
+{
+    qCDebug(ClientLogger) << "CTitleWidget::showFilterWidget";
+    if (!m_filterWidget)
+        return;
+    if (m_filterWidget->isVisible()) {
+        m_filterWidget->hide();
+        return;
+    }
+    // 每次打开都以已应用的筛选条件为准，刷新真实账户并收起账户多选面板，取消的临时修改不生效
+    m_filterWidget->refreshAccounts();
+    m_filterWidget->expandAccountList(false);
+    m_filterWidget->setFilter(m_appliedFilter);
+    m_filterWidget->adjustSize();
+    // 弹窗位置：紧贴搜索框下方、左边缘与搜索框对齐（按 Owner 原型图与截图反馈）；
+    // 不使用气泡箭头，采用普通对话框窗口（带原生 DTitlebar 关闭按钮）。
+    int dialogX = 0;
+    int dialogY = 0;
+    bool hasPosition = false;
+    if (m_searchEdit) {
+        const QPoint topLeft = m_searchEdit->mapToGlobal(QPoint(0, 0));
+        dialogX = topLeft.x();
+        dialogY = topLeft.y() + m_searchEdit->height() + 6;
+        const QScreen *screen = window() ? window()->screen() : QGuiApplication::primaryScreen();
+        if (screen) {
+            const QRect avail = screen->availableGeometry();
+            if (dialogX + m_filterWidget->width() > avail.right() + 1)
+                dialogX = avail.right() + 1 - m_filterWidget->width();
+            if (dialogY + m_filterWidget->height() > avail.bottom() + 1)
+                dialogY = avail.bottom() + 1 - m_filterWidget->height();
+            dialogX = qMax(avail.left(), dialogX);
+            dialogY = qMax(avail.top(), dialogY);
+        }
+        hasPosition = true;
+    }
+
+    m_filterDialogOpen = true;
+    updateFilterIcon();
+    if (hasPosition) {
+        m_filterWidget->move(dialogX, dialogY);
+        // DAbstractDialog::showEvent 可能按自身 displayPosition 重新定位，show 后再校正一次
+        const int targetX = dialogX;
+        const int targetY = dialogY;
+        QTimer::singleShot(0, m_filterWidget, [this, targetX, targetY]() {
+            if (m_filterWidget) {
+                m_filterWidget->move(targetX, targetY);
+                m_filterWidget->raise();
+            }
+        });
+    } else {
+        m_filterWidget->moveToCenter();
+    }
+    m_filterWidget->show();
+}
+
 void CTitleWidget::resizeEvent(QResizeEvent *event)
 {
     // qCDebug(ClientLogger) << "CTitleWidget::resizeEvent";
     QWidget::resizeEvent(event);
     if (m_showState == Title_State_Normal) {
         normalStateUpdateSearchEditWidth();
+    }
+    if (m_searchFocusBorder && m_searchEdit) {
+        m_searchFocusBorder->setGeometry(m_searchEdit->rect());
+        if (m_searchFocusBorder->isVisible())
+            m_searchFocusBorder->raise();
     }
     QString str  = m_strPlaceHolder;
     QFontMetrics fontMetrice(m_searchEdit->font());
@@ -322,7 +468,16 @@ bool CTitleWidget::eventFilter(QObject *o, QEvent *e)
         }
     }
 
+    if (m_filterWidget != nullptr && o == m_filterWidget
+        && (e->type() == QEvent::Hide || e->type() == QEvent::Close)) {
+        m_filterDialogOpen = false;
+        updateFilterIcon();
+    }
+
     if (m_searchEdit != nullptr && m_searchEdit->lineEdit() == o) {
+        if (e->type() == QEvent::FocusIn || e->type() == QEvent::FocusOut) {
+            updateFilterIcon();
+        }
         if (e->type() == QEvent::FocusOut) {
             QFocusEvent *focusOutEvent = dynamic_cast<QFocusEvent *>(e);
             //如果为tab切换焦点则发送焦点切换信号

@@ -8,7 +8,9 @@
 #include "method_interface.h"
 
 #include <QObject>
+#include <QDate>
 #include <QMap>
+#include <QStringList>
 
 class LunarCalendar
 {
@@ -17,6 +19,9 @@ public:
     //程序退出时情况数据
     static void LogOffEmptyData();
     lunarInfo SolarDayToLunarDay(qint32 month, qint32 day);
+    // Return only lunar festival dates for this Gregorian year, avoiding a
+    // SolarDayToLunarDay call for every day in a 200-year search range.
+    QMap<QDate, QStringList> GetLunarFestivalDays() const;
 
 private:
     explicit LunarCalendar(qint32 year);

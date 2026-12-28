@@ -48,6 +48,9 @@ DScheduleQueryPar::DScheduleQueryPar()
     , m_queryTop(1)
     , m_rruleType(RRule_None)
     , m_queryType(Query_None)
+    , m_maxResults(0)
+    , m_objectType(Object_All)
+    , m_pagedSearch(false)
 {
     qCDebug(CommonLogger) << "DScheduleQueryPar constructor called.";
 }
@@ -164,6 +167,57 @@ DScheduleQueryPar::Ptr DScheduleQueryPar::fromJsonString(const QString &queryStr
     default:
         return nullptr;
     }
+
+    if (rootObj.contains(QStringLiteral("maxResults"))) {
+        int maxResults = 0;
+        if (!readJsonInt(rootObj, QStringLiteral("maxResults"), maxResults) || maxResults < 0) {
+            qCWarning(CommonLogger) << "Query parameters contain an invalid maxResults";
+            return nullptr;
+        }
+        queryPar->setMaxResults(maxResults);
+    }
+    if (rootObj.contains(QStringLiteral("objectType"))) {
+        int objectTypeValue = 0;
+        if (!readJsonInt(rootObj, QStringLiteral("objectType"), objectTypeValue)
+            || objectTypeValue < Object_All
+            || objectTypeValue > Object_Festival) {
+            qCWarning(CommonLogger) << "Query parameters contain an invalid objectType";
+            return nullptr;
+        }
+        queryPar->setObjectType(static_cast<ObjectType>(objectTypeValue));
+    }
+    if (rootObj.contains(QStringLiteral("pagedSearch"))) {
+        const QJsonValue pagedValue = rootObj.value(QStringLiteral("pagedSearch"));
+        if (!pagedValue.isBool()) {
+            qCWarning(CommonLogger) << "Query parameters contain an invalid pagedSearch";
+            return nullptr;
+        }
+        queryPar->setPagedSearch(pagedValue.toBool());
+    }
+    if (rootObj.contains(QStringLiteral("afterStart"))) {
+        QDateTime afterStart;
+        if (!readJsonDateTime(rootObj, QStringLiteral("afterStart"), afterStart)) {
+            qCWarning(CommonLogger) << "Query parameters contain an invalid afterStart";
+            return nullptr;
+        }
+        queryPar->setAfterStart(afterStart);
+    }
+    if (rootObj.contains(QStringLiteral("afterId"))) {
+        const QJsonValue afterIdValue = rootObj.value(QStringLiteral("afterId"));
+        if (!afterIdValue.isString()) {
+            qCWarning(CommonLogger) << "Query parameters contain an invalid afterId";
+            return nullptr;
+        }
+        queryPar->setAfterId(afterIdValue.toString());
+    }
+    if (rootObj.contains(QStringLiteral("afterAccountId"))) {
+        const QJsonValue afterAccountIdValue = rootObj.value(QStringLiteral("afterAccountId"));
+        if (!afterAccountIdValue.isString()) {
+            qCWarning(CommonLogger) << "Query parameters contain an invalid afterAccountId";
+            return nullptr;
+        }
+        queryPar->setAfterAccountId(afterAccountIdValue.toString());
+    }
     // qCDebug(CommonLogger) << "Successfully parsed DScheduleQueryPar from JSON.";
     return queryPar;
 }
@@ -181,6 +235,20 @@ QString DScheduleQueryPar::toJsonString(const DScheduleQueryPar::Ptr &queryPar)
     jsonObj.insert("dtStart", dtToString(queryPar->dtStart()));
     jsonObj.insert("dtEnd", dtToString(queryPar->dtEnd()));
     jsonObj.insert("queryType", queryPar->queryType());
+    if (queryPar->maxResults() > 0) {
+        jsonObj.insert("maxResults", queryPar->maxResults());
+    }
+    if (queryPar->objectType() != Object_All) {
+        jsonObj.insert("objectType", static_cast<int>(queryPar->objectType()));
+    }
+    if (queryPar->pagedSearch()) {
+        jsonObj.insert("pagedSearch", true);
+    }
+    if (queryPar->hasAfterCursor()) {
+        jsonObj.insert("afterStart", dtToString(queryPar->afterStart()));
+        jsonObj.insert("afterId", queryPar->afterId());
+        jsonObj.insert("afterAccountId", queryPar->afterAccountId());
+    }
     switch (queryPar->queryType()) {
     case Query_Top:
         // qCDebug(CommonLogger) << "Querying top" << queryPar->queryTop();
@@ -213,6 +281,26 @@ void DScheduleQueryPar::setQueryType(const QueryType &queryType)
     m_queryType = queryType;
 }
 
+int DScheduleQueryPar::maxResults() const
+{
+    return m_maxResults;
+}
+
+void DScheduleQueryPar::setMaxResults(int maxResults)
+{
+    m_maxResults = maxResults;
+}
+
+DScheduleQueryPar::ObjectType DScheduleQueryPar::objectType() const
+{
+    return m_objectType;
+}
+
+void DScheduleQueryPar::setObjectType(const ObjectType &objectType)
+{
+    m_objectType = objectType;
+}
+
 int DScheduleQueryPar::queryTop() const
 {
     // qCDebug(CommonLogger) << "Getting queryTop:" << m_queryTop;
@@ -235,4 +323,56 @@ void DScheduleQueryPar::setRruleType(const RRuleType &rruleType)
 {
     // qCDebug(CommonLogger) << "Setting rruleType to:" << rruleType;
     m_rruleType = rruleType;
+}
+
+bool DScheduleQueryPar::pagedSearch() const
+{
+    return m_pagedSearch;
+}
+
+void DScheduleQueryPar::setPagedSearch(bool pagedSearch)
+{
+    m_pagedSearch = pagedSearch;
+}
+
+QDateTime DScheduleQueryPar::afterStart() const
+{
+    return m_afterStart;
+}
+
+void DScheduleQueryPar::setAfterStart(const QDateTime &afterStart)
+{
+    m_afterStart = afterStart;
+}
+
+bool DScheduleQueryPar::hasAfterCursor() const
+{
+    return m_afterStart.isValid();
+}
+
+QString DScheduleQueryPar::afterId() const
+{
+    return m_afterId;
+}
+
+void DScheduleQueryPar::setAfterId(const QString &afterId)
+{
+    m_afterId = afterId;
+}
+
+QString DScheduleQueryPar::afterAccountId() const
+{
+    return m_afterAccountId;
+}
+
+void DScheduleQueryPar::setAfterAccountId(const QString &afterAccountId)
+{
+    m_afterAccountId = afterAccountId;
+}
+
+void DScheduleQueryPar::clearAfterCursor()
+{
+    m_afterStart = QDateTime();
+    m_afterId.clear();
+    m_afterAccountId.clear();
 }

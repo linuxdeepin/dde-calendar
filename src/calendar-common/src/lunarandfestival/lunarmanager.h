@@ -16,6 +16,8 @@ QList<int> GetPreMonth(qint32 year, qint32 month);
 QList<int> GetNextMonth(qint32 year, qint32 month);
 QList<stDayFestival> GetFestivalsInRange(const QDateTime &start, const QDateTime &end);
 QList<stDayFestival> FilterDayFestival(QList<stDayFestival> &festivaldays, const QString &querykey);
+// 关键字是否可能命中任一节日名称（含拼音），用于在生成节日日程前快速剪枝
+bool CanQueryFestival(const QString &querykey);
 //清空黄历数据
 void logOffEmptyData();
 

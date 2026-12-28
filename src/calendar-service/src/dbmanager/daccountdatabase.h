@@ -48,6 +48,17 @@ public:
     bool restoreSchedulesByScheduleTypeID(const QString &typeID);
     //根据关键字查询一定范围内的日程
     DSchedule::List querySchedulesByKey(const QString &key);
+    //有界全量搜索：在 [dtStart, dtEnd] 范围内按关键字匹配日程，返回数量不超过 maxResults；
+    //重复日程主记录优先保留，避免大量普通日程把无限重复日程挤出结果集。
+    DSchedule::List querySchedulesByKeyForSearch(const QString &key, const QDateTime &dtStart,
+                                                 const QDateTime &dtEnd, int maxResults);
+    // 分页搜索：普通（非重复）日程按 (dtStart, scheduleID, accountID) 游标返回一页
+    DSchedule::List queryNonRecurringSchedulesByKeyForSearch(
+        const QString &key, const QDateTime &dtStart, const QDateTime &dtEnd, int maxResults,
+        const QDateTime &afterStart, const QString &afterId, const QString &afterAccountId);
+    // 分页搜索：第一次请求时返回该账户所有匹配的重复主记录，由客户端按范围展开
+    DSchedule::List queryRecurringSchedulesByKeyForSearch(const QString &key, const QDateTime &dtStart,
+                                                          const QDateTime &dtEnd);
     //根据重复规则查询一定范围内的日程
     DSchedule::List querySchedulesByRRule(const QString &key, const int &rruleType);
     //获取需要提醒的日程信息

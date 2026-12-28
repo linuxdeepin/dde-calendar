@@ -6,8 +6,10 @@
 #define SCHEDULEMANAGER_H
 
 #include "accountmanager.h"
+#include "dschedulequerypar.h"
 #include "lunarmanager.h"
 #include <QObject>
+#include <QSet>
 
 class ScheduleManager : public QObject
 {
@@ -39,6 +41,16 @@ public:
 
     //搜索日程
     void searchSchedule(const QString &key, const QDateTime &startTime, const QDateTime &endTime);
+    //带完整查询参数（最大结果数、对象类型）与账户类型过滤的搜索（旧的非分页路径，保留兼容）
+    void searchSchedule(const DScheduleQueryPar::Ptr &query, const QSet<DAccount::Type> &selectedAccountTypes);
+    //分页搜索：第一页加载后，滚动到底部调用 loadNextSearchPage 继续取下一页
+    void searchSchedulePage(const DScheduleQueryPar::Ptr &query,
+                            const QSet<DAccount::Type> &selectedAccountTypes,
+                            const QSet<QString> &selectedAccountIds);
+    void loadNextSearchPage();
+    void cancelSearchPage();
+    bool isSearchPageLoading() const;
+    bool hasMoreSearchPages() const;
     //清空搜索的日程
     void clearSearchSchedule();
 
@@ -54,6 +66,8 @@ signals:
     void signalScheduleUpdate();
     //被搜索日程数据更新信号
     void signalSearchScheduleUpdate();
+    //分页搜索结果：page 为本页新增结果，hasMore 表示后面可能还有下一页，reset 表示这是新一轮搜索的第一页
+    void signalSearchPageLoaded(const QMap<QDate, DSchedule::List> &page, bool hasMore, bool reset);
 
 public slots:
     //日程数据更新事件
@@ -68,11 +82,63 @@ private:
     //更新被搜索的日程
     void updateSearchSchedule();
 
+    struct SearchPageEntry {
+        QDate date;
+        DSchedule::Ptr schedule;
+        QString accountId;
+        bool visible = true;
+    };
+    struct SearchAccountPage {
+        QString accountId;
+        DAccount::Type accountType = DAccount::Account_Local;
+        QMap<QDate, DSchedule::List> normalSchedules;
+        QMap<QDate, DSchedule::List> staticSchedules;
+        DSchedule::List recurringSchedules;
+        bool normalCountReachedLimit = false;
+    };
+    struct RecurringSearchSource {
+        DSchedule::Ptr schedule;
+        QString accountId;
+        DAccount::Type accountType = DAccount::Account_Local;
+        QDateTime nextFrom;
+        QVector<SearchPageEntry> buffer;
+        int bufferIndex = 0;
+        bool done = false;
+    };
+    struct SearchPageRequest {
+        quint64 generation = 0;
+        int pending = 0;
+        bool dispatching = true;
+        QVector<SearchAccountPage> pages;
+    };
+
+    static bool searchPageEntryLess(const SearchPageEntry &left, const SearchPageEntry &right);
+    void dispatchSearchPage(bool reset);
+    void finishSearchPage(const QSharedPointer<SearchPageRequest> &request, bool reset);
+    void emitSearchPageFromPending(bool reset);
+    void ensureRecurringBuffers();
+    void refillRecurringSource(RecurringSearchSource &source);
+    bool hasRecurringWork() const;
+
 private:
     QMap<QDate, DSchedule::List> m_scheduleMap;     //一年的日程数据
     QMap<QDate, DSchedule::List> m_searchScheduleMap;   //被搜索的日程数据
     DScheduleQueryPar::Ptr m_searchQuery;   //上一次搜索的条件
 
+    bool m_pagedSearchActive = false;
+    bool m_searchPageLoading = false;
+    bool m_searchHasMore = false;
+    quint64 m_searchPageGeneration = 0;
+    QSet<DAccount::Type> m_pagedAccountTypes;
+    QSet<QString> m_pagedAccountIds;
+    DScheduleQueryPar::Ptr m_pagedBaseQuery;
+    QDateTime m_pagedCursorStart;
+    QString m_pagedCursorId;
+    QString m_pagedCursorAccountId;
+    QVector<SearchPageEntry> m_pagedNormalEntries;
+    QVector<SearchPageEntry> m_pagedStaticEntries;
+    QVector<RecurringSearchSource> m_pagedRecurringSources;
+    bool m_pagedNormalFetchHasMore = false;
 
     LunarManager m_lunarManager;
 };

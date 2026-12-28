@@ -49,6 +49,94 @@ bool hasUsableRecurrence(const DSchedule::Ptr &schedule)
     return !recurrence->rDates().isEmpty() || !recurrence->rDateTimes().isEmpty();
 }
 
+// Maximum length (in days) of the expansion window used for an infinite
+// recurrence during a bounded (search) query. Keeps a single infinite rule from
+// expanding across the full 1900-2100 searchable range.
+constexpr int MaxBoundedRecurrenceWindowDays = 3660;
+
+// Compute the [start, end] range used to materialize recurrence instances for
+// one schedule in a bounded search. Finite recurrences expand inside their own
+// range (capped by the caller); infinite recurrences expand around today so a
+// full-history search remains bounded while still surfacing instances near the
+// current date.
+QPair<QDateTime, QDateTime> boundedRecurrenceRange(const DScheduleQueryPar::Ptr &queryPar,
+                                                   const DSchedule::Ptr &schedule,
+                                                   int perScheduleCap)
+{
+    const QDateTime rangeStart = queryPar->dtStart();
+    const QDateTime rangeEnd = queryPar->dtEnd();
+
+    const CalendarCore::RepeatInfo *recurrence = schedule->recurrence();
+    const CalendarCore::RRule *rule = recurrence ? recurrence->defaultRRuleConst() : nullptr;
+
+    const QDateTime finiteEnd = recurrence ? recurrence->endDateTime() : QDateTime();
+    if (finiteEnd.isValid()) {
+        const QDateTime start = qMax(rangeStart, schedule->dtStart());
+        const QDateTime end = qMin(rangeEnd, finiteEnd);
+        if (start.isValid() && end.isValid() && start <= end) {
+            return { start, end };
+        }
+        return {};
+    }
+
+    if (!rule) {
+        // RDATE-only series without a usable end: still bounded by the caller cap.
+        return { rangeStart, rangeEnd };
+    }
+
+    qint64 windowDays = 366;
+    const int step = qMax(1, rule->frequency());
+    const qint64 cap = qMax(1, perScheduleCap);
+    switch (rule->periodType()) {
+    case CalendarCore::RRule::rSecondly:
+        windowDays = qMax<qint64>(1, (cap * step + 86399) / 86400);
+        break;
+    case CalendarCore::RRule::rMinutely:
+        windowDays = qMax<qint64>(1, (cap * step + 1439) / 1440);
+        break;
+    case CalendarCore::RRule::rHourly:
+        windowDays = qMax<qint64>(1, (cap * step + 23) / 24);
+        break;
+    case CalendarCore::RRule::rDaily:
+        windowDays = cap * step;
+        break;
+    case CalendarCore::RRule::rWeekly:
+        windowDays = cap * step * 7;
+        break;
+    case CalendarCore::RRule::rMonthly:
+        windowDays = cap * step * 30;
+        break;
+    case CalendarCore::RRule::rYearly:
+        windowDays = cap * step * 365;
+        break;
+    default:
+        break;
+    }
+    windowDays = qBound<qint64>(1, windowDays, qint64(MaxBoundedRecurrenceWindowDays));
+
+    const QDate today = QDate::currentDate();
+    QDate windowStartDate = today.addDays(-(windowDays / 2));
+    QDate windowEndDate = today.addDays(windowDays - windowDays / 2);
+    const QDate seriesStartDate = schedule->dtStart().date();
+    if (seriesStartDate > windowEndDate) {
+        windowStartDate = seriesStartDate;
+        windowEndDate = seriesStartDate.addDays(windowDays);
+    } else if (seriesStartDate > windowStartDate) {
+        windowStartDate = seriesStartDate;
+    }
+    const QTimeZone zone = schedule->dtStart().timeZone();
+    QDateTime start = zone.isValid() ? QDateTime(windowStartDate, QTime(0, 0), zone)
+                                     : QDateTime(windowStartDate, QTime(0, 0));
+    QDateTime end = zone.isValid() ? QDateTime(windowEndDate, QTime(23, 59, 59, 999), zone)
+                                   : QDateTime(windowEndDate, QTime(23, 59, 59, 999));
+    start = qMax(start, rangeStart);
+    end = qMin(end, rangeEnd);
+    if (!start.isValid() || !end.isValid() || start > end) {
+        return {};
+    }
+    return { start, end };
+}
+
 } // namespace
 
 DSchedule::DSchedule()
@@ -600,14 +688,15 @@ DSchedule::Ptr DSchedule::makeOccurrence(const CalendarCore::CalEvent &event) co
     return occurrence;
 }
 
-QList<QDateTime> DSchedule::recurrenceStarts(const QDateTime &from, const QDateTime &through) const
+QList<QDateTime> DSchedule::recurrenceStarts(const QDateTime &from, const QDateTime &through,
+                                             int maxOccurrences) const
 {
     if (!from.isValid() || !through.isValid() || from > through) {
         return {};
     }
     const auto rule = recurrence()->defaultRRuleConst();
     if (!lunar() || !rule) {
-        return recurrence()->timesInInterval(from, through);
+        return recurrence()->timesInInterval(from, through, maxOccurrences);
     }
 
     const qint64 intervalDays = qMax<qint64>(0, dtStart().date().daysTo(dtEnd().date()));
@@ -856,10 +945,53 @@ QPair<QString, DSchedule::List> DSchedule::fromListString(const QString &json)
 
 QString DSchedule::toListString(const QString &query, const DSchedule::List &scheduleList)
 {
+    // Enforce the search result bound at the serialization boundary as a
+    // defense-in-depth measure: even if callers hand over every matching
+    // schedule, the payload stays bounded. Recurring masters are kept first
+    // (up to half the budget) so a large set of normal schedules cannot push
+    // infinite recurring events out of the response.
+    DSchedule::List boundedList = scheduleList;
+    int maxResults = 0;
+    {
+        QJsonParseError queryError;
+        const QJsonDocument queryDoc = QJsonDocument::fromJson(query.toUtf8(), &queryError);
+        if (queryError.error == QJsonParseError::NoError && queryDoc.isObject()) {
+            const QJsonValue maxValue = queryDoc.object().value(QStringLiteral("maxResults"));
+            if (maxValue.isDouble() && maxValue.toInt(0) > 0) {
+                maxResults = maxValue.toInt(0);
+            }
+        }
+    }
+    if (maxResults > 0 && boundedList.size() > maxResults) {
+        const int recurringBudget = qMax(1, maxResults / 2);
+        QVector<bool> picked(boundedList.size(), false);
+        int pickedCount = 0;
+        for (int i = 0; i < boundedList.size() && pickedCount < recurringBudget; ++i) {
+            if (hasUsableRecurrence(boundedList.at(i))) {
+                picked[i] = true;
+                ++pickedCount;
+            }
+        }
+        for (int i = 0; i < boundedList.size() && pickedCount < maxResults; ++i) {
+            if (!picked.at(i)) {
+                picked[i] = true;
+                ++pickedCount;
+            }
+        }
+        DSchedule::List limited;
+        limited.reserve(pickedCount);
+        for (int i = 0; i < boundedList.size(); ++i) {
+            if (picked.at(i)) {
+                limited.append(boundedList.at(i));
+            }
+        }
+        boundedList = limited;
+    }
+
     QJsonObject jsonObj;
     jsonObj.insert("query", query);
     QJsonArray jsonArray;
-    foreach (auto &schedule, scheduleList) {
+    foreach (auto &schedule, boundedList) {
         QString scheduleStr;
         DSchedule::toJsonString(schedule, scheduleStr);
         jsonArray.append(scheduleStr);
@@ -871,8 +1003,102 @@ QString DSchedule::toListString(const QString &query, const DSchedule::List &sch
     return QString::fromUtf8(jsonDoc.toJson(QJsonDocument::Compact));
 }
 
-void DSchedule::expendRecurrence(DSchedule::Map &scheduleMap, const DSchedule::Ptr &schedule, const QDateTime &dtStart, const QDateTime &dtEnd)
+QString DSchedule::toSearchPageString(const QString &query,
+                                      const DSchedule::List &normalSchedules,
+                                      const DSchedule::List &staticSchedules)
 {
+    auto makeArray = [](const DSchedule::List &list) {
+        QJsonArray array;
+        for (const DSchedule::Ptr &schedule : list) {
+            if (schedule.isNull()) {
+                continue;
+            }
+            QString scheduleStr;
+            if (DSchedule::toJsonString(schedule, scheduleStr)) {
+                array.append(scheduleStr);
+            }
+        }
+        return array;
+    };
+
+    QJsonObject jsonObj;
+    jsonObj.insert(QStringLiteral("query"), query);
+    jsonObj.insert(QStringLiteral("schedules"), makeArray(normalSchedules));
+    jsonObj.insert(QStringLiteral("staticSchedules"), makeArray(staticSchedules));
+    QJsonDocument jsonDoc;
+    jsonDoc.setObject(jsonObj);
+    return QString::fromUtf8(jsonDoc.toJson(QJsonDocument::Compact));
+}
+
+bool DSchedule::fromSearchPageResult(const QString &query, SearchPageResult &result)
+{
+    result = SearchPageResult{};
+    QJsonParseError jsonError;
+    const QJsonDocument document = QJsonDocument::fromJson(query.toUtf8(), &jsonError);
+    if (jsonError.error != QJsonParseError::NoError || !document.isObject()) {
+        qCWarning(CommonLogger) << "Failed to parse search page JSON";
+        return false;
+    }
+
+    const QJsonObject rootObj = document.object();
+    const QString queryJson = rootObj.value(QStringLiteral("query")).toString();
+    DScheduleQueryPar::Ptr queryPar = DScheduleQueryPar::fromJsonString(queryJson);
+    if (queryPar.isNull() || !queryPar->pagedSearch()
+        || !rootObj.contains(QStringLiteral("schedules"))
+        || !rootObj.contains(QStringLiteral("staticSchedules"))) {
+        qCWarning(CommonLogger) << "Invalid paged search payload";
+        return false;
+    }
+
+    const auto parseList = [](const QJsonValue &value, DSchedule::List &out) {
+        if (!value.isArray()) {
+            return;
+        }
+        for (const QJsonValue &scheduleValue : value.toArray()) {
+            if (!scheduleValue.isString()) {
+                continue;
+            }
+            DSchedule::Ptr schedule;
+            if (DSchedule::fromJsonString(schedule, scheduleValue.toString())) {
+                out.append(schedule);
+            }
+        }
+    };
+
+    DSchedule::List normalList;
+    DSchedule::List staticList;
+    parseList(rootObj.value(QStringLiteral("schedules")), normalList);
+    parseList(rootObj.value(QStringLiteral("staticSchedules")), staticList);
+
+    result.normalRecordCount = normalList.size();
+    // Keep the normal path consistent with non-paged search: a multi-day
+    // schedule must still appear under every date it covers. normalRecordCount
+    // remains the raw DB row count used for pagination decisions.
+    if (!normalList.isEmpty()) {
+        result.normalSchedules = convertSchedules(queryPar, normalList);
+    }
+
+    DSchedule::List nonRecurringStatic;
+    for (const DSchedule::Ptr &schedule : staticList) {
+        if (schedule.isNull()) {
+            continue;
+        }
+        if (schedule->recurs()) {
+            result.recurringSchedules.append(schedule);
+        } else {
+            nonRecurringStatic.append(schedule);
+        }
+    }
+    if (!nonRecurringStatic.isEmpty()) {
+        result.staticSchedules = convertSchedules(queryPar, nonRecurringStatic);
+    }
+    return true;
+}
+
+int DSchedule::expendRecurrence(DSchedule::Map &scheduleMap, const DSchedule::Ptr &schedule, const QDateTime &dtStart, const QDateTime &dtEnd,
+                                int maxOccurrences)
+{
+    int appended = 0;
     QDateTime queryDtStart = dtStart;
     //如果日程为全天日程，则查询的开始时间设置为0点，因为全天日程的开始和结束时间都是0点
     if(schedule->allDay()){
@@ -880,14 +1106,17 @@ void DSchedule::expendRecurrence(DSchedule::Map &scheduleMap, const DSchedule::P
     }
 
     if (schedule->cancelled()) {
-        return;
+        return appended;
     }
     if (hasUsableRecurrence(schedule)) {
         //获取日程的开始结束时间差
         qint64 interval = schedule->dtStart().secsTo(schedule->dtEnd());
-        QList<QDateTime> dtList = schedule->recurrence()->timesInInterval(queryDtStart, dtEnd);
+        const QList<QDateTime> dtList = schedule->recurrence()->timesInInterval(queryDtStart, dtEnd, maxOccurrences);
 
-        foreach (auto &dt, dtList) {
+        for (const auto &dt : dtList) {
+            if (maxOccurrences > 0 && appended >= maxOccurrences) {
+                break;
+            }
             if (schedule->hasRecurrenceOverride(dt)) {
                 continue;
             }
@@ -904,14 +1133,96 @@ void DSchedule::expendRecurrence(DSchedule::Map &scheduleMap, const DSchedule::P
                 newSchedule->setRecurrenceId(dt);
             }
             scheduleMap[displayDate(dt, schedule->allDay())].append(newSchedule);
+            ++appended;
         }
     } else {
 
         if (!schedule->hasRecurrenceException(schedule->dtStart())
             && !(schedule->dtStart() > dtEnd || schedule->dtEnd() < queryDtStart)) {
             scheduleMap[displayDate(schedule->dtStart(), schedule->allDay())].append(schedule);
+            ++appended;
         }
     }
+    return appended;
+}
+
+QMap<QDate, DSchedule::List> DSchedule::expandRecurrencePage(
+    const DSchedule::Ptr &schedule, const QString &searchKey,
+    const QDateTime &dtStart, const QDateTime &dtEnd, int maxOccurrences)
+{
+    QMap<QDate, DSchedule::List> scheduleMap;
+    if (schedule.isNull() || schedule->cancelled() || !hasUsableRecurrence(schedule)
+        || maxOccurrences <= 0 || !dtStart.isValid() || !dtEnd.isValid() || dtStart > dtEnd) {
+        return scheduleMap;
+    }
+
+    int count = 0;
+    const qint64 interval = schedule->dtStart().secsTo(schedule->dtEnd());
+
+    // Detached exception instances are part of the original search result and
+    // must not disappear when the master is expanded page by page.
+    for (const auto &exception : schedule->recurrenceExceptionsInInterval(dtStart, dtEnd)) {
+        if (!searchKey.isEmpty() && !exception->titleMatches(searchKey)) {
+            continue;
+        }
+        const QDate startDay = displayDate(exception->dtStart(), exception->allDay());
+        const QDate endDay = displayDate(exception->dtEnd(), exception->allDay());
+        for (QDate day = qMax(startDay, dtStart.date()); day <= qMin(endDay, dtEnd.date()) && day.isValid(); day = day.addDays(1)) {
+            scheduleMap[day].append(exception);
+            if (++count >= maxOccurrences) {
+                return scheduleMap;
+            }
+        }
+    }
+
+    // If the master itself does not match but an exception did, only the
+    // exception is a result (same rule as the original convertSchedules path).
+    if (!searchKey.isEmpty() && !schedule->titleMatches(searchKey)) {
+        return scheduleMap;
+    }
+
+    if (schedule->lunar() && schedule->recurrence()->defaultRRuleConst()) {
+        const qint64 intervalDays = qMax<qint64>(
+            0, schedule->dtStart().date().daysTo(schedule->dtEnd().date()));
+        LunarDateInfo lunardate(schedule->recurrence()->defaultRRuleConst(), intervalDays);
+        const QMap<int, QDate> ruleStartDate =
+            lunardate.getRRuleStartDate(dtStart.date(), dtEnd.date(), schedule->dtStart().date());
+        QDateTime recurDateTime;
+        recurDateTime.setTime(schedule->dtStart().time());
+        for (auto iter = ruleStartDate.cbegin(); iter != ruleStartDate.cend(); ++iter) {
+            recurDateTime.setDate(iter.value());
+            if (schedule->hasRecurrenceOverride(recurDateTime)
+                || schedule->recurrence()->exDateTimes().contains(recurDateTime)) {
+                continue;
+            }
+            const QDateTime copyEnd = recurDateTime.addSecs(interval);
+            DSchedule::Ptr newSchedule(new DSchedule(*schedule.data()));
+            if (recurDateTime != schedule->dtStart()) {
+                newSchedule->clearRecurrenceExceptions();
+                newSchedule->setRecurrenceId(recurDateTime);
+            }
+            newSchedule->setDtStart(recurDateTime);
+            newSchedule->setDtEnd(copyEnd);
+            scheduleMap[displayDate(recurDateTime, schedule->allDay())].append(newSchedule);
+            if (++count >= maxOccurrences) {
+                break;
+            }
+        }
+        return scheduleMap;
+    }
+
+    DSchedule::Map expanded;
+    expendRecurrence(expanded, schedule, dtStart, dtEnd, maxOccurrences - count);
+    for (auto it = expanded.cbegin(); it != expanded.cend(); ++it) {
+        for (const DSchedule::Ptr &occurrence : it.value()) {
+            if (count >= maxOccurrences) {
+                return scheduleMap;
+            }
+            scheduleMap[it.key()].append(occurrence);
+            ++count;
+        }
+    }
+    return scheduleMap;
 }
 
 QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar::Ptr &queryPar, const DSchedule::List &scheduleList)
@@ -923,6 +1234,28 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
     const auto queryType = queryPar->queryType();
     const QString searchKey = (queryType == DScheduleQueryPar::Query_None || queryType == DScheduleQueryPar::Query_Top)
         ? queryPar->key() : QString();
+
+    // Bounded search mode: queries carrying maxResults limit both the number of
+    // recurrence instances materialized per schedule and the total number of
+    // entries produced, so a 10k-schedule + infinite-recurrence dataset cannot
+    // expand without bound on the client.
+    const int maxResults = queryPar->maxResults();
+    const bool limitedSearch = maxResults > 0;
+    const bool pagedSearch = queryPar->pagedSearch();
+    const bool budgetExpansion = limitedSearch && !pagedSearch;
+    int recurringCount = 0;
+    if (limitedSearch) {
+        for (const auto &schedule : scheduleList) {
+            if (!schedule.isNull() && hasUsableRecurrence(schedule)) {
+                ++recurringCount;
+            }
+        }
+    }
+    const int perRecurringCap = (limitedSearch && recurringCount > 0)
+        ? qMax(1, maxResults / recurringCount) : -1;
+    int materializedRecurring = 0;
+    int materializedOther = 0;
+
     QMap<QDate, DSchedule::List> scheduleMap;
     foreach (auto &schedule, scheduleList) {
         if (schedule->cancelled() && !schedule->hasRecurrenceId()) {
@@ -937,7 +1270,11 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
                                               displayDate(dtEnd, exception->allDay())) : startDay;
             const auto firstDay = extend ? qMax(startDay, displayDate(dtStart, exception->allDay())) : startDay;
             for (auto day = firstDay; day <= endDay && day.isValid(); day = day.addDays(1)) {
+                if (budgetExpansion && materializedOther >= maxResults) {
+                    break;
+                }
                 scheduleMap[day].append(exception);
+                ++materializedOther;
             }
         }
         if (schedule->cancelled() || (schedule->hasRecurrenceExceptions() && !schedule->titleMatches(searchKey))) {
@@ -947,6 +1284,27 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
         qint64 interval = schedule->dtStart().secsTo(schedule->dtEnd());
         //如果存在重复日程
         if (hasUsableRecurrence(schedule)) {
+            if (budgetExpansion && materializedRecurring >= maxResults) {
+                continue;
+            }
+            QDateTime expandStart = dtStart;
+            QDateTime expandEnd = dtEnd;
+            int remainingRecurring = -1;
+            if (limitedSearch) {
+                const QPair<QDateTime, QDateTime> bounded =
+                    boundedRecurrenceRange(queryPar, schedule, qMax(1, perRecurringCap));
+                if (!bounded.first.isValid() || !bounded.second.isValid()) {
+                    continue;
+                }
+                expandStart = bounded.first;
+                expandEnd = bounded.second;
+                if (budgetExpansion) {
+                    remainingRecurring = qMin(perRecurringCap, maxResults - materializedRecurring);
+                    if (remainingRecurring <= 0) {
+                        continue;
+                    }
+                }
+            }
 
             //如果为农历日程
             if (schedule->lunar() && schedule->recurrence()->defaultRRuleConst()) {
@@ -956,13 +1314,16 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
                     0, schedule->dtStart().date().daysTo(schedule->dtEnd().date()));
                 LunarDateInfo lunardate(schedule->recurrence()->defaultRRuleConst(), intervalDays);
 
-                QMap<int, QDate> ruleStartDate = lunardate.getRRuleStartDate(dtStart.date(), dtEnd.date(), schedule->dtStart().date());
+                QMap<int, QDate> ruleStartDate = lunardate.getRRuleStartDate(expandStart.date(), expandEnd.date(), schedule->dtStart().date());
 
                 QDateTime recurDateTime;
                 recurDateTime.setTime(schedule->dtStart().time());
                 QDateTime copyEnd;
                 QMap<int, QDate>::ConstIterator iter = ruleStartDate.constBegin();
                 for (; iter != ruleStartDate.constEnd(); iter++) {
+                    if (budgetExpansion && (materializedRecurring >= maxResults || remainingRecurring <= 0)) {
+                        break;
+                    }
                     recurDateTime.setDate(iter.value());
                     //如果在忽略时间列表中,则忽略
                     if (schedule->hasRecurrenceOverride(recurDateTime)
@@ -980,13 +1341,21 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
                         newSchedule->setRecurrenceId(recurDateTime);
                     }
                     scheduleMap[displayDate(recurDateTime, schedule->allDay())].append(newSchedule);
+                    ++materializedRecurring;
+                    if (budgetExpansion) {
+                        --remainingRecurring;
+                    }
                 }
             } else {
 
                 //非农历日程
-                expendRecurrence(scheduleMap, schedule, dtStart, dtEnd);
+                const int appended = expendRecurrence(scheduleMap, schedule, expandStart, expandEnd, remainingRecurring);
+                materializedRecurring += appended;
             }
         } else {
+            if (budgetExpansion && materializedOther >= maxResults) {
+                continue;
+            }
 
             //普通日程
             //如果在查询时间范围内
@@ -1002,13 +1371,18 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
                 if (extend && displayStartDate != displayEndDate) {
 
                     //需要扩展的天数
-                    const int extenddays = displayStartDate.daysTo(displayEndDate);
+                    int extenddays = displayStartDate.daysTo(displayEndDate);
+                    if (budgetExpansion) {
+                        extenddays = qMin(extenddays, maxResults - materializedOther - 1);
+                    }
                     for (int i = 0; i <= extenddays; ++i) {
                         // 开始结束日期已经在查询时间范围内
                         scheduleMap[displayStartDate.addDays(i)].append(schedule);
+                        ++materializedOther;
                     }
                 } else {
                     scheduleMap[displayStartDate].append(schedule);
+                    ++materializedOther;
                 }
             }
         }
@@ -1044,6 +1418,24 @@ QMap<QDate, DSchedule::List> DSchedule::convertSchedules(const DScheduleQueryPar
 QMap<QDate, DSchedule::List> DSchedule::fromQueryResult(const QString &query)
 {
     QMap<QDate, DSchedule::List> scheduleMap;
+    const QJsonDocument rawDocument = QJsonDocument::fromJson(query.toUtf8());
+    if (rawDocument.isObject()
+        && rawDocument.object().contains(QStringLiteral("staticSchedules"))) {
+        SearchPageResult page;
+        if (fromSearchPageResult(query, page)) {
+            for (auto it = page.normalSchedules.constBegin(); it != page.normalSchedules.constEnd(); ++it) {
+                scheduleMap[it.key()].append(it.value());
+            }
+            for (auto it = page.staticSchedules.constBegin(); it != page.staticSchedules.constEnd(); ++it) {
+                scheduleMap[it.key()].append(it.value());
+            }
+            // recurringSchedules is intentionally returned to the paged client
+            // as raw masters; expanding it here would reintroduce the unbounded
+            // 1900-2100 materialization that paging exists to avoid.
+            return scheduleMap;
+        }
+    }
+
     QPair<QString, DSchedule::List> pair = fromListString(query);
     DScheduleQueryPar::Ptr queryPar = DScheduleQueryPar::fromJsonString(pair.first);
     if (queryPar.isNull()) {

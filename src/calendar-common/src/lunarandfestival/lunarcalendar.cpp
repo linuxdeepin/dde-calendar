@@ -27,6 +27,51 @@ LunarCalendar *LunarCalendar::GetLunarCalendar(qint32 year)
     return plcal;
 }
 
+QMap<QDate, QStringList> LunarCalendar::GetLunarFestivalDays() const
+{
+    QMap<QDate, QStringList> festivalDays;
+    const auto addFestival = [&festivalDays, this](const QDate &date, const QString &name) {
+        if (!date.isValid() || date.year() != Year || name.isEmpty()) {
+            return;
+        }
+        QStringList &names = festivalDays[date];
+        if (!names.contains(name)) {
+            names.append(name);
+        }
+    };
+
+    // Lunar festivals are fixed lunar month/day values. Iterate the 13/14
+    // lunar months already computed for this year instead of all 365 days.
+    for (const lunarInfo &month : Months) {
+        if (month.LunarMonthDays <= 0 || !month.ShuoTime.isValid()) {
+            continue;
+        }
+        const QDate monthStart = month.ShuoTime.date();
+        for (auto it = lunarFestival.cbegin(); it != lunarFestival.cend(); ++it) {
+            const int festivalMonth = it.key() / 100;
+            const int festivalDay = it.key() % 100;
+            if (month.LunarMonthName == festivalMonth && festivalDay <= month.LunarMonthDays) {
+                // ShuoTime may include the hour; the lunar day starts at its
+                // calendar date. addDays(day - 1) is the same date mapping used
+                // by SolarDayToLunarDay().
+                addFestival(monthStart.addDays(festivalDay - 1), it.value());
+            }
+        }
+        if (month.LunarMonthName == 12) {
+            addFestival(monthStart.addDays(month.LunarMonthDays - 1), QStringLiteral("除夕"));
+        }
+    }
+
+    // 清明节 is attached to the QingMing solar term rather than a lunar date.
+    for (int i = 1; i + 1 < SolarTermTimes.size(); i += 2) {
+        if ((i + DongZhi) % 24 == QingMing) {
+            addFestival(SolarTermTimes.at(i).date(), QStringLiteral("清明节"));
+            break;
+        }
+    }
+    return festivalDays;
+}
+
 /**
  * @brief LunarCalendar::LogOffEmptyData    //清空数据
  */

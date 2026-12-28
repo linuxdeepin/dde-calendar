@@ -172,8 +172,10 @@ void RRule::setEndDt(const QDateTime &end)
 }
 
 QList<QDateTime> RRule::occurrences(const QDateTime &from, const QDateTime &through,
-                                   bool lastOnly, int *count) const
+                                   bool lastOnly, int *count, int maxOccurrences) const
 {
+    const int occurrenceLimit = maxOccurrences > 0 ? qMin(maxOccurrences, MaxOccurrencesPerQuery)
+                                                   : MaxOccurrencesPerQuery;
     if (count) {
         *count = 0;
     }
@@ -213,7 +215,7 @@ QList<QDateTime> RRule::occurrences(const QDateTime &from, const QDateTime &thro
             *count = total <= (std::numeric_limits<int>::max)() ? int(total) : -1;
             return {};
         }
-        const qint64 limit = qMin(last + 1, first + MaxOccurrencesPerQuery);
+        const qint64 limit = qMin(last + 1, first + qint64(occurrenceLimit));
         QList<QDateTime> found;
         for (qint64 index = first; index < limit; ++index) {
             found.append(m_start.addMSecs(index * stepMs));
@@ -333,7 +335,7 @@ QList<QDateTime> RRule::occurrences(const QDateTime &from, const QDateTime &thro
                     found.clear();
                 }
                 found.append(candidate);
-                if (!lastOnly && found.size() == MaxOccurrencesPerQuery) {
+                if (!lastOnly && found.size() >= occurrenceLimit) {
                     break;
                 }
             }
@@ -345,12 +347,13 @@ QList<QDateTime> RRule::occurrences(const QDateTime &from, const QDateTime &thro
     return found;
 }
 
-QList<QDateTime> RRule::timesInInterval(const QDateTime &from, const QDateTime &through) const
+QList<QDateTime> RRule::timesInInterval(const QDateTime &from, const QDateTime &through,
+                                        int maxOccurrences) const
 {
     if (!from.isValid() || !through.isValid() || through < from) {
         return {};
     }
-    return occurrences(from, through);
+    return occurrences(from, through, false, nullptr, maxOccurrences);
 }
 
 bool RRule::mayInclude(const QDateTime &time) const

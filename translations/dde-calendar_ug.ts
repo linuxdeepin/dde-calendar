@@ -711,6 +711,11 @@
         <source>Search events and festivals</source>
         <translation>كۈنتەرتىپ/بايرام ئىزدەش</translation>
     </message>
+    <message>
+        <location filename="../calendar-client/src/customWidget/ctitlewidget.cpp" line="145"/>
+        <source>Search filters</source>
+        <translation>ئىزدەش سۈزگۈچى</translation>
+    </message>
 </context>
 <context>
     <name>CWeekWindow</name>
@@ -1179,5 +1184,179 @@
         <comment>Today</comment>
         <translation>بۈگۈن</translation>
     </message>
+</context>
+    <context>
+        <name>SearchFilterWidget</name>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="229" />
+            <source>Search filters</source>
+            <translation>ئىزدەش سۈزگۈچى</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="81" />
+            <source>Local</source>
+            <translation>يەرلىك</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="83" />
+            <source>Cloud sync</source>
+            <translation>بۇلۇت ئۇلىنىش</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="85" />
+            <source>Third-party</source>
+            <translation>ئۈچىنچى تەرەپ</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="100" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="477" />
+            <source>Local account</source>
+            <translation>يەرلىك ھېسابات</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="106" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="109" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="478" />
+            <source>UOS ID</source>
+            <translation>UOS ID</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="115" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="479" />
+            <source>Third-party account</source>
+            <translation>ئۈچىنچى تەرەپ ھېساباتى</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="254" />
+            <source>Object type</source>
+            <translation>ئوبيېكت تىپى:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="263" />
+            <source>All</source>
+            <translation>ھەممىسى</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="266" />
+            <source>Schedules only</source>
+            <translation>پەقەت كۈنتەرتىپ</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="269" />
+            <source>Festivals only</source>
+            <translation>پەقەت بايراملار</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="295" />
+            <source>Account filter</source>
+            <translation>ھېسابات تاللاش:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="307" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="661" />
+            <source>All accounts</source>
+            <translation>بارلىق ھېساباتلار</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="319" />
+            <source>All accounts (selected by default)</source>
+            <translation>بارلىق ھېساباتلار (سۈكۈتتىكى ھالەتتە ھەممىسى تاللانغان)</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="338" />
+            <source>Time range</source>
+            <translation>ۋاقىت دائىرىسى:</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="347" />
+            <source>Unlimited (all history and future)</source>
+            <translation>چەكسىز (بارلىق تارىخ ۋە كېلەچەك)</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="348" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="805" />
+            <source>Today</source>
+            <translation>بۈگۈن</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="349" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="808" />
+            <source>Within three days</source>
+            <translation>ئۈچ كۈن ئىچىدە</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="350" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="811" />
+            <source>Within one week</source>
+            <translation>بىر ھەپتە ئىچىدە</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="351" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="814" />
+            <source>Within one month</source>
+            <translation>بىر ئاي ئىچىدە</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="352" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="817" />
+            <source>Within one year</source>
+            <translation>بىر يىل ئىچىدە</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="353" />
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="820" />
+            <source>Custom</source>
+            <translation>ئىختىيارى</translation>
+        </message>
+<message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="378" />
+            <source>Start date</source>
+            <translation>باشلىنىش ۋاقتى</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="389" />
+            <source>End date</source>
+            <translation>ئاخىرلىشىش ۋاقتى</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="423" />
+            <source>Reset</source>
+            <translation>ئەسلىگە كەلتۈرۈش</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="427" />
+            <source>Confirm</source>
+            <translation>جەزملەشتۈرۈش</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="910" />
+            <source>Please select both start and end dates</source>
+            <translation>باشلىنىش ۋە ئاخىرلىشىش ۋاقتىنى تاللاڭ</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="913" />
+            <source>End date cannot be earlier than start date</source>
+            <translation>ئاخىرىلىشىش ۋاقتى باشلىنىش ۋاقتىدىن بۇرۇن بولماسلىقى كېرەك</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="918" />
+            <source>At least one account must be selected</source>
+            <translation>كەم دېگەندە بىر ھېسابات تاللاش كېرەك</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="669" />
+            <source>No account selected</source>
+            <translation>ھېسابات تاللانمىدى</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="709" />
+            <source>%1 + %2 more</source>
+            <translation>%1 + %2 more</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/widget/searchfilterwidget.cpp" line="778" />
+            <source>Not account-specific</source>
+            <translation>ھېساباتقا باغلىق ئەمەس</translation>
+        </message>
 </context>
 </TS>

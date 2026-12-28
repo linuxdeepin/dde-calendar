@@ -350,7 +350,8 @@ bool RepeatInfo::mayIncludeRecurrenceId(const QDateTime &id) const
                                });
 }
 
-QList<QDateTime> RepeatInfo::timesInInterval(const QDateTime &from, const QDateTime &through) const
+QList<QDateTime> RepeatInfo::timesInInterval(const QDateTime &from, const QDateTime &through,
+                                             int maxOccurrences) const
 {
     if (!m_start.isValid() || !from.isValid() || !through.isValid() || from > through) {
         return {};
@@ -365,7 +366,7 @@ QList<QDateTime> RepeatInfo::timesInInterval(const QDateTime &from, const QDateT
         include(m_start);
     }
     for (const auto &rule : m_rules) {
-        const auto matches = rule->timesInInterval(from, through);
+        const auto matches = rule->timesInInterval(from, through, maxOccurrences);
         for (const auto &time : matches) {
             include(time);
         }
@@ -390,5 +391,8 @@ QList<QDateTime> RepeatInfo::timesInInterval(const QDateTime &from, const QDateT
         }
     }
     std::sort(result.begin(), result.end());
+    if (maxOccurrences > 0 && result.size() > maxOccurrences) {
+        result.resize(maxOccurrences);
+    }
     return result;
 }

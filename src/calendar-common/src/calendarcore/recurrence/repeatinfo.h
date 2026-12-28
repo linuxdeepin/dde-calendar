@@ -56,7 +56,8 @@ public:
     static QDateTime rebaseRecurrenceId(const QDateTime &id, const QDateTime &oldStart,
                                         const QDateTime &newStart, bool wasAllDay, bool allDay);
     bool mayIncludeRecurrenceId(const QDateTime &id) const;
-    QList<QDateTime> timesInInterval(const QDateTime &from, const QDateTime &through) const;
+    QList<QDateTime> timesInInterval(const QDateTime &from, const QDateTime &through,
+                                     int maxOccurrences = -1) const;
 
 private:
     friend class IcsCodec;

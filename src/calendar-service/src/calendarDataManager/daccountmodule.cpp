@@ -1206,27 +1206,79 @@ QString DAccountModule::querySchedulesWithParameter(const QString &params)
         qCWarning(ServiceLogger) << "Failed to parse query parameters.";
         return QString();
     }
-    DSchedule::List scheduleList;
-    if (queryPar->queryType() == DScheduleQueryPar::Query_RRule) {
-        qCDebug(ServiceLogger) << "Querying schedules by RRule";
-        scheduleList = m_accountDB->querySchedulesByRRule(queryPar->key(), queryPar->rruleType());
-    } else if (queryPar->queryType() == DScheduleQueryPar::Query_ScheduleID) {
-        qCDebug(ServiceLogger) << "Querying schedule by ScheduleID";
-        DSchedule::Ptr schedule = m_accountDB->getScheduleByScheduleID(queryPar->key());
-        if (schedule.isNull()) {
-            return QString();
+
+    const bool extend = queryPar->queryType() == DScheduleQueryPar::Query_None;
+    const int maxResults = queryPar->maxResults();
+    const bool boundedSearch = extend && !queryPar->key().isEmpty() && maxResults > 0;
+    const DScheduleQueryPar::ObjectType objectType = queryPar->objectType();
+    const bool includeSchedules = !(boundedSearch && objectType == DScheduleQueryPar::Object_Festival);
+    const bool includeFestivals = !(boundedSearch && objectType == DScheduleQueryPar::Object_Schedule);
+
+    // 分页搜索：普通记录按游标分页；重复主记录和节日只在第一页返回，
+    // 客户端按搜索范围逐页展开重复实例，不折叠、不丢结果。
+    if (queryPar->pagedSearch() && boundedSearch) {
+        DSchedule::List normalSchedules;
+        DSchedule::List staticSchedules;
+        if (includeSchedules) {
+            normalSchedules = m_accountDB->queryNonRecurringSchedulesByKeyForSearch(
+                queryPar->key(), queryPar->dtStart(), queryPar->dtEnd(), maxResults,
+                queryPar->afterStart(), queryPar->afterId(), queryPar->afterAccountId());
+            if (!queryPar->hasAfterCursor()) {
+                staticSchedules.append(m_accountDB->queryRecurringSchedulesByKeyForSearch(
+                    queryPar->key(), queryPar->dtStart(), queryPar->dtEnd()));
+            }
         }
-        scheduleList.append(schedule);
-    } else {
-        qCDebug(ServiceLogger) << "Querying schedules by key";
-        scheduleList = m_accountDB->querySchedulesByKey(queryPar->key());
+        if (!queryPar->hasAfterCursor() && includeFestivals && isChineseEnv()
+            && extend && m_account->accountType() == DAccount::Account_Local) {
+            staticSchedules.append(getFestivalSchedule(queryPar->dtStart(), queryPar->dtEnd(), queryPar->key()));
+        }
+        return DSchedule::toSearchPageString(params, normalSchedules, staticSchedules);
     }
 
-    bool extend = queryPar->queryType() == DScheduleQueryPar::Query_None;
-    //根据条件判断是否需要添加节假日日程
-    if (isChineseEnv() && extend && m_account->accountType() == DAccount::Account_Local) {
-        qCDebug(ServiceLogger) << "Querying festival schedules";
-        scheduleList.append(getFestivalSchedule(queryPar->dtStart(), queryPar->dtEnd(), queryPar->key()));
+    DSchedule::List scheduleList;
+
+    // Generated festival entries are appended first so they cannot be crowded
+    // out by the bounded schedule query; the search result limit covers both.
+    if (includeFestivals && isChineseEnv() && extend && m_account->accountType() == DAccount::Account_Local) {
+        const QDateTime festivalStart = queryPar->dtStart();
+        const QDateTime festivalEnd = queryPar->dtEnd();
+        const bool festivalWindowValid = festivalStart.isValid() && festivalEnd.isValid() && festivalStart <= festivalEnd;
+        if (festivalWindowValid) {
+            qCDebug(ServiceLogger) << "Querying festival schedules from" << festivalStart << "to" << festivalEnd;
+            DSchedule::List festivals = getFestivalSchedule(festivalStart, festivalEnd, queryPar->key());
+            if (boundedSearch && festivals.size() > maxResults) {
+                festivals = festivals.mid(0, maxResults);
+            }
+            scheduleList.append(festivals);
+        }
+    }
+
+    if (includeSchedules) {
+        const int scheduleBudget = boundedSearch ? qMax(0, maxResults - scheduleList.size()) : maxResults;
+        if (!boundedSearch || scheduleBudget > 0) {
+            if (queryPar->queryType() == DScheduleQueryPar::Query_RRule) {
+                qCDebug(ServiceLogger) << "Querying schedules by RRule";
+                scheduleList.append(m_accountDB->querySchedulesByRRule(queryPar->key(), queryPar->rruleType()));
+            } else if (queryPar->queryType() == DScheduleQueryPar::Query_ScheduleID) {
+                qCDebug(ServiceLogger) << "Querying schedule by ScheduleID";
+                DSchedule::Ptr schedule = m_accountDB->getScheduleByScheduleID(queryPar->key());
+                if (schedule.isNull()) {
+                    return QString();
+                }
+                scheduleList.append(schedule);
+            } else if (boundedSearch) {
+                qCDebug(ServiceLogger) << "Querying bounded search schedules by key with limit" << scheduleBudget;
+                scheduleList.append(m_accountDB->querySchedulesByKeyForSearch(
+                    queryPar->key(), queryPar->dtStart(), queryPar->dtEnd(), scheduleBudget));
+            } else {
+                qCDebug(ServiceLogger) << "Querying schedules by key";
+                scheduleList.append(m_accountDB->querySchedulesByKey(queryPar->key()));
+            }
+        }
+    }
+
+    if (boundedSearch && scheduleList.size() > maxResults) {
+        scheduleList = scheduleList.mid(0, maxResults);
     }
 
     qCDebug(ServiceLogger) << "Querying schedules result:" << scheduleList.size();
@@ -1652,6 +1704,10 @@ QMap<QDate, DSchedule::List> DAccountModule::getScheduleTimesOn(const QDateTime 
 DSchedule::List DAccountModule::getFestivalSchedule(const QDateTime &dtStart, const QDateTime &dtEnd, const QString &key)
 {
     qCDebug(ServiceLogger) << "Getting festival schedules from" << dtStart << "to" << dtEnd << "with key:" << key;
+    if (!key.isEmpty() && !CanQueryFestival(key)) {
+        qCDebug(ServiceLogger) << "Query key cannot match any festival, skipping festival generation";
+        return {};
+    }
     QList<stDayFestival> festivaldays = GetFestivalsInRange(dtStart, dtEnd);
     if (!key.isEmpty()) {
         festivaldays = FilterDayFestival(festivaldays, key);

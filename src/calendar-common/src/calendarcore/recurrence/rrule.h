@@ -37,15 +37,17 @@ public:
     // Counts occurrences without materializing them. Returns -1 if the scan limit is reached.
     int durationTo(const QDateTime &through) const;
     bool mayInclude(const QDateTime &time) const;
-    // Expansion returns at most 10,000 occurrences and scans at most 100,000 candidates.
-    QList<QDateTime> timesInInterval(const QDateTime &from, const QDateTime &through) const;
+    // Expansion returns at most maxOccurrences occurrences (default 10,000) and scans at most 100,000 candidates.
+    QList<QDateTime> timesInInterval(const QDateTime &from, const QDateTime &through,
+                                     int maxOccurrences = 10000) const;
 
 private:
     friend class IcsCodec;
     bool parse(const QString &text, bool allowInvalidUntil);
     void bindFloatingUntil(const QTimeZone &zone);
     QList<QDateTime> occurrences(const QDateTime &from, const QDateTime &through,
-                                 bool lastOnly = false, int *count = nullptr) const;
+                                 bool lastOnly = false, int *count = nullptr,
+                                 int maxOccurrences = 10000) const;
     QStringList m_filters;
     QDateTime m_start;
     QDateTime m_until;

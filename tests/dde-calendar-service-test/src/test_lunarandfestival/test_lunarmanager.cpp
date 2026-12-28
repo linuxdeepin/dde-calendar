@@ -3,9 +3,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "test_lunarmanager.h"
+#include "lunarfestivalindex.h"
+#include "lunarcalendar.h"
 #include <QDebug>
 #include <QtGlobal>
 #include <QDateTime>
+#include <QElapsedTimer>
+#include <iostream>
 
 test_lunarmanager::test_lunarmanager()
 {
@@ -163,6 +167,56 @@ TEST_F(test_lunarmanager, GetFestivalsInRange)
 }
 
 // QList<stDayFestival> FilterDayFestival(QList<stDayFestival> &festivaldays, const QString &querykey)
+TEST_F(test_lunarmanager, PrecomputedLunarFestivalIndexMatchesCalendar)
+{
+    const QList<int> years = {1900, 1950, 2000, 2020, 2026, 2050, 2100};
+    for (int year : years) {
+        const QMap<QDate, QStringList> expected =
+            LunarCalendar::GetLunarCalendar(year)->GetLunarFestivalDays();
+        const QMap<QDate, QStringList> actual = PrecomputedLunarFestivalsForYear(year);
+        ASSERT_EQ(expected.keys(), actual.keys()) << "year=" << year;
+        for (auto it = expected.cbegin(); it != expected.cend(); ++it) {
+            ASSERT_EQ(it.value(), actual.value(it.key())) << "year=" << year;
+        }
+    }
+}
+
+TEST_F(test_lunarmanager, GetFestivalsInRangeFullHistoryFastAndComplete)
+{
+    QElapsedTimer timer;
+    timer.start();
+    const QList<stDayFestival> festivals = GetFestivalsInRange(
+        QDateTime(QDate(1900, 1, 1), QTime(0, 0)),
+        QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59)));
+    const qint64 elapsedMs = timer.elapsed();
+
+    bool hasSpringFestival2020 = false;
+    bool hasNationalDay2020 = false;
+    for (const stDayFestival &day : festivals) {
+        if (day.date.date() == QDate(2020, 1, 25)
+            && day.Festivals.contains(QStringLiteral("春节"))) {
+            hasSpringFestival2020 = true;
+        }
+        if (day.date.date() == QDate(2020, 10, 1)
+            && day.Festivals.contains(QStringLiteral("国庆节"))) {
+            hasNationalDay2020 = true;
+        }
+    }
+
+    std::cout << "[festival-fullhistory-perf] elapsed_ms=" << elapsedMs
+              << " days=" << festivals.size() << std::endl;
+    EXPECT_TRUE(hasSpringFestival2020);
+    EXPECT_TRUE(hasNationalDay2020);
+    // GetFestivalsInRange now returns festival days only (callers only use
+    // non-empty entries); the old day-by-day implementation returned all
+    // 73,414 empty days as well.
+    EXPECT_GT(festivals.size(), 5000);
+    EXPECT_LT(festivals.size(), 15000);
+    // The previous day-by-day lunar conversion took about 3.3s for this full
+    // range; the year index must keep the service-side query below 500ms.
+    EXPECT_LT(elapsedMs, 500) << "elapsed_ms=" << elapsedMs;
+}
+
 TEST_F(test_lunarmanager, FilterDayFestival)
 {
     QDateTime start(QDate(2020, 10, 1), QTime(0, 0, 0));

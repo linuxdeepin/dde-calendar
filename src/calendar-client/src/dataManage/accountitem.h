@@ -29,6 +29,8 @@ public:
     //获取日程
     QMap<QDate, DSchedule::List> getScheduleMap();
     QMap<QDate, DSchedule::List> getSearchScheduleMap();
+    // 账户未参与当前搜索时清空上一次搜索结果，避免旧数据被合并
+    void clearSearchScheduleMap();
 
     // 获取日程类型信息集
     DScheduleType::List getScheduleTypeList();

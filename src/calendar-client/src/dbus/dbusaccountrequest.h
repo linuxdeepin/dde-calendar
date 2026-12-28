@@ -12,6 +12,8 @@
 #include "dtypecolor.h"
 #include "dschedulequerypar.h"
 
+Q_DECLARE_METATYPE(DSchedule::SearchPageResult)
+
 //单项帐户信息请求类
 class DbusAccountRequest : public DbusRequestBase
 {

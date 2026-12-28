@@ -4,10 +4,13 @@
 
 #include "lunarmanager.h"
 #include "lunarcalendar.h"
+#include "lunarfestivalindex.h"
 #include "commondef.h"
 #include "pinyin/pinyinsearch.h"
 
 #include <QDebug>
+#include <QMutex>
+#include <QMutexLocker>
 
 stLunarDayInfo SolarToLunar(qint32 year, qint32 month, qint32 day)
 {
@@ -143,6 +146,105 @@ QList<int> GetNextMonth(qint32 year, qint32 month)
     return datas;
 }
 
+namespace {
+
+QMap<int, QList<stDayFestival>> &festivalYearCache()
+{
+    static QMap<int, QList<stDayFestival>> cache;
+    return cache;
+}
+
+QMutex &festivalYearCacheMutex()
+{
+    static QMutex mutex;
+    return mutex;
+}
+
+void appendFestivalNames(QMap<QDate, QStringList> &target, const QDate &date, const QString &names)
+{
+    if (!date.isValid() || names.isEmpty()) {
+        return;
+    }
+    for (const QString &name : names.split(',')) {
+        const QString trimmed = name.trimmed();
+        if (trimmed.isEmpty()) {
+            continue;
+        }
+        QStringList &dateNames = target[date];
+        if (!dateNames.contains(trimmed)) {
+            dateNames.append(trimmed);
+        }
+    }
+}
+
+QList<stDayFestival> buildFestivalsForYear(int year)
+{
+    QMap<QDate, QStringList> solar;
+    for (auto it = solarFestivals.cbegin(); it != solarFestivals.cend(); ++it) {
+        const int key = it.key();
+        const int month = key / 100;
+        const int day = key % 100;
+        appendFestivalNames(solar, QDate(year, month, day), GetSolarDayFestival(year, month, day));
+    }
+
+    // These two movable festivals are not in the fixed-date map. The possible
+    // 7-day windows are [8,14] in May and [15,21] in June.
+    for (int day = 8; day <= 14; ++day) {
+        appendFestivalNames(solar, QDate(year, 5, day), GetSolarDayFestival(year, 5, day));
+    }
+    for (int day = 15; day <= 21; ++day) {
+        appendFestivalNames(solar, QDate(year, 6, day), GetSolarDayFestival(year, 6, day));
+    }
+
+    const QMap<QDate, QStringList> lunar = HasPrecomputedLunarFestivals(year)
+        ? PrecomputedLunarFestivalsForYear(year)
+        : LunarCalendar::GetLunarCalendar(year)->GetLunarFestivalDays();
+    QMap<QDate, QStringList> festivals = solar;
+    for (auto it = lunar.cbegin(); it != lunar.cend(); ++it) {
+        for (const QString &name : it.value()) {
+            QStringList &dateNames = festivals[it.key()];
+            if (!dateNames.contains(name)) {
+                dateNames.append(name);
+            }
+        }
+    }
+
+    QList<stDayFestival> result;
+    for (auto it = festivals.cbegin(); it != festivals.cend(); ++it) {
+        if (it.value().isEmpty()) {
+            continue;
+        }
+        stDayFestival day;
+        day.date = QDateTime(it.key(), QTime(0, 0), Qt::UTC);
+        day.Festivals = it.value();
+        result.append(day);
+    }
+    return result;
+}
+
+QList<stDayFestival> cachedFestivalsForYear(int year)
+{
+    QMutexLocker locker(&festivalYearCacheMutex());
+    auto it = festivalYearCache().constFind(year);
+    if (it != festivalYearCache().constEnd()) {
+        return it.value();
+    }
+    locker.unlock();
+
+    const QList<stDayFestival> built = buildFestivalsForYear(year);
+    locker.relock();
+    festivalYearCache().insert(year, built);
+    return built;
+}
+
+void clearFestivalYearCache()
+{
+    QMutexLocker locker(&festivalYearCacheMutex());
+    festivalYearCache().clear();
+}
+
+} // namespace
+
 /**
  * @brief  GetFestivalsInRange 获取指定范围内的节日信息集合
  * @param start 起始时间
@@ -153,28 +255,24 @@ QList<stDayFestival> GetFestivalsInRange(const QDateTime &start, const QDateTime
     qCDebug(CommonLogger) << "Getting festivals in range:" << start.toString() << "to" << end.toString();
     QList<stDayFestival> festivaldays;
     if (start <= end) {
-        //days为需要查询的天数,而不是两个时间的差值
-        int days = static_cast<int>(start.daysTo(end) + 1);
-        qCDebug(CommonLogger) << "Calculating festivals for" << days << "days";
-        for (int i = 0; i < days; ++i) {
-            stDayFestival stdayfestival;
-            QDateTime tem = start.addDays(i);
-            stdayfestival.date = tem;
-            int year = tem.date().year();
-            int month = tem.date().month();
-            int day = tem.date().day();
-            LunarCalendar *pcalendar = LunarCalendar::GetLunarCalendar(year);
-            lunarInfo lday = pcalendar->SolarDayToLunarDay(month, day);
-            QString festival = GetSolarDayFestival(year, month, day);
-            QStringList strfestivallist = festival.split(",");
-            strfestivallist << GetLunarDayFestival(lday.LunarMonthName, lday.LunarDay, lday.LunarMonthDays, lday.SolarTerm);
-            stdayfestival.Festivals = strfestivallist;
-            festivaldays.append(stdayfestival);
+        const QDate startDate = start.date();
+        const QDate endDate = end.date();
+        const int days = static_cast<int>(start.daysTo(end) + 1);
+
+        for (int year = startDate.year(); year <= endDate.year(); ++year) {
+            const QList<stDayFestival> yearFestivals = cachedFestivalsForYear(year);
+            for (const stDayFestival &festival : yearFestivals) {
+                const QDate date = festival.date.date();
+                if (date < startDate || date > endDate) {
+                    continue;
+                }
+                festivaldays.append(festival);
+            }
         }
     } else {
         qCWarning(CommonLogger) << "Invalid date range: start date" << start.toString() << "is later than end date" << end.toString();
     }
-    qCDebug(CommonLogger) << "Found" << festivaldays.size() << "festivals in the specified range";
+    qCDebug(CommonLogger) << "Found" << festivaldays.size() << "days in the specified range";
     return festivaldays;
 }
 /**
@@ -183,11 +281,65 @@ QList<stDayFestival> GetFestivalsInRange(const QDateTime &start, const QDateTime
  * @param querykey 拼音
  * @return 节日信息
  */
+namespace {
+
+bool festivalNameMatches(const QString &name, const QString &querykey, bool canPinyin)
+{
+    if (name.contains(querykey)) {
+        return true;
+    }
+    if (canPinyin && pinyinsearch::getPinPinSearch()->PinyinMatch(name, querykey)) {
+        return true;
+    }
+    return false;
+}
+
+} // namespace
+
+bool CanQueryFestival(const QString &querykey)
+{
+    if (querykey.isEmpty()) {
+        return true;
+    }
+    pinyinsearch *search = pinyinsearch::getPinPinSearch();
+    const bool canPinyin = search->CanQueryByPinyin(querykey);
+    for (auto it = solarFestivals.cbegin(); it != solarFestivals.cend(); ++it) {
+        const QStringList names = it.value().split(',');
+        for (const QString &name : names) {
+            if (!name.isEmpty() && festivalNameMatches(name, querykey, canPinyin)) {
+                return true;
+            }
+        }
+    }
+    for (auto it = lunarFestival.cbegin(); it != lunarFestival.cend(); ++it) {
+        if (festivalNameMatches(it.value(), querykey, canPinyin)) {
+            return true;
+        }
+    }
+    const QStringList extraNames = {
+        QStringLiteral("除夕"),
+        QStringLiteral("清明节"),
+        QStringLiteral("母亲节"),
+        QStringLiteral("父亲节"),
+    };
+    for (const QString &name : extraNames) {
+        if (festivalNameMatches(name, querykey, canPinyin)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 QList<stDayFestival> FilterDayFestival(QList<stDayFestival> &festivaldays, const QString &querykey)
 {
     qCDebug(CommonLogger) << "Filtering festivals with query key:" << querykey;
     QList<stDayFestival> m_festivaldays;
+    if (!querykey.isEmpty() && !CanQueryFestival(querykey)) {
+        qCDebug(CommonLogger) << "Query key cannot match any festival, skipping day scan";
+        return m_festivaldays;
+    }
     pinyinsearch *search = pinyinsearch::getPinPinSearch();
+    const bool canPinyin = querykey.isEmpty() ? false : search->CanQueryByPinyin(querykey);
 
     for (int i = 0; i < festivaldays.size(); i++) {
         stDayFestival m_festivals{};
@@ -197,7 +349,7 @@ QList<stDayFestival> FilterDayFestival(QList<stDayFestival> &festivaldays, const
         for (int j = 0; j < festivals.size(); j++) {
             if (festivals.at(j).contains(querykey))
                 m_festivals.Festivals.append(festivals.at(j));
-            if (search->CanQueryByPinyin(querykey) && search->PinyinMatch(festivals.at(j), querykey))
+            if (canPinyin && search->PinyinMatch(festivals.at(j), querykey))
                 m_festivals.Festivals.append(festivals.at(j));
         }
 
@@ -214,5 +366,6 @@ QList<stDayFestival> FilterDayFestival(QList<stDayFestival> &festivaldays, const
 void logOffEmptyData()
 {
     // qCDebug(CommonLogger) << "Logging off empty data from LunarCalendar.";
+    clearFestivalYearCache();
     LunarCalendar::LogOffEmptyData();
 }
