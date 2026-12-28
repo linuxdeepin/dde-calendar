@@ -75,9 +75,9 @@ public:
     QString getLunarYearDesc(const QDate &date) const;
 
     /**
-     * @brief getLunarDayName 获取阴历日
+     * @brief getLunarDateLabel 获取日期格的农历标签
      */
-    QString getLunarDayName(const QDate &date) const;
+    QString getLunarDateLabel(const QDate &date) const;
 
     /**
      * @brief updateLunarInfo 更新阴历信息
@@ -182,13 +182,14 @@ void CalenderStyle::drawItemViewFocus(QPainter *p, const QStyleOption *opt, cons
     }
 }
 
-QString CalenderStyle::getLunarDayName(const QDate &date) const
+QString CalenderStyle::getLunarDateLabel(const QDate &date) const
 {
-    qCDebug(ClientLogger) << "CalenderStyle::getLunarDayName for date:" << date.toString();
+    qCDebug(ClientLogger) << "CalenderStyle::getLunarDateLabel for date:" << date.toString();
     updateLunarInfo(date);
-    CaHuangLiDayInfo &info = m_caHuangLiDayMap[date];
+    const CaHuangLiDayInfo &info = m_caHuangLiDayMap[date];
 
-    return info.mLunarDayName;
+    return info.mLunarDayName == QStringLiteral("初一") && !info.mLunarMonthName.isEmpty()
+        ? info.mLunarMonthName : info.mLunarDayName;
 }
 
 QString CalenderStyle::getLunarYearDesc(const QDate &date) const
@@ -258,7 +259,7 @@ void CalenderStyle::drawControl(QStyle::ControlElement element, const QStyleOpti
                         curDate = curDate.addMonths(1);
                     }
                     curDate.setDate(curDate.year(), curDate.month(), day);
-                    dayName = getLunarDayName(curDate);
+                    dayName = getLunarDateLabel(curDate);
                     // qCDebug(ClientLogger) << "Final date:" << curDate.toString() << "lunar day:" << dayName;
 
                     //更新阴历年描述
