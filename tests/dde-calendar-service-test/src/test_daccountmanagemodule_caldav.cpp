@@ -18,11 +18,13 @@
 #include "daccountdatabase.h"
 #include "dcaldavprofile.h"
 #include "dcaldavaccountstatus.h"
+#include "dcaldavaccountregistrar.h"
 #include "dcaldavaccountinfo.h"
 #include "dcaldavoutboxitem.h"
 #include "dcaldavtransport.h"
 #include "dcaldavprofile.h"
 #include "dcaldavaccountstatus.h"
+#include "dcaldavaccountregistrar.h"
 #include "dschedule.h"
 
 #include <QDBusConnection>
@@ -132,6 +134,11 @@ protected:
         // 后端用于网络可达性信号，加载失败对被测行为无影响
         m_stub.set((bool (*)())&QNetworkInformation::loadDefaultBackend,
                    +[]() { return false; });
+        // 阻断 DCalDavAccountRegistrar 的真实网络发现（CI 节点无外网，
+        // registrar 线程会挂住进程退出导致 gcda 不落盘）
+        m_stub.set(ADDR(DCalDavAccountRegistrar, start),
+                   +[](DCalDavAccountRegistrar *, const DCalDavAccountRegistrar::Request &) {
+                   });
 
         module.reset(new DAccountManageModule());
         module->m_timer.stop();
@@ -294,17 +301,7 @@ TEST_F(TestDAccountManageModuleCalDav, Update_SameServer_UpdatesCredentialAndNam
     RecordProperty("probeCred", probeInfo.credentialRef.toStdString());
     EXPECT_EQ(DCalDavProviderProfile::normalizeServerUrl(probeInfo.serverUrl),
               DCalDavProviderProfile::normalizeServerUrl(validServerUrl()));
-    // 细粒度探针：定位 upsert 拒绝的具体字段
-    RecordProperty("p_acct", std::to_string(probeInfo.accountId.isEmpty()));
-    RecordProperty("p_user", std::to_string(probeInfo.username.isEmpty()));
-    RecordProperty("p_credEmpty", std::to_string(probeInfo.credentialRef.isEmpty()));
-    RecordProperty("p_credValid", std::to_string(
-                       DCalDavCredentialReference::isValid(probeInfo.credentialRef)));
-    {
-        QUrl u(probeInfo.serverUrl);
-        RecordProperty("p_scheme", u.scheme().toStdString());
-        RecordProperty("p_host", u.host().toStdString());
-    }
+
     EXPECT_TRUE(module->updateCalDavAccount(accountID, kProviderQQMail, validServerUrl(),
                                             QStringLiteral("renamed@example.com"),
                                             QStringLiteral("secret-service:/caldav/ut_cred_2"),
