@@ -238,6 +238,25 @@ TEST_F(TestCalendarManager, SetTimeShowTypeWithUpdate)
     EXPECT_EQ(manager->getTimeShowType(), 0);
 }
 
+TEST_F(TestCalendarManager, DisplayTimeFormatTracksShowTypeAndHourPadding)
+{
+    QSignalSpy spy(manager, &CalendarManager::signalTimeDisplayFormatChanged);
+
+    manager->setTimeFormatChanged(0);
+    manager->setTimeShowType(0, false);
+    EXPECT_EQ(manager->getDisplayTimeFormat(), QStringLiteral("h:mm"));
+
+    manager->setTimeShowType(1, false);
+    EXPECT_EQ(manager->getDisplayTimeFormat(), QStringLiteral("AP h:mm"));
+
+    manager->setTimeFormatChanged(1);
+    EXPECT_EQ(manager->getDisplayTimeFormat(), QStringLiteral("AP hh:mm"));
+
+    manager->setTimeShowType(0, false);
+    EXPECT_EQ(manager->getDisplayTimeFormat(), QStringLiteral("hh:mm"));
+    EXPECT_EQ(spy.count(), 3);
+}
+
 // addShowWidget / removeShowWidget / getShowWidget / getShowWidgetSize
 TEST_F(TestCalendarManager, AddRemoveShowWidget)
 {

@@ -5,6 +5,7 @@
 #include "scheduleRemindWidget.h"
 #include "constants.h"
 #include "commondef.h"
+#include "units.h"
 #include "dataManage/accountmanager.h"
 #include "dataManage/accountitem.h"
 #include "daccount.h"
@@ -420,7 +421,7 @@ void CenterWidget::paintEvent(QPaintEvent *e)
     painter.setPen(pen);
     painter.setFont(timeFont);
     QString timestr;
-    timestr = m_ScheduleInfo->dtStart().toLocalTime().time().toString(m_timeFormat);
+    timestr = timeToString(m_ScheduleInfo->dtStart().toLocalTime().time(), m_timeFormat);
 
     QFontMetrics metrics(timeFont);
     if (m_ScheduleInfo->allDay()) {

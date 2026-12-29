@@ -55,6 +55,7 @@ public:
     void setTimeFormatChanged(int value);
     void setDateFormatChanged(int value);
     QString getTimeFormat() const;
+    QString getDisplayTimeFormat() const;
     void setTimeShowType(int value, bool update = true);
     int getTimeShowType() const;
     QString getDateFormat() const;
@@ -77,6 +78,7 @@ public:
 
 signals:
     void signalTimeFormatChanged(int value);
+    void signalTimeDisplayFormatChanged();
     void signalDateFormatChanged(int value);
     void sigNotifySidebarFirstDayChanged(int value);
 

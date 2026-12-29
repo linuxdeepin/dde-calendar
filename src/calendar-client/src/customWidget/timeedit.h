@@ -53,6 +53,7 @@ public:
     void setSelectItem(const QTime &time);
 public slots:
     void setTimeFormat(int value);
+    void refreshTimeFormat();
     //焦点获取效果绘制
     void slotFocusDraw(bool showFocus);
 

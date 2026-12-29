@@ -7,6 +7,8 @@
 
 #include <QString>
 #include <QDateTime>
+#include <QTime>
+#include <QLocale>
 #include <QMap>
 #include <QStringList>
 #include <QDir>
@@ -39,6 +41,15 @@ QDateTime dtFromString(const QString &st);
 
 QString dateToString(const QDate &date);
 QDate dateFromString(const QString &date);
+QString timeToString(const QTime &time,
+                     const QString &format,
+                     const QLocale &locale = QLocale());
+QTime timeFromString(const QString &time,
+                     const QString &format,
+                     const QLocale &locale = QLocale());
+QString dateTimeToString(const QDateTime &dateTime,
+                         const QString &format,
+                         const QLocale &locale = QLocale());
 
 //获取新数据库路径
 QString getDBPath();

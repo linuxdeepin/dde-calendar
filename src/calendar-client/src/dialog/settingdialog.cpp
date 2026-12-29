@@ -1041,11 +1041,8 @@ void CSettingDialog::updateSyncStatusDisplay(const QString &datetime,
     m_syncSpinner->hide();
 
     QString dtstr;
-    if (gCalendarManager->getTimeShowType()) {
-        dtstr = dtFromString(datetime).toString("yyyy/MM/dd ap hh:mm");
-    } else {
-        dtstr = dtFromString(datetime).toString("yyyy/MM/dd hh:mm");
-    }
+    const QString dateTimeFormat = QStringLiteral("yyyy/MM/dd ") + gCalendarManager->getDisplayTimeFormat();
+    dtstr = dateTimeToString(dtFromString(datetime), dateTimeFormat);
 
     m_syncTimeLabel->setText(tr("Last sync time"));
     const bool failed = state != DAccount::Sync_Normal;

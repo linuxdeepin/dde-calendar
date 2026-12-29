@@ -71,6 +71,21 @@ QString dateToString(const QDate &date)
     return date.toString("yyyy-MM-dd");
 }
 
+QString timeToString(const QTime &time, const QString &format, const QLocale &locale)
+{
+    return locale.toString(time, format);
+}
+
+QTime timeFromString(const QString &time, const QString &format, const QLocale &locale)
+{
+    return locale.toTime(time, format);
+}
+
+QString dateTimeToString(const QDateTime &dateTime, const QString &format, const QLocale &locale)
+{
+    return locale.toString(dateTime, format);
+}
+
 bool isChineseEnv()
 {
     // qCDebug(CommonLogger) << "Checking for Chinese environment.";
@@ -197,4 +212,3 @@ bool isCommunityEdition()
     qCDebug(CommonLogger) << "Is community edition (Deepin):" << cachedResult;
     return cachedResult;
 }
-
