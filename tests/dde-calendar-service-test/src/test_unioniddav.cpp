@@ -73,6 +73,7 @@
 #include <QTimer>
 #include <QThread>
 #include <QDateTime>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QSignalSpy>
 #include <QFile>
@@ -778,7 +779,11 @@ TEST(SyncStackDownloadUidData, OpenFails)
 TEST(SyncStackDownloadUidData, Success_InitData)
 {
     SyncStack stack("acct1", "acctname", 0, DDataSyncBase::Sync_Download);
-    QString tmpPath = QString("/tmp/ut_sync_%1.db").arg(QDateTime::currentMSecsSinceEpoch());
+    // CI 节点（Gerrit-unittest-check #1896/#1899）上 sqlite 直接在 /tmp 下
+    // 创建 .db 文件会 open 失败，改用保证可写的 QTemporaryDir 承载
+    QTemporaryDir tmpDir;
+    ASSERT_TRUE(tmpDir.isValid());
+    QString tmpPath = tmpDir.filePath(QStringLiteral("ut_sync.db"));
     g_stub_dl_retval = true;
     g_stub_dl_filepath = tmpPath;
 
@@ -794,7 +799,7 @@ TEST(SyncStackDownloadUidData, Success_InitData)
     EXPECT_TRUE(isInit);
 
     cleanupConnection(stack.dbname_sync_thread);
-    QFile::remove(tmpPath);
+    // 目录由 QTemporaryDir RAII 清理
 }
 
 // ── DUIDSynDataPrivate ────────────────────────────────────────────────────────
