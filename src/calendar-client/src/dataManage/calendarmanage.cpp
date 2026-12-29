@@ -155,12 +155,18 @@ void CalendarManager::setTimeFormatChanged(int value)
 {
     qCDebug(ClientLogger) << "Setting time format to value:" << value;
     // value = 0/1,对应的时间格式不对
+    QString timeFormat;
     if (value == 0) {
-        m_timeFormat = "h:mm";
+        timeFormat = "h:mm";
     } else {
-        m_timeFormat = "hh:mm";
+        timeFormat = "hh:mm";
     }
+    const bool changed = m_timeFormat != timeFormat;
+    m_timeFormat = timeFormat;
     updateData();
+    if (changed) {
+        emit signalTimeDisplayFormatChanged();
+    }
 }
 
 void CalendarManager::setDateFormatChanged(int value)
@@ -206,12 +212,21 @@ QString CalendarManager::getTimeFormat() const
     return m_timeFormat;
 }
 
+QString CalendarManager::getDisplayTimeFormat() const
+{
+    return (m_timeShowType ? QStringLiteral("AP ") : QString()) + m_timeFormat;
+}
+
 void CalendarManager::setTimeShowType(int value, bool update)
 {
     qCDebug(ClientLogger) << "Setting time show type to:" << value << "update:" << update;
+    const bool changed = m_timeShowType != value;
     m_timeShowType = value;
     if (update) {
         updateData();
+    }
+    if (changed) {
+        emit signalTimeDisplayFormatChanged();
     }
 }
 

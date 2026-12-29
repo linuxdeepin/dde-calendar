@@ -11,11 +11,12 @@
 
 DCalendarDDialog::DCalendarDDialog(QWidget *parent)
     : DDialog(parent)
-    , m_timeFormat(CalendarManager::getInstance()->getTimeFormat())
+    , m_timeFormat(CalendarManager::getInstance()->getDisplayTimeFormat())
     , m_dateFormat(CalendarManager::getInstance()->getDateFormat())
 {
     qCDebug(ClientLogger) << "DCalendarDDialog constructor";
-    connect(CalendarManager::getInstance(), &CalendarManager::signalTimeFormatChanged, this, &DCalendarDDialog::setTimeFormat);
+    connect(CalendarManager::getInstance(), &CalendarManager::signalTimeDisplayFormatChanged,
+            this, &DCalendarDDialog::refreshTimeFormat);
     connect(CalendarManager::getInstance(), &CalendarManager::signalDateFormatChanged, this, &DCalendarDDialog::setDateFormat);
     //获取ddialog的标题栏
     DTitlebar *titlebar = findChild<DTitlebar *>();
@@ -77,11 +78,14 @@ void DCalendarDDialog::updateDateTimeFormat()
 void DCalendarDDialog::setTimeFormat(int value)
 {
     qCDebug(ClientLogger) << "Setting time format with value:" << value;
-    if (value) {
-        m_timeFormat = "hh:mm";
-    } else {
-        m_timeFormat = "h:mm";
-    }
+    m_timeFormat = value ? QStringLiteral("hh:mm") : QStringLiteral("h:mm");
+    qCDebug(ClientLogger) << "Time format set to:" << m_timeFormat;
+    updateDateTimeFormat();
+}
+
+void DCalendarDDialog::refreshTimeFormat()
+{
+    m_timeFormat = CalendarManager::getInstance()->getDisplayTimeFormat();
     qCDebug(ClientLogger) << "Time format set to:" << m_timeFormat;
     updateDateTimeFormat();
 }

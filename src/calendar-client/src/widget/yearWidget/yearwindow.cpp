@@ -508,7 +508,7 @@ void CYearWindow::updateShowDate(const bool isUpdateBar)
 {
     // qCDebug(ClientLogger) << "Updating show date, isUpdateBar:" << isUpdateBar;
     Q_UNUSED(isUpdateBar);
-    m_scheduleView->setTimeFormat((m_calendarManager->getTimeShowType()?"AP ":"") + m_calendarManager->getTimeFormat());
+    m_scheduleView->setTimeFormat(m_calendarManager->getDisplayTimeFormat());
     m_yearWidget->setShowDate(getSelectDate());
 }
 

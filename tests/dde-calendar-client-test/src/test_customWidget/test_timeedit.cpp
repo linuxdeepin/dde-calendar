@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "test_timeedit.h"
+#include "calendarmanage.h"
+
+#include <QLocale>
 
 // 无头（offscreen/minimal）平台下弹窗/焦点/动画类用例会崩溃或卡死，跳过；
 // 真实图形会话（如 CI 桌面环境）下正常执行。
@@ -45,6 +48,28 @@ TEST_F(test_timeedit, setTimeFormat)
 {
     mTimeEdit->setTimeFormat(1);
     mTimeEdit->setTimeFormat(0);
+}
+
+TEST_F(test_timeedit, followsTimeShowTypeAndUsesChinesePeriod)
+{
+    const QLocale previousLocale;
+    QLocale::setDefault(QLocale(QLocale::Chinese, QLocale::China));
+
+    CalendarManager *manager = CalendarManager::getInstance();
+    const int previousShowType = manager->getTimeShowType();
+    manager->setTimeFormatChanged(0);
+    manager->setTimeShowType(1, false);
+
+    mTimeEdit->setTime(QTime(13, 5));
+    EXPECT_EQ(mTimeEdit->m_timeEdit->getLineEdit()->text(), QStringLiteral("下午 1:05"));
+    EXPECT_EQ(mTimeEdit->getTime(), QTime(13, 5));
+
+    manager->setTimeShowType(0, false);
+    EXPECT_EQ(mTimeEdit->m_timeEdit->getLineEdit()->text(), QStringLiteral("13:05"));
+    EXPECT_EQ(mTimeEdit->getTime(), QTime(13, 5));
+
+    manager->setTimeShowType(previousShowType, false);
+    QLocale::setDefault(previousLocale);
 }
 
 //slotFocusDraw

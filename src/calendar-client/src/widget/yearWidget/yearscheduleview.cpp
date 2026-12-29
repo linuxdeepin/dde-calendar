@@ -4,6 +4,7 @@
 
 #include "yearscheduleview.h"
 #include "commondef.h"
+#include "units.h"
 
 #include "scheduledlg.h"
 #include "scheduledatamanage.h"
@@ -350,7 +351,7 @@ void CYearScheduleView::paintItem(QPainter &painter, DSchedule::Ptr info, int in
                 if (m_currentDate > info->dtStart().date()) {
                     str = tr("All Day");
                 } else {
-                    str = info->dtStart().toLocalTime().time().toString(m_timeFormat);
+                    str = timeToString(info->dtStart().toLocalTime().time(), m_timeFormat);
                 }
             }
             painter.drawText(QRect(width() - 70, bHeight, 57, labelheight - 2), Qt::AlignRight | Qt::AlignVCenter, str);

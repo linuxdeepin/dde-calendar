@@ -37,6 +37,7 @@ private:
     void splitText(QFont font, int w, int h, QString str, QStringList &listStr, QFontMetrics &fontM);
 private slots:
     void timeFormatChanged(int value);
+    void timeDisplayFormatChanged();
 private:
     //绘制item显示效果
     void paintBackground(QPainter *painter, const QRectF &rect, const bool isPixMap = false) override;

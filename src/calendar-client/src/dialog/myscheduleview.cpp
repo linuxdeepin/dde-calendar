@@ -285,8 +285,8 @@ void CMyScheduleView::updateDateTimeFormat()
         } else {
             const QDateTime localStart = m_scheduleInfo->dtStart().toLocalTime();
             const QDateTime localEnd = m_scheduleInfo->dtEnd().toLocalTime();
-            beginName = getDataByFormat(localStart.date(), m_dateFormat) + " " + localStart.time().toString(m_timeFormat);
-            endName = getDataByFormat(localEnd.date(), m_dateFormat) + " " + localEnd.time().toString(m_timeFormat);
+            beginName = getDataByFormat(localStart.date(), m_dateFormat) + " " + timeToString(localStart.time(), m_timeFormat);
+            endName = getDataByFormat(localEnd.date(), m_dateFormat) + " " + timeToString(localEnd.time(), m_timeFormat);
             showTime = beginName + " ~ " + endName;
             qCDebug(ClientLogger) << "Time-specific schedule:" << showTime;
         }

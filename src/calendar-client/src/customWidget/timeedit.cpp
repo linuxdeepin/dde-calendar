@@ -4,9 +4,11 @@
 
 #include "timeedit.h"
 #include "commondef.h"
+#include "units.h"
 
 #include <QEvent>
 #include <QFocusEvent>
+#include <QLocale>
 #include <QPainter>
 
 #include <QVBoxLayout>
@@ -17,7 +19,7 @@ const int viewContainerMaxHeight = 305;
 
 CTimeEdit::CTimeEdit(QWidget *parent)
     : DComboBox(parent)
-    , m_timeFormat(CalendarManager::getInstance()->getTimeFormat())
+    , m_timeFormat(CalendarManager::getInstance()->getDisplayTimeFormat())
     , m_timeEdit(new CCustomTimeEdit())
     , m_hasFocus(false)
     , m_miniTime(QTime(0, 0, 0))
@@ -46,7 +48,7 @@ void CTimeEdit::setTime(const QTime &time)
     qCDebug(ClientLogger) << "Setting time:" << time.toString();
     m_time = time;
     setSelectItem(m_time);
-    m_timeEdit->getLineEdit()->setText(time.toString(m_timeFormat));
+    m_timeEdit->setTime(time);
 }
 
 QTime CTimeEdit::getTime()
@@ -54,7 +56,7 @@ QTime CTimeEdit::getTime()
     //获取显示的text
     QString timetext = m_timeEdit->getLineEdit()->displayText();
     //将text转换为时间
-    m_time = QTime::fromString(timetext, m_timeFormat);
+    m_time = timeFromString(timetext, m_timeFormat);
     qCDebug(ClientLogger) << "Getting time:" << m_time.toString();
     return m_time;
 }
@@ -87,7 +89,7 @@ void CTimeEdit::updateListItem(bool isShowTimeInterval)
         } else {
             timeIntervalStr = "";
         }
-        QString userData = topTimer.addSecs(i * 30 * 60).toString(m_timeFormat);
+        QString userData = timeToString(topTimer.addSecs(i * 30 * 60), m_timeFormat);
         QString showStr = userData + timeIntervalStr;
         addItem(showStr, userData);
     }
@@ -97,16 +99,25 @@ void CTimeEdit::updateListItem(bool isShowTimeInterval)
 void CTimeEdit::setTimeFormat(int value)
 {
     qCDebug(ClientLogger) << "Setting time format value:" << value;
+    QTime editCurrentTime = getTime();
+    m_timeFormat = value ? QStringLiteral("hh:mm") : QStringLiteral("h:mm");
+    m_timeEdit->setLocale(QLocale());
+    updateListItem(m_isShowTimeInterval);
+    m_timeEdit->setDisplayFormat(m_timeFormat);
+    setTime(editCurrentTime);
+}
+
+void CTimeEdit::refreshTimeFormat()
+{
+    const QString timeFormat = CalendarManager::getInstance()->getDisplayTimeFormat();
+    if (timeFormat == m_timeFormat) {
+        return;
+    }
+
     //获取edit的当前时间
     QTime editCurrentTime = getTime();
-    //根据value值,设置时间显示格式
-    if (value) {
-        qCDebug(ClientLogger) << "Setting 24-hour format";
-        m_timeFormat = "hh:mm";
-    } else {
-        qCDebug(ClientLogger) << "Setting 12-hour format";
-        m_timeFormat = "h:mm";
-    }
+    m_timeFormat = timeFormat;
+    m_timeEdit->setLocale(QLocale());
     //先更新列表信息，更新列表信息后再设置编辑框显示时间
     updateListItem(m_isShowTimeInterval);
     m_timeEdit->setDisplayFormat(m_timeFormat);
@@ -129,7 +140,7 @@ void CTimeEdit::setSelectItem(const QTime &time)
     int diff = 24 * 60 * 60 * 1000;
     for (int i = 0 ; i < count(); ++i) {
         QVariant &&userData = itemData(i);
-        QTime &&listTime = QTime::fromString(userData.toString(), m_timeFormat);
+        QTime &&listTime = timeFromString(userData.toString(), m_timeFormat);
         int &&timeDiff = qAbs(listTime.msecsTo(time));
         //获取时间差较小的值
         //如果时间小于第一项的时间则不算统计，
@@ -183,6 +194,7 @@ void CTimeEdit::initUI()
     this->setCompleter(nullptr);
     //设置edit的宽度
     m_timeEdit->getLineEdit()->setFixedWidth(100);
+    m_timeEdit->setLocale(QLocale());
     m_timeEdit->setDisplayFormat(m_timeFormat);
     updateListItem(m_isShowTimeInterval);
     setLineEdit(m_timeEdit->getLineEdit());
@@ -193,8 +205,8 @@ void CTimeEdit::initUI()
 void CTimeEdit::initConnection()
 {
     qCDebug(ClientLogger) << "Initializing connections";
-    connect(CalendarManager::getInstance(), &CalendarManager::signalTimeFormatChanged, this,
-            &CTimeEdit::setTimeFormat);
+    connect(CalendarManager::getInstance(), &CalendarManager::signalTimeDisplayFormatChanged, this,
+            &CTimeEdit::refreshTimeFormat);
     connect(m_timeEdit, &CCustomTimeEdit::signalUpdateFocus, this, &CTimeEdit::slotFocusDraw);
     connect(m_timeEdit->getLineEdit(), &QLineEdit::editingFinished, this,
             &CTimeEdit::slotEditingFinished);

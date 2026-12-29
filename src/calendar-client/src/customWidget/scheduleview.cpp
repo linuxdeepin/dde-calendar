@@ -12,6 +12,7 @@
 #include "calendarmanage.h"
 #include "calendarglobalenv.h"
 #include "commondef.h"
+#include "units.h"
 
 #include <DPalette>
 #include <DHorizontalLine>
@@ -36,11 +37,19 @@ static bool containsScheduleInstance(const DSchedule::List &schedules, const DSc
 
 static int hourTextWidth = 50;
 static int hourTextHeight = 20;
+
+static QString timeAxisLabel(const QTime &time, const QString &timeFormat)
+{
+    const QString format = timeFormat.contains(QStringLiteral("AP"), Qt::CaseInsensitive)
+        ? QStringLiteral("AP h 时") : timeFormat;
+    return timeToString(time, format);
+}
+
 CScheduleView::CScheduleView(QWidget *parent, ScheduleViewPos viewType)
     : DFrame(parent)
     , m_viewPos(viewType)
     , m_touchGesture(this)
-    , m_timeFormat(CalendarManager::getInstance()->getTimeFormat())
+    , m_timeFormat(CalendarManager::getInstance()->getDisplayTimeFormat())
 {
     qCDebug(ClientLogger) << "Creating CScheduleView with viewType:" << viewType;
     initUI();
@@ -241,7 +250,7 @@ void CScheduleView::paintEvent(QPaintEvent *event)
                 painter.drawText(
                     QRect((m_leftMargin - hourTextWidth) / 2 - 5, m_topMargin - 8 + m_vPos[i],
                           hourTextWidth, hourTextHeight),
-                    Qt::AlignCenter, QTime(m_vHours[i], 0).toString(m_timeFormat.contains("AP") ? "AP h 时" : m_timeFormat));
+                    Qt::AlignCenter, timeAxisLabel(QTime(m_vHours[i], 0), m_timeFormat));
             }
             painter.restore();
         } else {
@@ -265,7 +274,7 @@ void CScheduleView::paintEvent(QPaintEvent *event)
                 painter.drawText(
                     QRect((m_leftMargin - hourTextWidth) / 2 - 5, m_topMargin - 8 + m_vPos[i],
                           hourTextWidth, hourTextHeight),
-                    Qt::AlignCenter, QTime(m_vHours[i], 0).toString(m_timeFormat.contains("AP") ? "AP h 时" : m_timeFormat));
+                    Qt::AlignCenter, timeAxisLabel(QTime(m_vHours[i], 0), m_timeFormat));
             }
             painter.restore();
 
@@ -274,7 +283,7 @@ void CScheduleView::paintEvent(QPaintEvent *event)
                 painter.save();
                 painter.setFont(font);
                 painter.setPen(m_currenttimecolor);
-                QString str = QTime::currentTime().toString(m_timeFormat);
+                QString str = timeToString(QTime::currentTime(), m_timeFormat);
                 painter.drawText(QRect((m_leftMargin - hourTextWidth) / 2 - 5,
                                        m_topMargin - 8 + m_vPos[m_vPos.count() - 1], hourTextWidth + 1,
                                        hourTextHeight),
@@ -299,7 +308,7 @@ void CScheduleView::paintEvent(QPaintEvent *event)
                 painter.drawText(
                     QRect((m_leftMargin - hourTextWidth) / 2 - 5, m_topMargin - 8 + m_vPos[i],
                           hourTextWidth + 2, hourTextHeight),
-                    Qt::AlignCenter, QTime(m_vHours[i], 0).toString(m_timeFormat));
+                    Qt::AlignCenter, timeToString(QTime(m_vHours[i], 0), m_timeFormat));
             }
             painter.restore();
         } else {
@@ -327,7 +336,7 @@ void CScheduleView::paintEvent(QPaintEvent *event)
                 painter.drawText(
                     QRect((m_leftMargin - hourTextWidth) / 2 - 5, m_topMargin - 8 + m_vPos[i],
                           hourTextWidth + 2, hourTextHeight),
-                    Qt::AlignCenter, QTime(m_vHours[i], 0).toString(m_timeFormat));
+                    Qt::AlignCenter, timeToString(QTime(m_vHours[i], 0), m_timeFormat));
             }
             painter.restore();
 
@@ -335,7 +344,7 @@ void CScheduleView::paintEvent(QPaintEvent *event)
                 painter.save();
                 painter.setFont(font);
                 painter.setPen(m_currenttimecolor);
-                QString str = QTime::currentTime().toString(m_timeFormat);
+                QString str = timeToString(QTime::currentTime(), m_timeFormat);
 
                 if (m_topMargin - 8 + m_vPos[m_vPos.count() - 1] >= m_topMargin)
                     painter.drawText(QRect((m_leftMargin - hourTextWidth) / 2 - 5,

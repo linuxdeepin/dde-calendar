@@ -7,6 +7,7 @@
 #include "scheduledatamanage.h"
 #include "calendarmanage.h"
 #include "commondef.h"
+#include "units.h"
 
 #include <DFontSizeManager>
 
@@ -27,11 +28,12 @@ CScheduleItem::CScheduleItem(QRectF rect, QGraphicsItem *parent, int type)
     , m_type(type)
     , m_totalNum(0)
     , m_transparentcolor("#000000")
-    , m_timeFormat(CalendarManager::getInstance()->getTimeFormat())
+    , m_timeFormat(CalendarManager::getInstance()->getDisplayTimeFormat())
 {
     qCDebug(ClientLogger) << "CScheduleItem constructor - rect:" << rect << "type:" << type;
     m_transparentcolor.setAlphaF(0.05);
-    connect(CalendarManager::getInstance(), &CalendarManager::signalTimeFormatChanged, this, &CScheduleItem::timeFormatChanged);
+    connect(CalendarManager::getInstance(), &CalendarManager::signalTimeDisplayFormatChanged,
+            this, &CScheduleItem::timeDisplayFormatChanged);
 }
 
 CScheduleItem::~CScheduleItem()
@@ -159,11 +161,13 @@ void CScheduleItem::splitText(QFont font, int w, int h, QString str, QStringList
 void CScheduleItem::timeFormatChanged(int value)
 {
     qCDebug(ClientLogger) << "CScheduleItem::timeFormatChanged - value:" << value;
-    if (value) {
-        m_timeFormat = "hh:mm";
-    } else {
-        m_timeFormat = "h:mm";
-    }
+    m_timeFormat = value ? QStringLiteral("hh:mm") : QStringLiteral("h:mm");
+    update();
+}
+
+void CScheduleItem::timeDisplayFormatChanged()
+{
+    m_timeFormat = CalendarManager::getInstance()->getDisplayTimeFormat();
     update();
 }
 
@@ -284,7 +288,7 @@ void CScheduleItem::paintBackground(QPainter *painter, const QRectF &rect, const
             painter->setPen(gdColor.orginalColor);
 
             QTime stime = m_vScheduleInfo->dtStart().toLocalTime().time();
-            QString str = stime.toString((CalendarManager::getInstance()->getTimeShowType() ? "AP " : "") + m_timeFormat);
+            QString str = timeToString(stime, m_timeFormat);
             // qCDebug(ClientLogger) << "Start time text:" << str;
             QFontMetrics fontMetrics(font);
             qreal drawTextWidth = rect.width() - m_offset * 2;

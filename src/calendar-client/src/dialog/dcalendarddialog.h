@@ -24,6 +24,7 @@ signals:
 
 public slots:
     void setTimeFormat(int value);
+    void refreshTimeFormat();
     void setDateFormat(int value);
 protected:
     QString m_timeFormat = "hh:mm";
