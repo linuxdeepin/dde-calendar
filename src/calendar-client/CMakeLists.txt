@@ -17,6 +17,7 @@ set(APP_BIN_NAME "dde-calendar")
 set(APP_DESKTOP "${APP_RES_DIR}/dde-calendar.desktop")
 set(APP_QRC "${APP_RES_DIR}/resources.qrc")
 set(APP_SERVICE_IN "${APP_RES_DIR}/dbus/com.deepin.Calendar.service.in")
+set(APP_SHORTCUT_SERVICE_IN "${APP_RES_DIR}/dbus/org.deepin.calendar.Shortcut.service.in")
 
 project(${APP_BIN_NAME})
 
@@ -91,6 +92,7 @@ target_link_libraries(${PROJECT_NAME}
 set(EXEC_DDE_CALENDAR "${CMAKE_INSTALL_FULL_BINDIR}/${APP_BIN_NAME}" CACHE STRING "Command to execute dde-calendar")
 
 configure_file(${APP_SERVICE_IN} ${CMAKE_CURRENT_BINARY_DIR}/dbus/com.deepin.Calendar.service @ONLY)
+configure_file(${APP_SHORTCUT_SERVICE_IN} ${CMAKE_CURRENT_BINARY_DIR}/dbus/org.deepin.calendar.Shortcut.service @ONLY)
 
 # Install files
 install(TARGETS dde-calendar DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -99,4 +101,13 @@ install(DIRECTORY ${APP_RES_DIR}/dde-calendar
     DESTINATION ${CMAKE_INSTALL_DATADIR}/deepin-manual/manual-assets/application/)
 install(FILES ${APP_DESKTOP} DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/dbus/com.deepin.Calendar.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/dbus/org.deepin.calendar.Shortcut.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
 install(FILES assets/org.deepin.calendar.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+
+# 快捷键配置文件（dde-services DSG config 格式）
+# DSG config JSON 安装到 /usr/share/dsg/configs/org.deepin.dde.keybinding/
+install(DIRECTORY ${APP_RES_DIR}/conf/shortcut/org.deepin.dde.keybinding.shortcut.calendar-quick-add
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/dsg/configs/org.deepin.dde.keybinding)
+# INI 注册文件安装到 /usr/share/deepin/org.deepin.dde.keybinding/
+install(FILES ${APP_RES_DIR}/conf/shortcut/org.deepin.dde.calendar.ini
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/deepin/org.deepin.dde.keybinding)
