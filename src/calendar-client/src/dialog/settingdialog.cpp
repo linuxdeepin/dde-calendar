@@ -15,11 +15,17 @@
 #include "calendarmanage.h"
 #include "caldavaccountdialog.h"
 #include "units.h"
+#include "schedulemanager.h"
+#include "configsettings.h"
 
 #include <QSpacerItem>
 #include <QAction>
 #include <QCheckBox>
+#include <QEvent>
 #include <QLabel>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPen>
 #include <QMenu>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -30,6 +36,9 @@
 
 #include <DBackgroundGroup>
 #include <DComboBox>
+#include <DPaletteHelper>
+#include <DStyle>
+#include <DSwitchButton>
 #include <DSysInfo>
 #include <DSettingsGroup>
 #include <DSettingsOption>
@@ -143,6 +152,7 @@ static CalendarSettingSetting setting_general = {
                 { "firstday", QObject::tr("First day of week"), "FirstDayofWeek", "", "Sunday" },
                 { "time", QObject::tr("Time"), "Time", "" },
                 { "control-center-button", "", "ControlCenterLink", "" },
+                { "showFestivalSchedule", QObject::tr("Show holiday schedules"), "FestivalScheduleRow", "true", QObject::tr("Show holiday schedules") },
             },
         },
     }
@@ -177,6 +187,7 @@ void CSettingDialog::initView()
     widgetFactory()->registerWidget("FirstDayofWeek",     std::bind(&CSettingDialog::createFirstDayofWeekWidget,  this, std::placeholders::_1));
     widgetFactory()->registerWidget("Time",               std::bind(&CSettingDialog::createTimeTypeWidget,        this, std::placeholders::_1));
     widgetFactory()->registerWidget("ControlCenterLink",  std::bind(&CSettingDialog::createControlCenterLink,     this, std::placeholders::_1));
+    widgetFactory()->registerWidget("FestivalScheduleRow", std::bind(&CSettingDialog::createFestivalScheduleRow, this, std::placeholders::_1));
     widgetFactory()->registerWidget("AccountCombobox",    std::bind(&CSettingDialog::createAccountCombobox,       this, std::placeholders::_1));
     widgetFactory()->registerWidget("JobTypeListView",    std::bind(&CSettingDialog::createJobTypeListView,       this, std::placeholders::_1));
     widgetFactory()->registerWidget("CalDavAccountList",  std::bind(&CSettingDialog::createCalDavAccountListWidget, this, std::placeholders::_1));
@@ -201,6 +212,17 @@ void CSettingDialog::initView()
     setObjectName("SettingDialog");
     updateSettings(settings);
     setFixedWidth(width() + kSettingsDialogWidthIncrease);
+
+    //初始化节假日日程开关值
+    settings->setOption("setting_general.general.showFestivalSchedule",
+                        gSetting->getShowFestivalSchedule());
+    //非中文环境隐藏节假日日程开关所在整行
+    if (!isChineseEnv() && m_festivalScheduleRow) {
+        m_festivalScheduleRow->setVisible(false);
+        if (QWidget *rowWrapper = m_festivalScheduleRow->parentWidget()) {
+            rowWrapper->setVisible(false);
+        }
+    }
 
     //恢复默认设置按钮不显示
     setResetVisible(false);
@@ -502,6 +524,119 @@ protected:
     {
         event->ignore();
     }
+};
+
+class FestivalScheduleRow final : public QWidget
+{
+public:
+    explicit FestivalScheduleRow(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("FestivalScheduleRow"));
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    }
+
+    void setSwitch(DSwitchButton *switchButton)
+    {
+        m_switch = switchButton;
+        if (m_switch) {
+            m_switch->installEventFilter(this);
+        }
+    }
+
+protected:
+    bool event(QEvent *event) override
+    {
+        if (event->type() == QEvent::ParentChange) {
+            if (m_focusFrameWidget) {
+                m_focusFrameWidget->removeEventFilter(this);
+            }
+            m_focusFrameWidget = parentWidget();
+            if (m_focusFrameWidget) {
+                m_focusFrameWidget->installEventFilter(this);
+            }
+        }
+        return QWidget::event(event);
+    }
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == m_switch
+            && (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut)) {
+            if (m_focusFrameWidget) {
+                m_focusFrameWidget->update();
+            }
+            return false;
+        }
+        if (watched == m_focusFrameWidget && event->type() == QEvent::Paint) {
+            paintFocusFrame(m_focusFrameWidget);
+            return false;
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton) {
+            m_pressed = true;
+            event->accept();
+            return;
+        }
+        QWidget::mousePressEvent(event);
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton && m_pressed) {
+            m_pressed = false;
+            if (rect().contains(event->pos()) && m_switch) {
+                m_switch->click();
+                event->accept();
+                return;
+            }
+        }
+        QWidget::mouseReleaseEvent(event);
+    }
+
+private:
+    void paintFocusFrame(QWidget *target)
+    {
+        if (!target || !m_switch || !m_switch->hasFocus()) {
+            return;
+        }
+
+        const QPalette palette = DPaletteHelper::instance()->palette(target);
+        const QColor focusColor = palette.color(QPalette::Highlight);
+        if (!focusColor.isValid()) {
+            return;
+        }
+
+        int borderWidth = DStyle::pixelMetric(target->style(), DStyle::PM_FocusBorderWidth, nullptr, target);
+        if (borderWidth <= 0) {
+            borderWidth = 1;
+        }
+        int radius = DStyle::pixelMetric(target->style(), DStyle::PM_FrameRadius, nullptr, target);
+        if (radius < 0) {
+            radius = 6;
+        }
+
+        QPainter painter(target);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QPen pen(focusColor);
+        pen.setWidth(borderWidth);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+
+        const qreal inset = borderWidth / 2.0;
+        painter.drawRoundedRect(QRectF(target->rect()).adjusted(inset, inset, -inset, -inset),
+                                radius,
+                                radius);
+    }
+
+private:
+    DSwitchButton *m_switch = nullptr;
+    QWidget *m_focusFrameWidget = nullptr;
+    bool m_pressed = false;
 };
 
 } // namespace
@@ -1334,6 +1469,7 @@ QWidget *CSettingDialog::createControlCenterLink(QObject *obj)
 {
     qCDebug(ClientLogger) << "Creating control center link";
     DLabel *myLabel = new DLabel(tr("Please go to the <a href='/'>Control Center</a> to change system settings"), this);
+    myLabel->setObjectName(QStringLiteral("ControlCenterLink"));
     myLabel->setTextFormat(Qt::RichText);
     myLabel->setFixedHeight(36);
     connect(myLabel, &DLabel::linkActivated, this, [this]{
@@ -1343,6 +1479,7 @@ QWidget *CSettingDialog::createControlCenterLink(QObject *obj)
         this->m_controlCenterProxy->ShowPage(datePage);
     });
     auto w = new QWidget(this);
+    w->setObjectName(QStringLiteral("ControlCenterLinkRow"));
     QHBoxLayout *layout = new QHBoxLayout(w);
     layout->setContentsMargins(0, 0, 10, 0);
     layout->setSpacing(0);
@@ -1351,4 +1488,65 @@ QWidget *CSettingDialog::createControlCenterLink(QObject *obj)
 
     w->setLayout(layout);
     return w;
+}
+
+QWidget *CSettingDialog::createFestivalScheduleRow(QObject *obj)
+{
+    Q_UNUSED(obj);
+
+    auto *row = new FestivalScheduleRow(this);
+    auto *title = new DLabel(QObject::tr("Show holiday schedules"), row);
+    title->setObjectName(QStringLiteral("FestivalScheduleTitle"));
+    title->setTextFormat(Qt::PlainText);
+    title->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    DFontSizeManager::instance()->bind(title, DFontSizeManager::T6, QFont::Medium);
+
+    const QString descriptionText = QObject::tr(
+        "Shows the system-provided all-day holiday schedules in views (does not affect the Work/Rest markers in month view).");
+    auto *description = new DLabel(descriptionText, row);
+    description->setObjectName(QStringLiteral("FestivalScheduleDescription"));
+    description->setWordWrap(true);
+    description->setTextFormat(Qt::PlainText);
+    description->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    description->setForegroundRole(Dtk::Gui::DPalette::TextTips);
+    description->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    DFontSizeManager::instance()->bind(description, DFontSizeManager::T8);
+
+    const QString titleText = QObject::tr("Show holiday schedules");
+    m_festivalScheduleSwitch = new DSwitchButton(row);
+    m_festivalScheduleSwitch->setObjectName(QStringLiteral("FestivalScheduleSwitch"));
+    m_festivalScheduleSwitch->setFocusPolicy(Qt::TabFocus);
+    m_festivalScheduleSwitch->setAccessibleName(titleText);
+    m_festivalScheduleSwitch->setAccessibleDescription(descriptionText);
+    m_festivalScheduleSwitch->setText(titleText);
+    m_festivalScheduleSwitch->setChecked(gSetting->getShowFestivalSchedule());
+    connect(m_festivalScheduleSwitch, &DSwitchButton::checkedChanged,
+            this, &CSettingDialog::slotShowFestivalScheduleChanged);
+    row->setSwitch(m_festivalScheduleSwitch);
+
+    auto *textLayout = new QVBoxLayout;
+    textLayout->setContentsMargins(0, 0, 0, 0);
+    textLayout->setSpacing(2);
+
+    textLayout->addWidget(title);
+    textLayout->addWidget(description);
+
+    auto *rowLayout = new QHBoxLayout(row);
+    rowLayout->setContentsMargins(0, 2, 4, 2);
+    rowLayout->setSpacing(16);
+    rowLayout->addLayout(textLayout, 1);
+    rowLayout->addWidget(m_festivalScheduleSwitch, 0, Qt::AlignVCenter | Qt::AlignRight);
+    row->setLayout(rowLayout);
+
+    m_festivalScheduleRow = row;
+    return row;
+}
+
+void CSettingDialog::slotShowFestivalScheduleChanged(bool checked)
+{
+    gSetting->setShowFestivalSchedule(checked);
+    gScheduleManager->slotScheduleUpdate();
+    gScheduleManager->refreshSearchScheduleAfterFilterChange();
+    // 与其他通用配置一致，由 CConfigSettings::setOption 持久化；此处不额外调用 sync()。
 }

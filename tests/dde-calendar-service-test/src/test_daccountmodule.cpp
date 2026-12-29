@@ -572,6 +572,9 @@ TEST_F(TestDAccountModule, GetFestivalSchedule_DateRange_ReturnsList)
     QDateTime dtEnd(QDate(2026, 1, 31), QTime(23, 59, 59));
     DSchedule::List result = module->getFestivalSchedule(dtStart, dtEnd, "");
     EXPECT_NO_FATAL_FAILURE(result.size());
+    for (const DSchedule::Ptr &schedule : result) {
+        EXPECT_TRUE(schedule->isSystemFestival());
+    }
 }
 
 // ---- remindJob (requires DRemindData in DB) ----

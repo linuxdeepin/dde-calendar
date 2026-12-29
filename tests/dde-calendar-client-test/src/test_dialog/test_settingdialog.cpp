@@ -4,10 +4,41 @@
 
 #include "test_settingdialog.h"
 
+#include "configsettings.h"
+#include "units.h"
+
+#include <DSwitchButton>
+#include <QImage>
+#include <QSignalSpy>
+#include <QTest>
+
 // Free function defined in settingdialog.cpp — exposed for unit testing the
 // control-center page-path logic without DBus or dialog construction.
 extern QString controlCenterPagePathForVersion(int majorVersion);
 
+namespace {
+
+void showFestivalScheduleRow(CSettingDialog *dialog)
+{
+    if (!dialog) {
+        return;
+    }
+    dialog->show();
+    dialog->scrollToGroup(QStringLiteral("setting_general.general"));
+
+    auto *row = dialog->findChild<QWidget *>(QStringLiteral("FestivalScheduleRow"));
+    if (row) {
+        if (QWidget *wrapper = row->parentWidget()) {
+            wrapper->setVisible(true);
+        }
+        row->setVisible(true);
+    }
+
+    QCoreApplication::processEvents();
+    QTest::qWait(20);
+}
+
+} // namespace
 
 test_settingdialog::test_settingdialog()
 {
@@ -37,6 +68,216 @@ TEST_F(test_settingdialog, Constructor)
     if (!mConstructed) {
         GTEST_SKIP() << "CSettingDialog constructor requires DBus proxy and global managers (gAccountManager, gCalendarManager, gUosAccountItem)";
     }
+}
+
+TEST_F(test_settingdialog, FestivalScheduleRowShowsTitleDescriptionAndSwitch)
+{
+    if (!mConstructed) {
+        GTEST_SKIP() << "Requires constructed CSettingDialog instance";
+    }
+
+    auto *row = mDialog->findChild<QWidget *>(QStringLiteral("FestivalScheduleRow"));
+    ASSERT_NE(row, nullptr);
+
+    auto *title = row->findChild<QLabel *>(QStringLiteral("FestivalScheduleTitle"));
+    ASSERT_NE(title, nullptr);
+    auto *description = row->findChild<QLabel *>(QStringLiteral("FestivalScheduleDescription"));
+    ASSERT_NE(description, nullptr);
+    auto *switchButton = row->findChild<DSwitchButton *>(QStringLiteral("FestivalScheduleSwitch"));
+    ASSERT_NE(switchButton, nullptr);
+
+    EXPECT_EQ(title->text(), QStringLiteral("Show holiday schedules"));
+    EXPECT_EQ(description->text(),
+              QStringLiteral("Shows the system-provided all-day holiday schedules in views (does not affect the Work/Rest markers in month view)."));
+    EXPECT_TRUE(description->wordWrap());
+    EXPECT_TRUE(switchButton->isCheckable());
+    EXPECT_NE(switchButton->focusPolicy(), Qt::NoFocus);
+    EXPECT_EQ(switchButton->accessibleName(), title->text());
+    EXPECT_EQ(switchButton->accessibleDescription(), description->text());
+    EXPECT_EQ(switchButton->isChecked(), gSetting->getShowFestivalSchedule());
+    EXPECT_EQ(row->findChild<QCheckBox *>(QStringLiteral("FestivalScheduleCheckbox")), nullptr);
+    EXPECT_EQ(row->findChild<QLabel *>(QStringLiteral("FestivalScheduleNewBadge")), nullptr);
+
+    showFestivalScheduleRow(mDialog);
+
+    EXPECT_TRUE(row->isVisible());
+    EXPECT_TRUE(title->isVisibleTo(row));
+    EXPECT_TRUE(description->isVisibleTo(row));
+    EXPECT_TRUE(switchButton->isVisibleTo(row));
+    EXPECT_GT(description->sizeHint().height(), 0);
+
+    const QRect titleRect = title->geometry();
+    const QRect descriptionRect = description->geometry();
+    const QRect switchRect = switchButton->geometry();
+    EXPECT_GE(descriptionRect.top(), titleRect.bottom());
+    EXPECT_GT(switchRect.left(), descriptionRect.right());
+    EXPECT_GT(switchRect.left(), titleRect.right());
+
+    auto *firstDayCombo = mDialog->findChild<QComboBox *>(QStringLiteral("FirstDayofWeekCombobox"));
+    auto *timeCombo = mDialog->findChild<QComboBox *>(QStringLiteral("TimeTypeCombobox"));
+    ASSERT_NE(firstDayCombo, nullptr);
+    ASSERT_NE(timeCombo, nullptr);
+
+    const auto findRowWrapperWithLabel = [](QWidget *combo) -> QWidget * {
+        QWidget *widget = combo ? combo->parentWidget() : nullptr;
+        while (widget) {
+            if (widget->findChild<QLabel *>()) {
+                return widget;
+            }
+            widget = widget->parentWidget();
+        }
+        return nullptr;
+    };
+
+    QWidget *firstDayWrapper = findRowWrapperWithLabel(firstDayCombo);
+    QWidget *timeWrapper = findRowWrapperWithLabel(timeCombo);
+    ASSERT_NE(firstDayWrapper, nullptr);
+    ASSERT_NE(timeWrapper, nullptr);
+    auto *firstDayLabel = firstDayWrapper->findChild<QLabel *>();
+    auto *timeLabel = timeWrapper->findChild<QLabel *>();
+    ASSERT_NE(firstDayLabel, nullptr);
+    ASSERT_NE(timeLabel, nullptr);
+
+    const int holidayTitleX = title->mapTo(mDialog, QPoint(0, 0)).x();
+    EXPECT_EQ(holidayTitleX, firstDayLabel->mapTo(mDialog, QPoint(0, 0)).x());
+    EXPECT_EQ(holidayTitleX, timeLabel->mapTo(mDialog, QPoint(0, 0)).x());
+}
+
+TEST_F(test_settingdialog, FestivalScheduleRowFocusBorderFollowsKeyboardFocus)
+{
+    if (!mConstructed) {
+        GTEST_SKIP() << "Requires constructed CSettingDialog instance";
+    }
+
+    auto *row = mDialog->findChild<QWidget *>(QStringLiteral("FestivalScheduleRow"));
+    ASSERT_NE(row, nullptr);
+    auto *switchButton = row->findChild<DSwitchButton *>(QStringLiteral("FestivalScheduleSwitch"));
+    ASSERT_NE(switchButton, nullptr);
+
+    showFestivalScheduleRow(mDialog);
+    QWidget *focusFrame = row->parentWidget();
+    ASSERT_NE(focusFrame, nullptr);
+    switchButton->clearFocus();
+    QCoreApplication::processEvents();
+    const QImage unfocused = focusFrame->grab().toImage();
+
+    switchButton->setFocus(Qt::TabFocusReason);
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(switchButton->hasFocus());
+    const QImage focused = focusFrame->grab().toImage();
+
+    const QPoint borderProbe(1, focusFrame->height() / 2);
+    EXPECT_NE(focused.pixelColor(borderProbe), unfocused.pixelColor(borderProbe));
+
+    switchButton->clearFocus();
+    QCoreApplication::processEvents();
+    const QImage afterFocusLost = focusFrame->grab().toImage();
+    EXPECT_EQ(afterFocusLost.pixelColor(borderProbe), unfocused.pixelColor(borderProbe));
+}
+
+TEST_F(test_settingdialog, FestivalScheduleRowOrderFollowsGeneralSettings)
+{
+    if (!mConstructed) {
+        GTEST_SKIP() << "Requires constructed CSettingDialog instance";
+    }
+
+    auto *row = mDialog->findChild<QWidget *>(QStringLiteral("FestivalScheduleRow"));
+    auto *linkRow = mDialog->findChild<QWidget *>(QStringLiteral("ControlCenterLinkRow"));
+    auto *firstDayCombo = mDialog->findChild<QComboBox *>(QStringLiteral("FirstDayofWeekCombobox"));
+    auto *timeCombo = mDialog->findChild<QComboBox *>(QStringLiteral("TimeTypeCombobox"));
+    ASSERT_NE(row, nullptr);
+    ASSERT_NE(linkRow, nullptr);
+    ASSERT_NE(firstDayCombo, nullptr);
+    ASSERT_NE(timeCombo, nullptr);
+
+    showFestivalScheduleRow(mDialog);
+
+    const auto findRowWrapperWithLabel = [](QWidget *widget) -> QWidget * {
+        widget = widget ? widget->parentWidget() : nullptr;
+        while (widget) {
+            if (widget->findChild<QLabel *>()) {
+                return widget;
+            }
+            widget = widget->parentWidget();
+        }
+        return nullptr;
+    };
+
+    QWidget *firstDayWrapper = findRowWrapperWithLabel(firstDayCombo);
+    QWidget *timeWrapper = findRowWrapperWithLabel(timeCombo);
+    QWidget *linkWrapper = linkRow->parentWidget();
+    QWidget *holidayWrapper = row->parentWidget();
+    ASSERT_NE(firstDayWrapper, nullptr);
+    ASSERT_NE(timeWrapper, nullptr);
+    ASSERT_NE(linkWrapper, nullptr);
+    ASSERT_NE(holidayWrapper, nullptr);
+
+    EXPECT_LT(firstDayWrapper->mapTo(mDialog, QPoint(0, 0)).y(),
+              timeWrapper->mapTo(mDialog, QPoint(0, 0)).y());
+    EXPECT_LT(timeWrapper->mapTo(mDialog, QPoint(0, 0)).y(),
+              linkWrapper->mapTo(mDialog, QPoint(0, 0)).y());
+    EXPECT_LT(linkWrapper->mapTo(mDialog, QPoint(0, 0)).y(),
+              holidayWrapper->mapTo(mDialog, QPoint(0, 0)).y());
+
+    auto *linkLabel = linkRow->findChild<QLabel *>(QStringLiteral("ControlCenterLink"));
+    ASSERT_NE(linkLabel, nullptr);
+    EXPECT_TRUE(linkLabel->text().contains(QStringLiteral("Control Center")));
+
+    auto *group = holidayWrapper->parentWidget();
+    ASSERT_NE(group, nullptr);
+
+    QWidget *lastVisibleWrapper = nullptr;
+    for (QObject *child : group->children()) {
+        auto *widget = qobject_cast<QWidget *>(child);
+        if (widget && widget->isVisible()) {
+            lastVisibleWrapper = widget;
+        }
+    }
+    ASSERT_NE(lastVisibleWrapper, nullptr);
+    EXPECT_EQ(lastVisibleWrapper, holidayWrapper);
+}
+
+TEST_F(test_settingdialog, FestivalScheduleRowVisibilityFollowsChineseLocale)
+{
+    if (!mConstructed) {
+        GTEST_SKIP() << "Requires constructed CSettingDialog instance";
+    }
+
+    auto *row = mDialog->findChild<QWidget *>(QStringLiteral("FestivalScheduleRow"));
+    ASSERT_NE(row, nullptr);
+    auto *wrapper = row->parentWidget();
+    ASSERT_NE(wrapper, nullptr);
+
+    if (isChineseEnv()) {
+        EXPECT_FALSE(row->isHidden());
+        EXPECT_FALSE(wrapper->isHidden());
+    } else {
+        EXPECT_TRUE(row->isHidden());
+        EXPECT_TRUE(wrapper->isHidden());
+    }
+}
+
+TEST_F(test_settingdialog, FestivalScheduleSwitchEmitsCheckedChanged)
+{
+    if (!mConstructed) {
+        GTEST_SKIP() << "Requires constructed CSettingDialog instance";
+    }
+
+    auto *switchButton = mDialog->findChild<DSwitchButton *>(QStringLiteral("FestivalScheduleSwitch"));
+    ASSERT_NE(switchButton, nullptr);
+
+    mDialog->show();
+    QCoreApplication::processEvents();
+    QObject::disconnect(switchButton, nullptr, mDialog, nullptr);
+
+    QSignalSpy spy(switchButton, &DSwitchButton::checkedChanged);
+    const bool initial = switchButton->isChecked();
+    switchButton->setChecked(!initial);
+    QCoreApplication::processEvents();
+    EXPECT_EQ(spy.count(), 1);
+
+    switchButton->setChecked(initial);
+    QCoreApplication::processEvents();
 }
 
 // void CSettingDialog::initWidgetDisplayStatus() — empty body

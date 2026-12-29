@@ -11,6 +11,7 @@
 #include "dscheduletype.h"
 #include "dcaldavaccountstatus.h"
 #include "dschedulequerypar.h"
+#include "configsettings.h"
 
 #include <QDateTime>
 #include <QDate>
@@ -30,6 +31,7 @@ static DAccount::Type g_accountType = DAccount::Account_Local;
 static QMap<QDate, DSchedule::List> g_stubScheduleMap;
 static QMap<QDate, DSchedule::List> g_stubSearchScheduleMap;
 static bool g_queryParamsCallbackInvoked = false;
+static DScheduleType::Privileges g_stubPrivilege = DScheduleType::User;
 
 // ---- Stub functions ----
 QList<AccountItem::Ptr> stub_getAccountList(void *)
@@ -61,7 +63,13 @@ DScheduleType::Ptr stub_getScheduleTypeByID(void *, const QString &)
 {
     DScheduleType::Ptr type(new DScheduleType());
     type->setShowState(DScheduleType::Show);
+    type->setPrivilege(g_stubPrivilege);
     return type;
+}
+
+DScheduleType::Ptr stub_getNullScheduleTypeByID(void *, const QString &)
+{
+    return DScheduleType::Ptr();
 }
 
 DCalDavAccountStatus stub_getCalDavStatus(void *, const QString &)
@@ -519,4 +527,176 @@ TEST_F(test_schedulemanager, isScheduleVisible_nullSchedule)
     manager->updateSchedule();
     // The non-null schedule should still be visible and added to the map
     EXPECT_FALSE(manager->m_scheduleMap.isEmpty());
+}
+
+// isScheduleVisible: festival schedule hidden when switch is off
+TEST_F(test_schedulemanager, isScheduleVisible_festivalHidden)
+{
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleMap)(&AccountItem::getScheduleMap), stub_getScheduleMap);
+    stub.set((fptr_getAccount)(&AccountItem::getAccount), stub_getAccount);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+
+    g_accountType = DAccount::Account_Local;
+    g_stubPrivilege = DScheduleType::None;
+    populateStubMaps();
+
+    gSetting->setShowFestivalSchedule(false);
+    manager->m_scheduleMap.clear();
+    manager->updateSchedule();
+    // Festival schedule (privilege==None) should be hidden when switch is off
+    EXPECT_TRUE(manager->m_scheduleMap.isEmpty());
+
+    gSetting->setShowFestivalSchedule(true);
+}
+
+// isScheduleVisible: flagged festival schedule is filtered even when its type metadata is missing
+TEST_F(test_schedulemanager, isScheduleVisible_systemFestivalWithoutTypeMetadata)
+{
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleMap)(&AccountItem::getScheduleMap), stub_getScheduleMap);
+    stub.set((fptr_getAccount)(&AccountItem::getAccount), stub_getAccount);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId),
+             stub_getNullScheduleTypeByID);
+
+    g_accountType = DAccount::Account_Local;
+    populateStubMaps();
+
+    const QDate testDate(2025, 6, 15);
+    for (const DSchedule::Ptr &schedule : g_stubScheduleMap[testDate]) {
+        schedule->setSystemFestival(true);
+    }
+    DSchedule::Ptr userSchedule = createTestSchedule("user_type");
+    g_stubScheduleMap[testDate].append(userSchedule);
+
+    gSetting->setShowFestivalSchedule(false);
+    manager->m_scheduleMap.clear();
+    manager->updateSchedule();
+
+    ASSERT_TRUE(manager->m_scheduleMap.contains(testDate));
+    ASSERT_EQ(1, manager->m_scheduleMap[testDate].size());
+    EXPECT_EQ(userSchedule, manager->m_scheduleMap[testDate].first());
+
+    gSetting->setShowFestivalSchedule(true);
+    manager->updateSchedule();
+    EXPECT_EQ(2, manager->m_scheduleMap[testDate].size());
+    gSetting->setShowFestivalSchedule(true);
+}
+
+// refreshSearchScheduleAfterFilterChange: active search results immediately re-filtered
+TEST_F(test_schedulemanager, refreshSearchScheduleAfterFilterChange)
+{
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleMap)(&AccountItem::getSearchScheduleMap), stub_getSearchScheduleMap);
+    stub.set((fptr_getAccount)(&AccountItem::getAccount), stub_getAccount);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+
+    g_accountType = DAccount::Account_Local;
+    g_stubPrivilege = DScheduleType::User;
+    populateStubMaps();
+
+    const QDate testDate(2025, 6, 15);
+    g_stubSearchScheduleMap[testDate].first()->setSystemFestival(true);
+    DSchedule::Ptr userSchedule = createTestSchedule("user_type");
+    g_stubSearchScheduleMap[testDate].append(userSchedule);
+
+    int signalCount = 0;
+    const QMetaObject::Connection connection = QObject::connect(
+        manager, &ScheduleManager::signalSearchScheduleUpdate,
+        [&signalCount]() { ++signalCount; });
+
+    manager->clearSearchSchedule();
+    signalCount = 0;
+    manager->refreshSearchScheduleAfterFilterChange();
+    EXPECT_EQ(0, signalCount);
+
+    manager->m_searchQuery.reset(new DScheduleQueryPar);
+    gSetting->setShowFestivalSchedule(false);
+    manager->refreshSearchScheduleAfterFilterChange();
+
+    EXPECT_EQ(1, signalCount);
+    ASSERT_TRUE(manager->m_searchScheduleMap.contains(testDate));
+    ASSERT_EQ(1, manager->m_searchScheduleMap[testDate].size());
+    EXPECT_EQ(userSchedule, manager->m_searchScheduleMap[testDate].first());
+
+    gSetting->setShowFestivalSchedule(true);
+    manager->refreshSearchScheduleAfterFilterChange();
+    EXPECT_EQ(2, signalCount);
+    EXPECT_EQ(2, manager->m_searchScheduleMap[testDate].size());
+
+    QObject::disconnect(connection);
+    manager->clearSearchSchedule();
+    gSetting->setShowFestivalSchedule(true);
+}
+
+// isScheduleVisible: user schedule still visible when switch is off
+TEST_F(test_schedulemanager, isScheduleVisible_userScheduleVisible)
+{
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleMap)(&AccountItem::getScheduleMap), stub_getScheduleMap);
+    stub.set((fptr_getAccount)(&AccountItem::getAccount), stub_getAccount);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+
+    g_accountType = DAccount::Account_Local;
+    g_stubPrivilege = DScheduleType::User;
+    populateStubMaps();
+
+    gSetting->setShowFestivalSchedule(false);
+    manager->m_scheduleMap.clear();
+    manager->updateSchedule();
+    // User schedule (privilege!=None) should still be visible when switch is off
+    EXPECT_FALSE(manager->m_scheduleMap.isEmpty());
+
+    gSetting->setShowFestivalSchedule(true);
+}
+
+// isScheduleVisible: festival schedule shown when switch is on
+TEST_F(test_schedulemanager, isScheduleVisible_festivalShown)
+{
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleMap)(&AccountItem::getScheduleMap), stub_getScheduleMap);
+    stub.set((fptr_getAccount)(&AccountItem::getAccount), stub_getAccount);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+
+    g_accountType = DAccount::Account_Local;
+    g_stubPrivilege = DScheduleType::None;
+    populateStubMaps();
+
+    gSetting->setShowFestivalSchedule(true);
+    manager->m_scheduleMap.clear();
+    manager->updateSchedule();
+    // Festival schedule (privilege==None) should be visible when switch is on
+    EXPECT_FALSE(manager->m_scheduleMap.isEmpty());
+}
+
+// slotScheduleUpdate: festival schedule re-filtered via slot (signal chain coverage)
+TEST_F(test_schedulemanager, slotScheduleUpdate_festivalRefiltered)
+{
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_getScheduleMap)(&AccountItem::getScheduleMap), stub_getScheduleMap);
+    stub.set((fptr_getAccount)(&AccountItem::getAccount), stub_getAccount);
+    stub.set((fptr_getScheduleTypeByID)(&AccountManager::getScheduleTypeByScheduleTypeId), stub_getScheduleTypeByID);
+
+    g_accountType = DAccount::Account_Local;
+    g_stubPrivilege = DScheduleType::None;
+    populateStubMaps();
+
+    // Switch on: slotScheduleUpdate should populate the map
+    gSetting->setShowFestivalSchedule(true);
+    manager->m_scheduleMap.clear();
+    manager->slotScheduleUpdate();
+    EXPECT_FALSE(manager->m_scheduleMap.isEmpty());
+
+    // Switch off: slotScheduleUpdate should clear the map (festival filtered out)
+    gSetting->setShowFestivalSchedule(false);
+    manager->slotScheduleUpdate();
+    EXPECT_TRUE(manager->m_scheduleMap.isEmpty());
+
+    gSetting->setShowFestivalSchedule(true);
 }

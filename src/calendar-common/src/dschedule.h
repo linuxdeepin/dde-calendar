@@ -57,6 +57,9 @@ public:
     QString scheduleTypeID() const;
     void setScheduleTypeID(const QString &typeID);
 
+    bool isSystemFestival() const;
+    void setSystemFestival(bool festival);
+
     QString accountColor() const;
     void setAccountColor(const QString &color);
 

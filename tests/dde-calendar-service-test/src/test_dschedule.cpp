@@ -440,6 +440,25 @@ TEST(DSchedule, FromJsonStringParsesValidJson)
     EXPECT_EQ(QStringLiteral("JSON Source"), parsed->summary());
 }
 
+TEST(DSchedule, SystemFestivalMarkerSurvivesJsonRoundTrip)
+{
+    DSchedule::Ptr userSchedule(new DSchedule);
+    EXPECT_FALSE(userSchedule->isSystemFestival());
+
+    DSchedule::Ptr schedule(new DSchedule);
+    schedule->setSummary(QStringLiteral("System holiday"));
+    schedule->setScheduleTypeID(QStringLiteral("festival-type"));
+    schedule->setSystemFestival(true);
+
+    QString json;
+    ASSERT_TRUE(DSchedule::toJsonString(schedule, json));
+    EXPECT_TRUE(json.contains(QStringLiteral("X-DDE-ICAL-SYSTEM-FESTIVAL:TRUE")));
+
+    DSchedule::Ptr parsed;
+    ASSERT_TRUE(DSchedule::fromJsonString(parsed, json));
+    EXPECT_TRUE(parsed->isSystemFestival());
+}
+
 TEST(DSchedule, FromJsonStringReturnsFalseOnInvalidJson)
 {
     DSchedule::Ptr parsed;

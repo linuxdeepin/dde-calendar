@@ -1457,6 +1457,18 @@
             <source>UOS ID</source>
             <translation>UOS ID</translation>
         </message>
+        <message>
+            <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="155" />
+            <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1501" />
+            <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1519" />
+            <source>Show holiday schedules</source>
+            <translation>显示节假日日程</translation>
+        </message>
+        <message>
+            <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1509" />
+            <source>Shows the system-provided all-day holiday schedules in views (does not affect the Work/Rest markers in month view).</source>
+            <translation>开启后在视图中显示系统自动附加的节假日全天日程（不影响月视图「班/休」标识）</translation>
+        </message>
     </context>
     <context>
         <name>Return</name>

@@ -1668,6 +1668,7 @@ DSchedule::List DAccountModule::getFestivalSchedule(const QDateTime &dtStart, co
                 //设置UID为开始时间+内容
                 schedule->setUid(dtToString(schedule->dtStart()) + schedule->summary());
                 schedule->setScheduleTypeID(m_accountDB->getFestivalTypeID());
+                schedule->setSystemFestival(true);
                 scheduleList.append(schedule);
             }
         }
