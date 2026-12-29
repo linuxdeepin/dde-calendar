@@ -14,6 +14,7 @@
 #include "dschedulequerypar.h"
 #include "dcaldavcalendarinfo.h"
 #include "units.h"
+#include <QDir>
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -58,6 +59,13 @@ class TestDAccountModule : public ::testing::Test
 protected:
     void SetUp() override
     {
+        // 封闭化：DB 路径经 getDBPath() = $XDG_CONFIG_HOME/deepin/dde-calendar-service，
+        // CI 容器上默认配置目录不可写会导致 SQLite prepare 失败，这里指向临时目录
+        m_origXdg = qgetenv("XDG_CONFIG_HOME");
+        qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
+        // sqlite 打开前父目录必须存在（产品代码不建目录）
+        QDir().mkpath(getDBPath());
+
         account.reset(new DAccount(DAccount::Account_Local));
         account->setAccountID("test-local-" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
         account->setDbName("test_account_" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8) + ".db");
@@ -76,6 +84,11 @@ protected:
     {
         delete module;
         module = nullptr;
+        if (m_origXdg.isEmpty()) {
+            qunsetenv("XDG_CONFIG_HOME");
+        } else {
+            qputenv("XDG_CONFIG_HOME", m_origXdg);
+        }
     }
 
     // Helper: create a valid schedule type and return its type ID
@@ -122,6 +135,7 @@ protected:
     DAccountManagerDataBase::Ptr managerDB;
     DAccountModule *module = nullptr;
     QTemporaryDir dir;
+    QByteArray m_origXdg;
 };
 
 // ---- Constructor & basic getters ----

@@ -19,6 +19,7 @@
 #include "dscheduletype.h"
 #include "dschedulequerypar.h"
 #include "units.h"
+#include <QDir>
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -83,6 +84,12 @@ class TestDAccountModuleUnionID : public ::testing::Test
 protected:
     void SetUp() override
     {
+        // 封闭化：DB 路径指向临时目录
+        m_origXdg = qgetenv("XDG_CONFIG_HOME");
+        qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
+        // sqlite 打开前父目录必须存在（产品代码不建目录）
+        QDir().mkpath(getDBPath());
+
         account.reset(new DAccount(DAccount::Account_UnionID));
         account->setAccountID("union-cov-" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
         account->setDbName("union_cov_" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8) + ".db");
@@ -104,6 +111,11 @@ protected:
     {
         delete module;
         module = nullptr;
+        if (m_origXdg.isEmpty()) {
+            qunsetenv("XDG_CONFIG_HOME");
+        } else {
+            qputenv("XDG_CONFIG_HOME", m_origXdg);
+        }
     }
 
     QString createType()
@@ -116,6 +128,7 @@ protected:
     DAccountManagerDataBase::Ptr managerDB;
     DAccountModule *module = nullptr;
     QTemporaryDir dir;
+    QByteArray m_origXdg;
 };
 
 TEST_F(TestDAccountModuleUnionID, Constructor_DataSyncCreated)
@@ -175,6 +188,12 @@ class TestDAccountModuleRemind : public ::testing::Test
 protected:
     void SetUp() override
     {
+        // 封闭化：DB 路径指向临时目录
+        m_origXdg = qgetenv("XDG_CONFIG_HOME");
+        qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
+        // sqlite 打开前父目录必须存在（产品代码不建目录）
+        QDir().mkpath(getDBPath());
+
         account.reset(new DAccount(DAccount::Account_Local));
         account->setAccountID("remind-cov-" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
         account->setDbName("remind_cov_" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8) + ".db");
@@ -194,6 +213,11 @@ protected:
     {
         delete module;
         module = nullptr;
+        if (m_origXdg.isEmpty()) {
+            qunsetenv("XDG_CONFIG_HOME");
+        } else {
+            qputenv("XDG_CONFIG_HOME", m_origXdg);
+        }
     }
 
     QString createTypeAndSchedule()
@@ -222,6 +246,7 @@ protected:
     DAccountManagerDataBase::Ptr managerDB;
     DAccountModule *module = nullptr;
     QTemporaryDir dir;
+    QByteArray m_origXdg;
 };
 
 TEST_F(TestDAccountModuleRemind, UpdateRemindSchedules_WithRealRemindData_ClearFalse)
