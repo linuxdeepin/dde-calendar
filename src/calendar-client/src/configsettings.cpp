@@ -38,6 +38,7 @@ void CConfigSettings::initSetting()
 {
     qCDebug(ClientLogger) << "CConfigSettings::initSetting - Loading initial settings";
     m_userSidebarStatus = value("userSidebarStatus", true).toBool();
+    m_showFestivalSchedule = value("showFestivalSchedule", true).toBool();
 }
 
 /**
@@ -107,4 +108,15 @@ void CConfigSettings::setUserSidebarStatus(bool status)
     // qCDebug(ClientLogger) << "CConfigSettings::setUserSidebarStatus - Setting status to:" << status;
     m_userSidebarStatus = status;
     setOption("userSidebarStatus", m_userSidebarStatus);
+}
+
+bool CConfigSettings::getShowFestivalSchedule()
+{
+    return m_showFestivalSchedule;
+}
+
+void CConfigSettings::setShowFestivalSchedule(bool show)
+{
+    m_showFestivalSchedule = show;
+    setOption("showFestivalSchedule", m_showFestivalSchedule);
 }

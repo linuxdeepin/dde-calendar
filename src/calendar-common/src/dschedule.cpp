@@ -26,6 +26,7 @@
 namespace {
 
 constexpr char RecurrenceExceptionsStoredProperty[] = "X-DDE-RECURRENCE-EXCEPTIONS-STORED";
+constexpr char SystemFestivalProperty[] = "X-DDE-ICAL-SYSTEM-FESTIVAL";
 
 QDate displayDate(const QDateTime &dateTime, bool allDay = false)
 {
@@ -91,6 +92,17 @@ QString DSchedule::scheduleTypeID() const
 void DSchedule::setScheduleTypeID(const QString &typeID)
 {
     m_scheduleTypeID = typeID;
+}
+
+bool DSchedule::isSystemFestival() const
+{
+    const QString value = nonKDECustomProperty(SystemFestivalProperty);
+    return value.compare(QStringLiteral("TRUE"), Qt::CaseInsensitive) == 0;
+}
+
+void DSchedule::setSystemFestival(bool festival)
+{
+    setNonKDECustomProperty(SystemFestivalProperty, festival ? QStringLiteral("TRUE") : QString());
 }
 
 QString DSchedule::accountColor() const

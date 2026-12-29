@@ -11,8 +11,10 @@
 #include "caldavaccountlistwidget.h"
 #include <DSettingsDialog>
 #include <DIconButton>
+#include <QCheckBox>
 #include <DCommandLinkButton>
 #include <DLabel>
+#include <DSwitchButton>
 #include <DSpinner>
 
 DWIDGET_USE_NAMESPACE
@@ -39,6 +41,7 @@ private:
     QWidget *createCalDavAccountListWidget(QObject *obj);
     QWidget *createJobTypeListView(QObject *obj);
     QWidget *createControlCenterLink(QObject *obj);
+    QWidget *createFestivalScheduleRow(QObject *obj);
 
 public slots:
     void slotGeneralSettingsUpdate();
@@ -65,6 +68,7 @@ public slots:
     void slotSyncAccountStateUpdate(bool);
     void slotSyncStateChange(DAccount::AccountSyncState state);
     void slotSyncTimeout();
+    void slotShowFestivalScheduleChanged(bool checked);
 
 private:
     void initFirstDayofWeekWidget();
@@ -133,6 +137,8 @@ private:
     QCheckBox *m_radiobuttonAccountCalendar = nullptr;
     QCheckBox *m_radiobuttonAccountSetting = nullptr;
     ControlCenterProxy *m_controlCenterProxy;
+    DSwitchButton *m_festivalScheduleSwitch = nullptr;
+    QWidget *m_festivalScheduleRow = nullptr;
 };
 
 #endif // SETTINGDIALOG_H

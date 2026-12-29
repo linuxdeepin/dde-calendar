@@ -5,6 +5,7 @@
 #include "schedulemanager.h"
 #include "commondef.h"
 #include "dcaldavaccountstatus.h"
+#include "configsettings.h"
 
 namespace {
 
@@ -14,9 +15,25 @@ bool isScheduleVisible(const DSchedule::Ptr &schedule)
         return false;
     }
 
+    // 服务端显式标记的系统节假日不依赖类型元数据，避免类型加载未完成时漏过滤。
+    if (schedule->isSystemFestival() && !gSetting->getShowFestivalSchedule()) {
+        return false;
+    }
+
     const DScheduleType::Ptr type = gAccountManager->getScheduleTypeByScheduleTypeId(
         schedule->scheduleTypeID());
-    return type.isNull() || type->showState() == DScheduleType::Show;
+    if (type.isNull()) {
+        return true;
+    }
+    if (type->showState() != DScheduleType::Show) {
+        return false;
+    }
+    //兼容旧版服务未携带显式节假日标记时的类型判断
+    if (type->privilege() == DScheduleType::Privilege::None
+        && !gSetting->getShowFestivalSchedule()) {
+        return false;
+    }
+    return true;
 }
 
 DSchedule::List visibleSchedules(const DSchedule::List &schedules)
@@ -339,4 +356,12 @@ void ScheduleManager::clearSearchSchedule()
     m_searchScheduleMap.clear();
     m_searchQuery.reset(nullptr);
     emit signalSearchScheduleUpdate();
+}
+
+void ScheduleManager::refreshSearchScheduleAfterFilterChange()
+{
+    if (m_searchQuery.isNull()) {
+        return;
+    }
+    updateSearchSchedule();
 }

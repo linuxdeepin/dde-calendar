@@ -997,6 +997,18 @@
         <source>Time</source>
         <translation>ۋاقىت</translation>
     </message>
+    <message>
+        <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="155" />
+        <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1501" />
+        <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1519" />
+        <source>Show holiday schedules</source>
+        <translation>بايراملىق دەم ئېلىش كۈنتەرتىپىنى كۆرسىتىش</translation>
+    </message>
+    <message>
+        <location filename="../src/calendar-client/src/dialog/settingdialog.cpp" line="1509" />
+        <source>Shows the system-provided all-day holiday schedules in views (does not affect the Work/Rest markers in month view).</source>
+        <translation>كۆرۈنۈشتە سىستېما ئاپتوماتىك قوشقان بايراملىق كۈن بويى كۈنتەرتىپلىرىنى كۆرسىتىدۇ (ئاي كۆرۈنۈشىدىكى ئىش/دەم ئېلىش بەلگىسىگە تەسىر كۆرسەتمەيدۇ).</translation>
+    </message>
 </context>
 <context>
     <name>Return</name>

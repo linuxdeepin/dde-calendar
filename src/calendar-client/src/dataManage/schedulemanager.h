@@ -42,6 +42,9 @@ public:
     //清空搜索的日程
     void clearSearchSchedule();
 
+    //过滤条件变化后立即刷新已缓存的搜索结果
+    void refreshSearchScheduleAfterFilterChange();
+
     //重置一年的日程信息
     void resetSchedule(int year);
     void resetSchedule(const QDateTime& start, const QDateTime& end);
