@@ -331,7 +331,11 @@ TEST_F(test_scheduledlg, BUG385353_UnionIDDisplayNameInDropdown)
         QString label = mScheduleDlg->m_accountComBox->itemText(i);
         QString id = mScheduleDlg->m_accountComBox->itemData(i).toString();
         if (id == "union-bug385353") {
-            EXPECT_EQ(label.toStdString(), "张三的日历");
+            // BUG-385353 的原始修复（08084873）使用 displayName；其后 BUG-386769
+            // 的修复（8263b6c6）发现 UnionID 账户的 displayName 存储的是 UOSID
+            // 系统用户名，改为对 UnionID 使用 accountName()（与设置页、侧栏
+            // 一致）。此处按最新行为断言 accountName，且不得再退回 "UOS ID"。
+            EXPECT_EQ(label.toStdString(), "UnionAccount385353");
             EXPECT_NE(label.toStdString(), "UOS ID");
             foundUnion = true;
         }

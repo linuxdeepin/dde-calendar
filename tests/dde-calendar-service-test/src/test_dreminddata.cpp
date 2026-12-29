@@ -277,17 +277,18 @@ TEST_F(test_dreminddata, SetAlarmID)
 TEST_F(test_dreminddata, UpdateRemindTimeByCount_DefaultCount)
 {
     // Arrange — default remindCount is 0
-    // duration = (10 + ((0-1)*5)) * 60000 = 5 * 60000 = 300000 ms (5 min)
+    // 0aa5862 起次数异常(<1)按第一次提醒处理:
+    // duration = (10 + (1-1)*5) * 60000 = 600000 ms (10 min)
 
     // Act
     data->updateRemindTimeByCount();
 
-    // Assert — dtRemind should be set to ~now + 5 min
+    // Assert — dtRemind should be set to ~now + 10 min
     QDateTime now = QDateTime::currentDateTime();
     QDateTime remind = data->dtRemind();
     EXPECT_TRUE(remind.isValid());
     qint64 diffMs = now.msecsTo(remind);
-    EXPECT_NEAR(diffMs, 300000, 5000);
+    EXPECT_NEAR(diffMs, 600000, 5000);
 }
 
 TEST_F(test_dreminddata, UpdateRemindTimeByCount_NormalCount)

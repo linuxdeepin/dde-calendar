@@ -8,14 +8,14 @@
 #include "globaldef.h"
 #include "createjsondata.h"
 
-// CI 流水线（-O2 + 覆盖率/安全编译标志）下，本套件涉及的 MockScheduleBaseTask
-//（test_helpers.h）在析构阶段会触发空函数指针调用（PC=0 段错误，本地默认构建无法复现）。
-// 该问题与 scheduleBaseTask 析构函数中疑似反转的判空条件（== 应为 !=，见下方用例注释）
-// 相关，已记入缺陷清单待专项修复；在此之前整套跳过，避免拖垮流水线。
-static bool scheduleBaseTaskSuiteDisabled()
-{
-    return true;
-}
+// 历史上本套件整体跳过（CI 构建 PC=0 段错误）。根因有二，均已修复：
+// 1. ODR 冲突：本目标同时编译了 plugin-test test_helpers.h 与本目录
+//    mock_schedulebasetask.h 两份同名不同布局的 MockScheduleBaseTask，
+//    链接器折叠符号后构造/析构踩内存。现改用本目录同名 test_helpers.h
+//    （统一绑定本地 mock，见该文件头注释），全目标仅一份定义。
+// 2. 产品缺陷：scheduleBaseTask 析构函数判空条件反写（== 应为 !=），
+//    非空 m_State 永不释放。已修复为非空即释放。
+// 用例中的 state 一律堆分配，生命周期交由 mock/基类析构管理，用例内不再手动 delete。
 
 
 // ============================================================================
@@ -24,9 +24,6 @@ static bool scheduleBaseTaskSuiteDisabled()
 
 TEST(ScheduleBaseTaskTest, Constructor_WithState_StoresState)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     TestableScheduleState *state = nullptr;
     {
         MockScheduleBaseTask task;
@@ -34,30 +31,21 @@ TEST(ScheduleBaseTaskTest, Constructor_WithState_StoresState)
         task.m_State = state;
         EXPECT_EQ(state, task.getState());
     }
+    // task 析构时由基类释放 state
 }
 
 TEST(ScheduleBaseTaskTest, Constructor_WithNullState)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task(nullptr);
     EXPECT_EQ(nullptr, task.getState());
 }
 
 // ============================================================================
-// Destructor — suspected defect: condition uses == instead of !=
-// The destructor body is: if (m_State == nullptr) { delete m_State; m_State = nullptr; }
-// This means m_State is only "deleted" when it's already null (a no-op).
-// When m_State is non-null, it is NOT deleted (memory leak).
-// We verify the destructor does not crash in either case.
+// Destructor — 非空 m_State 由基类析构释放（缺陷已修复），验证各路径不崩溃
 // ============================================================================
 
 TEST(ScheduleBaseTaskTest, Destructor_WithNullState_NoCrash)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask *task = new MockScheduleBaseTask(nullptr);
     delete task;
     SUCCEED();
@@ -65,17 +53,10 @@ TEST(ScheduleBaseTaskTest, Destructor_WithNullState_NoCrash)
 
 TEST(ScheduleBaseTaskTest, Destructor_WithNonNullState_NoCrash)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
-    // Due to the suspected defect (== instead of !=), the state will NOT be
-    // deleted by the base destructor. We still verify no crash.
+    // 基类析构负责释放非空 m_State；用例内不得再手动 delete（避免双重释放）
     MockScheduleBaseTask *task = new MockScheduleBaseTask();
-    TestableScheduleState *state = new TestableScheduleState(task);
-    task->m_State = state;
+    task->m_State = new TestableScheduleState(task);
     delete task;
-    // Clean up the leaked state to avoid memory leak in test
-    delete state;
     SUCCEED();
 }
 
@@ -85,9 +66,6 @@ TEST(ScheduleBaseTaskTest, Destructor_WithNonNullState_NoCrash)
 
 TEST(ScheduleBaseTaskTest, SchedulePress_NullState_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task(nullptr);
     semanticAnalysisTask semantic;
     Reply reply = task.SchedulePress(semantic);
@@ -96,13 +74,10 @@ TEST(ScheduleBaseTaskTest, SchedulePress_NullState_ReturnsDefaultReply)
 
 TEST(ScheduleBaseTaskTest, SchedulePress_NoIntent_CallsGetReplyByIntentFalse)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
-    TestableScheduleState state(&task);
-    task.m_State = &state;
-    state.m_intentReply = Reply(10, "no_intent_reply");
+    TestableScheduleState *state = new TestableScheduleState(&task);
+    task.m_State = state;
+    state->m_intentReply = Reply(10, "no_intent_reply");
 
     semanticAnalysisTask semantic;
     semantic.setIntent(JSON_NO_INTENT);
@@ -113,13 +88,10 @@ TEST(ScheduleBaseTaskTest, SchedulePress_NoIntent_CallsGetReplyByIntentFalse)
 
 TEST(ScheduleBaseTaskTest, SchedulePress_YesIntent_CallsGetReplyByIntentTrue)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
-    TestableScheduleState state(&task);
-    task.m_State = &state;
-    state.m_intentReply = Reply(20, "yes_intent_reply");
+    TestableScheduleState *state = new TestableScheduleState(&task);
+    task.m_State = state;
+    state->m_intentReply = Reply(20, "yes_intent_reply");
 
     semanticAnalysisTask semantic;
     semantic.setIntent(JSON_YES_INTENT);
@@ -130,21 +102,18 @@ TEST(ScheduleBaseTaskTest, SchedulePress_YesIntent_CallsGetReplyByIntentTrue)
 
 TEST(ScheduleBaseTaskTest, SchedulePress_OtherIntent_CallsProcess)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
-    TestableScheduleState state(&task);
-    task.m_State = &state;
-    state.m_filterResult = scheduleState::Fileter_Normal;
-    state.m_normalReply = Reply(30, "normal_reply");
+    TestableScheduleState *state = new TestableScheduleState(&task);
+    task.m_State = state;
+    state->m_filterResult = scheduleState::Fileter_Normal;
+    state->m_normalReply = Reply(30, "normal_reply");
 
     semanticAnalysisTask semantic;
     semantic.setIntent(JSON_CREATE);
     semantic.setJsonData(new CreateJsonData());
 
     Reply reply = task.SchedulePress(semantic);
-    EXPECT_TRUE(state.m_normalCalled);
+    EXPECT_TRUE(state->m_normalCalled);
     EXPECT_EQ(30, reply.code());
 }
 
@@ -154,22 +123,16 @@ TEST(ScheduleBaseTaskTest, SchedulePress_OtherIntent_CallsProcess)
 
 TEST(ScheduleBaseTaskTest, UpdateState_NoNextState_KeepsCurrentState)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
-    TestableScheduleState state(&task);
-    task.m_State = &state;
+    TestableScheduleState *state = new TestableScheduleState(&task);
+    task.m_State = state;
     // No next state set — should break immediately
     task.updateState();  // protected, accessible via -fno-access-control
-    EXPECT_EQ(&state, task.getState());
+    EXPECT_EQ(state, task.getState());
 }
 
 TEST(ScheduleBaseTaskTest, UpdateState_WithNextStateChain_DeletesOldStates)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     TestableScheduleState *state1 = new TestableScheduleState(&task);
     TestableScheduleState *state2 = new TestableScheduleState(&task);
@@ -187,9 +150,6 @@ TEST(ScheduleBaseTaskTest, UpdateState_WithNextStateChain_DeletesOldStates)
 
 TEST(ScheduleBaseTaskTest, ErrorMessage_ReturnsCorrectTTS)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     Reply reply = task.errorMessage();  // protected, accessible via -fno-access-control
     EXPECT_EQ(QString(G_ERR_TTS), reply.ttsMessage());
@@ -204,9 +164,6 @@ TEST(ScheduleBaseTaskTest, ErrorMessage_ReturnsCorrectTTS)
 
 TEST(ScheduleBaseTaskTest, OverdueScheduleProcess_ReturnsCorrectTTS)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     Reply reply = task.overdueScheduleProcess();
     EXPECT_EQ(QString(OVERTIME_TTS), reply.ttsMessage());
@@ -221,20 +178,14 @@ TEST(ScheduleBaseTaskTest, OverdueScheduleProcess_ReturnsCorrectTTS)
 
 TEST(ScheduleBaseTaskTest, GetState_ReturnsState)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
-    TestableScheduleState state(&task);
-    task.m_State = &state;
-    EXPECT_EQ(&state, task.getState());
+    TestableScheduleState *state = new TestableScheduleState(&task);
+    task.m_State = state;
+    EXPECT_EQ(state, task.getState());
 }
 
 TEST(ScheduleBaseTaskTest, GetState_DefaultNull)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task(nullptr);
     EXPECT_EQ(nullptr, task.getState());
 }
@@ -245,9 +196,6 @@ TEST(ScheduleBaseTaskTest, GetState_DefaultNull)
 
 TEST(ScheduleBaseTaskTest, GetFeedbackByQuerySchedule_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     DSchedule::List list = makeScheduleList(2);
     Reply reply = task.getFeedbackByQuerySchedule(list);
@@ -256,9 +204,6 @@ TEST(ScheduleBaseTaskTest, GetFeedbackByQuerySchedule_ReturnsDefaultReply)
 
 TEST(ScheduleBaseTaskTest, GetReplyBySelectSchedule_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     DSchedule::Ptr info(new DSchedule());
     Reply reply = task.getReplyBySelectSchedule(info);
@@ -267,9 +212,6 @@ TEST(ScheduleBaseTaskTest, GetReplyBySelectSchedule_ReturnsDefaultReply)
 
 TEST(ScheduleBaseTaskTest, InitState_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     JsonData jsonData;
     Reply reply = task.InitState(&jsonData, false);
@@ -278,9 +220,6 @@ TEST(ScheduleBaseTaskTest, InitState_ReturnsDefaultReply)
 
 TEST(ScheduleBaseTaskTest, RepeatScheduleHandle_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     DSchedule::Ptr info(new DSchedule());
     Reply reply = task.repeatScheduleHandle(info, true);
@@ -289,9 +228,6 @@ TEST(ScheduleBaseTaskTest, RepeatScheduleHandle_ReturnsDefaultReply)
 
 TEST(ScheduleBaseTaskTest, ConfirwScheduleHandle_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     DSchedule::Ptr info(new DSchedule());
     Reply reply = task.confirwScheduleHandle(info);
@@ -300,9 +236,6 @@ TEST(ScheduleBaseTaskTest, ConfirwScheduleHandle_ReturnsDefaultReply)
 
 TEST(ScheduleBaseTaskTest, ConfirmInfo_ReturnsDefaultReply)
 {
-    if (scheduleBaseTaskSuiteDisabled()) {
-        GTEST_SKIP() << "ScheduleBaseTask dtor crashes under CI build flags (see defect list)";
-    }
     MockScheduleBaseTask task;
     Reply reply = task.confirmInfo(true);
     EXPECT_EQ(ERR_FAIL, reply.code());

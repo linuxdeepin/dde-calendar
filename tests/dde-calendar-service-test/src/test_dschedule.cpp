@@ -210,8 +210,16 @@ TEST(DSchedule, OperatorLessThanReturnsFalseWhenEqual)
     b.setAllDay(false);
     b.setDtStart(QDateTime(QDate(2025, 1, 1), QTime(8, 0, 0)));
 
+    // CalEvent 构造时会盖 m_created = 当前时间戳（每个对象唯一），想得到
+    // "相等"的两个对象必须显式对齐 created，否则 operator< 会按 created
+    // 分出先后（比较器行为本身正确）。
+    const QDateTime created(QDate(2025, 1, 1), QTime(8, 0, 0), Qt::UTC);
+    a.setCreated(created);
+    b.setCreated(created);
+
     // Equal values must not compare less than each other.
     EXPECT_FALSE(a < b);
+    EXPECT_FALSE(b < a);
 }
 
 // ---- Alarm type ----

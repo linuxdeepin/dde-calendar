@@ -14,7 +14,7 @@ scheduleBaseTask::scheduleBaseTask(scheduleState *state)
 
 scheduleBaseTask::~scheduleBaseTask()
 {
-    if (m_State == nullptr) {
+    if (m_State != nullptr) {
         delete m_State;
         m_State = nullptr;
     }
