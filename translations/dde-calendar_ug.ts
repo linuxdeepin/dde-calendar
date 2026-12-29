@@ -758,7 +758,12 @@
         <source>Calendar is a tool to view dates, and also a smart daily planner to schedule all things in life. </source>
         <translation>كالېندار چېسلا كۆرۈش، كۈنتەرتىپ باشقۇرۇشتا ئىشلىتىلىدىغان كىچىك قورال.</translation>
     </message>
-</context>
+        <message>
+            <location filename="../src/calendar-client/src/main.cpp" line="72" />
+            <source>Quick add a new event</source>
+            <translation>تېز قوشۇش يېڭى ۋەقە</translation>
+        </message>
+    </context>
 <context>
     <name>Calendarmainwindow</name>
     <message>

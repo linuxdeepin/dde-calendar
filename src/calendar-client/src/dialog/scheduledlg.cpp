@@ -21,16 +21,20 @@
 #include <DGuiApplicationHelper>
 #include <DRadioButton>
 #include <DLabel>
+#include <DMessageManager>
 
+#include <QAbstractButton>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QShortcut>
 #include <QVBoxLayout>
 #include <QKeyEvent>
+#include <QPointer>
 #include <QTimer>
 
 const int  dialog_width = 468;      //对话框宽度
+static const char *kQuickAddLastAccountKey = "quickadd.lastAccountID";
 constexpr int kDateTimeColumnGap = 8;
 constexpr int kDateTimeRowGap = 6;
 constexpr int kDateEditWidth = 210;
@@ -74,6 +78,14 @@ CScheduleDlg::CScheduleDlg(int type, QWidget *parent, const bool isAllDay)
 CScheduleDlg::~CScheduleDlg()
 {
     qCDebug(ClientLogger) << "CScheduleDlg::~CScheduleDlg";
+}
+
+void CScheduleDlg::setQuickAddMode()
+{
+    qCDebug(ClientLogger) << "CScheduleDlg::setQuickAddMode";
+    m_isQuickAdd = true;
+    setWindowFlags(windowFlags() | Qt::WindowStaysOnTopHint | Qt::Dialog);
+    m_quickAddFocusPending = true;
 }
 
 void CScheduleDlg::setData(const DSchedule::Ptr &info)
@@ -151,24 +163,45 @@ void CScheduleDlg::setDate(const QDateTime &date)
 {
     qCDebug(ClientLogger) << "CScheduleDlg::setDate, date:" << date;
     m_currentDate = date;
-    int hours = date.time().hour();
-    int minnutes = 0;
-    //取15的整数倍
-    minnutes = date.time().minute() / DDECalendar::QuarterOfAnhourWithMinute *
-               DDECalendar::QuarterOfAnhourWithMinute;
-    //如果有余数则添加15分钟
-    minnutes = minnutes + (date.time().minute() % DDECalendar::QuarterOfAnhourWithMinute == 0 ? 0 : 15);
-    if (minnutes == 60) {
-        if (hours + 1 == 24) {
-            qCDebug(ClientLogger) << "Minute is 60, hour is 23, rolling over to next day";
+    if (m_isQuickAdd) {
+        // 快速添加模式：向上取整到下一半点或整点
+        int hours = date.time().hour();
+        int minutes = date.time().minute();
+        if (minutes == 0) {
+            // 已经是整点，保持不变
+        } else if (minutes <= 30) {
+            minutes = 30;
+        } else {
+            minutes = 0;
+            hours += 1;
+        }
+        if (hours >= 24) {
             m_currentDate.setTime(QTime(0, 0));
             m_currentDate = m_currentDate.addDays(1);
         } else {
-            qCDebug(ClientLogger) << "Minute is 60, incrementing hour";
-            m_currentDate.setTime(QTime(hours + 1, 0));
+            m_currentDate.setTime(QTime(hours, minutes));
         }
     } else {
-        m_currentDate.setTime(QTime(hours, minnutes));
+        // 原有逻辑：取15的整数倍
+        int hours = date.time().hour();
+        int minnutes = 0;
+        //取15的整数倍
+        minnutes = date.time().minute() / DDECalendar::QuarterOfAnhourWithMinute *
+                   DDECalendar::QuarterOfAnhourWithMinute;
+        //如果有余数则添加15分钟
+        minnutes = minnutes + (date.time().minute() % DDECalendar::QuarterOfAnhourWithMinute == 0 ? 0 : 15);
+        if (minnutes == 60) {
+            if (hours + 1 == 24) {
+                qCDebug(ClientLogger) << "Minute is 60, hour is 23, rolling over to next day";
+                m_currentDate.setTime(QTime(0, 0));
+                m_currentDate = m_currentDate.addDays(1);
+            } else {
+                qCDebug(ClientLogger) << "Minute is 60, incrementing hour";
+                m_currentDate.setTime(QTime(hours + 1, 0));
+            }
+        } else {
+            m_currentDate.setTime(QTime(hours, minnutes));
+        }
     }
     m_beginDateEdit->setDate(m_currentDate.date());
     m_beginTimeEdit->setTime(m_currentDate.time());
@@ -227,18 +260,40 @@ bool CScheduleDlg::selectScheduleType()
         type->setTypeColor(*m_colorSeletorWideget->getSelectedColorInfo().data());
         if (m_bCanCreateType) {
             m_bCanCreateType = false;
+            QPointer<CScheduleDlg> self(this);
+            if (m_isQuickAdd) {
+                setSaveInProgress(true);
+            }
             //创建日程类型，等待回调
-            m_accountItem->createJobType(type, [&](CallMessge call) {
-                if (call.code == 0) {
-                    qCDebug(ClientLogger) << "Successfully created job type, creating schedule with new type";
-                    //返回值为日程类型id
-                    createSchedule(call.msg.toString());
-                } else {
-                    qCWarning(ClientLogger) << "Failed to create job type, error code:" << call.code;
-                    m_bCanCreateType = true;
+            m_accountItem->createJobType(type, [self](CallMessge call) {
+                if (!self) {
+                    qCWarning(ClientLogger) << "Schedule dialog destroyed before createJobType callback";
+                    return;
                 }
+                if (call.code != 0) {
+                    qCWarning(ClientLogger) << "Failed to create job type, error code:" << call.code;
+                    self->m_bCanCreateType = true;
+                    if (self->m_isQuickAdd) {
+                        self->setSaveInProgress(false);
+                    }
+                    return;
+                }
+
+                qCDebug(ClientLogger) << "Successfully created job type, creating schedule with new type";
+                if (self->m_isQuickAdd) {
+                    self->m_quickAddSaving = false;
+                    //返回值为日程类型id
+                    self->createSchedule(call.msg.toString());
+                    if (!self->m_quickAddSaving) {
+                        self->setSaveInProgress(false);
+                    }
+                    return;
+                }
+
+                //返回值为日程类型id
+                self->createSchedule(call.msg.toString());
                 //关闭本弹窗
-                this->close();
+                self->close();
             });
         }
 
@@ -374,7 +429,34 @@ bool CScheduleDlg::createSchedule(const QString &scheduleTypeId)
         //创建日程
         schedule->setUid("0");
         qCDebug(ClientLogger) << "Creating new schedule:" << schedule->summary();
-        res = _scheduleOperation.createSchedule(schedule);
+        if (m_isQuickAdd) {
+            // 快速添加模式：使用回调等待异步 D-Bus createSchedule 完成后再关闭
+            setSaveInProgress(true);
+            QPointer<CScheduleDlg> self(this);
+            m_accountItem->createSchedule(schedule, [self](CallMessge call) {
+                if (!self) {
+                    qCInfo(ClientLogger) << "Quick-add dialog destroyed before save callback";
+                    return;
+                }
+                const QString createdScheduleID = call.msg.toString();
+                const bool saveSucceeded = call.code == 0 && !createdScheduleID.isEmpty();
+                if (saveSucceeded) {
+                    qCInfo(ClientLogger) << "Quick-add schedule saved successfully, id:" << createdScheduleID;
+                    self->m_quickAddSaving = false;
+                    self->m_setAccept = true;
+                    emit self->signalScheduleUpdate(0);
+                    self->close();
+                } else {
+                    qCWarning(ClientLogger) << "Quick-add schedule save failed, code:" << call.code
+                                            << "returnedIDEmpty:" << createdScheduleID.isEmpty();
+                    self->setSaveInProgress(false);
+                    self->showSaveFailureMessage();
+                }
+            });
+            res = false; // 不立即关闭弹窗，等待回调
+        } else {
+            res = _scheduleOperation.createSchedule(schedule);
+        }
 
     } else if (m_type == 0) {
         schedule->setUid(m_scheduleDataInfo->uid());
@@ -476,25 +558,38 @@ void CScheduleDlg::slotBtClick(int buttonIndex, const QString &buttonName)
     case 0: {
         //取消
         qCDebug(ClientLogger) << "Cancel button clicked";
+        if (m_quickAddSaving) {
+            qCWarning(ClientLogger) << "Ignoring cancel while quick-add save is in progress";
+            break;
+        }
         close();
         break;
     }
     case 1: {
         //确定
+        if (m_quickAddSaving) {
+            qCDebug(ClientLogger) << "Ignoring duplicate save while quick-add save is in progress";
+            break;
+        }
         //自动化测试会出现短时间内按钮click2次的情况。添加第一次触发后将保存按钮置灰的设置。
         //若保存按钮不启用则不处理
         if (getButton(1)->isEnabled()  && !this->isHidden()) {
-            qCDebug(ClientLogger) << "OK button clicked";
-            m_setAccept = clickOkBtn();
-            //若新建或编辑成功则将保存按钮置灰
-            getButton(1)->setEnabled(!m_setAccept);
-            //如果确定创建(修改)成功则关闭对话框
-            if (m_setAccept) {
-                qCDebug(ClientLogger) << "Schedule saved successfully, closing dialog";
-                close();
+           qCDebug(ClientLogger) << "OK button clicked";
+           m_setAccept = clickOkBtn();
+            if (m_quickAddSaving) {
+                // 快速添加模式：异步保存进行中，禁用取消/关闭并等待回调
+                setSaveInProgress(true);
             } else {
-                qCDebug(ClientLogger) << "Schedule save failed, keeping dialog open";
-                setFocusProxy(getButton(1));
+                //若新建或编辑成功则将保存按钮置灰
+                getButton(1)->setEnabled(!m_setAccept);
+                //如果确定创建(修改)成功则关闭对话框
+                if (m_setAccept) {
+                    qCDebug(ClientLogger) << "Schedule saved successfully, closing dialog";
+                    close();
+                } else {
+                    qCDebug(ClientLogger) << "Schedule save failed, keeping dialog open";
+                    setFocusProxy(getButton(1));
+                }
             }
         }
         break;
@@ -502,6 +597,60 @@ void CScheduleDlg::slotBtClick(int buttonIndex, const QString &buttonName)
     default:
         break;
     }
+}
+
+void CScheduleDlg::reject()
+{
+    if (m_quickAddSaving) {
+        qCWarning(ClientLogger) << "Ignoring reject while quick-add save is in progress";
+        return;
+    }
+    DCalendarDDialog::reject();
+}
+
+void CScheduleDlg::triggerSave()
+{
+    if (m_quickAddSaving || isHidden()) {
+        return;
+    }
+    QAbstractButton *saveButton = getButton(1);
+    if (!saveButton || !saveButton->isEnabled()) {
+        return;
+    }
+    slotBtClick(1, saveButton->text());
+}
+
+void CScheduleDlg::setSaveInProgress(bool saving)
+{
+    m_quickAddSaving = saving;
+    setWidgetEnabled(!saving);
+    m_accountComBox->setEnabled(!saving);
+    m_solarRadioBtn->setEnabled(!saving);
+    m_lunarRadioBtn->setEnabled(!saving);
+    m_colorSeletorWideget->setEnabled(!saving);
+    if (QAbstractButton *cancelButton = getButton(0)) {
+        cancelButton->setEnabled(!saving);
+    }
+    if (QAbstractButton *saveButton = getButton(1)) {
+        if (saving) {
+            saveButton->setEnabled(false);
+        }
+    }
+    if (!saving) {
+        setShowState(m_lunarRadioBtn->isChecked());
+        setOkBtnEnabled();
+        if (QAbstractButton *cancelButton = getButton(0)) {
+            cancelButton->setEnabled(true);
+        }
+    }
+}
+
+void CScheduleDlg::showSaveFailureMessage()
+{
+    DMessageManager::instance()->sendMessage(
+        this,
+        QIcon(QStringLiteral(":/icons/deepin/builtin/icons/dde_calendar_sync_failed_32px.svg")),
+        tr("Unable to save calendar data. Please try again later."));
 }
 
 void CScheduleDlg::slotTextChange()
@@ -698,6 +847,13 @@ void CScheduleDlg::slotAccoutBoxActivated(const QString &text)
     //将焦点转移到类型选择框上
     m_typeComBox->setFocus();
     setShowState(m_lunarRadioBtn->isChecked());
+    // 快速添加模式：持久化最后使用的账户ID
+    if (m_isQuickAdd) {
+        QString accountID = m_accountComBox->currentData().toString();
+        if (!accountID.isEmpty()) {
+            CConfigSettings::getInstance()->setOption(kQuickAddLastAccountKey, accountID);
+        }
+    }
 }
 
 void CScheduleDlg::signalLogout(DAccount::Type type)
@@ -810,6 +966,9 @@ bool CScheduleDlg::eventFilter(QObject *obj, QEvent *pEvent)
         if (pEvent->type() == QEvent::KeyPress) {
             QKeyEvent *keyEvent = dynamic_cast<QKeyEvent *>(pEvent);
             if (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
+                if ((keyEvent->modifiers() & Qt::ControlModifier) && !keyEvent->isAutoRepeat()) {
+                    triggerSave();
+                }
                 return true;
             }
             if (keyEvent->key() == Qt::Key_Tab) {
@@ -828,11 +987,34 @@ void CScheduleDlg::showEvent(QShowEvent *event)
     DDialog::showEvent(event);
     //更新窗口大小
     resize();
+    // 快速添加模式：窗口显示后尝试聚焦描述框（账户可能已就绪）
+    if (m_isQuickAdd && m_quickAddFocusPending && m_textEdit && m_textEdit->isEnabled()) {
+        m_textEdit->setFocus();
+        m_quickAddFocusPending = false;
+    }
 }
 
 void CScheduleDlg::closeEvent(QCloseEvent *event)
 {
     // qCDebug(ClientLogger) << "CScheduleDlg::closeEvent";
+    if (m_quickAddSaving) {
+        qCWarning(ClientLogger) << "Ignoring close while quick-add save is in progress";
+        event->ignore();
+        return;
+    }
+    if (m_isQuickAdd) {
+        // QDialog close handling rejects first; quick-add must finish exactly once
+        // with the result already decided by the asynchronous save flow.
+        event->accept();
+        if (m_setAccept) {
+            qCDebug(ClientLogger) << "Dialog accepted";
+            accept();
+        } else {
+            qCDebug(ClientLogger) << "Dialog rejected";
+            reject();
+        }
+        return;
+    }
     DDialog::closeEvent(event);
     //如果为true 这设置返回值为Accepted 否则设置为Rejected
     if (m_setAccept) {
@@ -1422,6 +1604,7 @@ void CScheduleDlg::initConnection()
     connect(gAccountManager, &AccountManager::signalLogout, this, &CScheduleDlg::signalLogout);
     connect(gAccountManager, &AccountManager::signalAccountUpdate, this, &CScheduleDlg::slotAccountUpdate);
     connect(gAccountManager, &AccountManager::signalAccountStateChange, this, &CScheduleDlg::slotAccountStateChange);
+    connect(gAccountManager, &AccountManager::signalScheduleTypeUpdate, this, &CScheduleDlg::slotScheduleTypeUpdate);
 }
 
 void CScheduleDlg::slotAccountUpdate()
@@ -1480,8 +1663,34 @@ void CScheduleDlg::slotAccountUpdate()
         addAccount(item);
     }
     int index = m_accountComBox->findData(previousAccountID);
-    m_accountComBox->setCurrentIndex(index >= 0 ? index : 0);
+    if (index < 0) {
+        // 快速添加模式：尝试读取上次使用的账户
+        if (m_isQuickAdd) {
+            QString lastAccountID = CConfigSettings::getInstance()->value(kQuickAddLastAccountKey).toString();
+            if (!lastAccountID.isEmpty()) {
+                index = m_accountComBox->findData(lastAccountID);
+            }
+        }
+        m_accountComBox->setCurrentIndex(index >= 0 ? index : 0);
+    } else {
+        m_accountComBox->setCurrentIndex(index);
+    }
     initJobTypeComboBox();
+    // 快速添加模式：账户就绪后尝试聚焦描述框
+    if (m_isQuickAdd && m_quickAddFocusPending && m_textEdit && m_textEdit->isEnabled()) {
+        m_textEdit->setFocus();
+        m_quickAddFocusPending = false;
+    }
+}
+
+void CScheduleDlg::slotScheduleTypeUpdate()
+{
+    qCDebug(ClientLogger) << "CScheduleDlg::slotScheduleTypeUpdate";
+    // 账户日程类型异步加载完成后更新类型下拉框
+    if (m_accountItem) {
+        m_typeComBox->updateJobType(m_accountItem);
+        setOkBtnEnabled();
+    }
 }
 
 /**
@@ -1721,6 +1930,11 @@ void CScheduleDlg::setShowState(bool jobIsLunar)
 
     updateDateTimeLayout(jobIsLunar && isShowLunar());
     resize();
+
+    if (m_quickAddSaving) {
+        getButton(1)->setEnabled(false);
+        getButton(0)->setEnabled(false);
+    }
 }
 
 void CScheduleDlg::setWidgetEnabled(bool isEnabled)
@@ -1865,6 +2079,10 @@ void CScheduleDlg::setOkBtnEnabled()
     qCDebug(ClientLogger) << "Checking if OK button should be enabled";
     QAbstractButton *m_OkBt = getButton(1);
     if (m_OkBt == nullptr) {
+        return;
+    }
+    if (m_quickAddSaving) {
+        m_OkBt->setEnabled(false);
         return;
     }
     const bool editingExistingSchedule = m_type == 0;

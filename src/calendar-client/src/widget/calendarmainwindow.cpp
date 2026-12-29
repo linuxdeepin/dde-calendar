@@ -1020,6 +1020,33 @@ void Calendarmainwindow::slotNewSchedule()
     _scheduleDig.exec();
 }
 
+void Calendarmainwindow::slotQuickAddSchedule()
+{
+    qCDebug(ClientLogger) << "Calendarmainwindow::slotQuickAddSchedule";
+    //防重入：已存在弹窗则仅激活置顶
+    if (m_quickAddDlg) {
+        qCDebug(ClientLogger) << "Quick add dialog already exists, raising it";
+        m_quickAddDlg->raise();
+        m_quickAddDlg->activateWindow();
+        return;
+    }
+
+    //创建独立弹窗（不依赖主窗口作为父窗口）
+    m_quickAddDlg = new CScheduleDlg(1, nullptr, false);
+    m_quickAddDlg->setQuickAddMode();
+    QDateTime beginTime(QDate::currentDate(), QTime::currentTime());
+    m_quickAddDlg->setDate(beginTime);
+    m_quickAddDlg->setAttribute(Qt::WA_DeleteOnClose);
+
+    //保存成功后刷新主界面视图
+    connect(m_quickAddDlg.data(), &CScheduleDlg::signalScheduleUpdate,
+            this, [this](int) {
+        slotWUpdateSchedule();
+    });
+
+    m_quickAddDlg->show();
+}
+
 void Calendarmainwindow::slotDeleteitem()
 {
     qCDebug(ClientLogger) << "Deleting selected item";

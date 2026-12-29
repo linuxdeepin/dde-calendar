@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.deepin.calendar.Shortcut
+Exec=@EXEC_DDE_CALENDAR@ --quick-add

@@ -35,6 +35,7 @@ public:
     };
 
     CScheduleDlg(int type, QWidget *parent = nullptr, const bool isAllDay = true);
+    void setQuickAddMode();
     ~CScheduleDlg() override;
     void setData(const DSchedule::Ptr &info);
     void setDate(const QDateTime &date);
@@ -99,6 +100,7 @@ public slots:
     void slotTypeRpeatactivated(int index);
     //对话框按钮点击处理
     void slotBtClick(int buttonIndex, const QString &buttonName);
+    void reject() override;
     void slotTextChange();
     void slotendrepeatTextchange();
     void slotBDateEidtInfo(const QDate &date);
@@ -113,6 +115,8 @@ public slots:
     void slotAccountUpdate();
     //帐户状态
     void slotAccountStateChange();
+    //日程类型更新
+    void slotScheduleTypeUpdate();
 
 protected:
     bool eventFilter(QObject *obj, QEvent *pEvent) override;
@@ -170,6 +174,9 @@ private:
      */
     void setOkBtnEnabled();
     bool canWriteCurrentCalDavCollection() const;
+    void triggerSave();
+    void setSaveInProgress(bool saving);
+    void showSaveFailureMessage();
 
 private:
 
@@ -226,6 +233,10 @@ private:
     bool m_typeEditStatus = false; //日程类型编辑状态
     int m_prevCheckRadioID = -1; //上一次点击Radio的id编号
     bool m_bCanCreateType = true;;
+
+    bool m_isQuickAdd = false;          //是否为快速添加模式
+    bool m_quickAddSaving = false;      //快速添加保存流程进行中
+    bool m_quickAddFocusPending = false; //快速添加描述框待聚焦
 };
 
 #endif // SCHEDULEDLG_H

@@ -802,7 +802,12 @@
         <source>Calendar is a tool to view dates, and also a smart daily planner to schedule all things in life. </source>
         <translation>Calendar is a tool to view dates, and also a smart daily planner to schedule all things in life. </translation>
     </message>
-</context>
+        <message>
+            <location filename="../src/calendar-client/src/main.cpp" line="72"/>
+            <source>Quick add a new event</source>
+            <translation>Quick add a new event</translation>
+        </message>
+    </context>
 <context>
     <name>Calendarmainwindow</name>
     <message>

@@ -1232,6 +1232,11 @@
             <source>Calendar is a tool to view dates, and also a smart daily planner to schedule all things in life. </source>
             <translation>日历是一款查看日期、管理日程的小工具。</translation>
         </message>
+            <message>
+            <location filename="../src/calendar-client/src/main.cpp" line="72" />
+            <source>Quick add a new event</source>
+            <translation>快速添加新日程</translation>
+        </message>
     </context>
     <context>
         <name>Calendarmainwindow</name>
