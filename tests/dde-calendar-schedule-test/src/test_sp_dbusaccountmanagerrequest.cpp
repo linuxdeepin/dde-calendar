@@ -229,14 +229,12 @@ TEST(SpDbusAccountManagerRequestTest, SlotCallFinished_ErrorPath)
 {
     if (!QDBusConnection::sessionBus().isConnected())
         GTEST_SKIP() << "Session bus not available";
-    // 本用例前提是“日历服务未注册”；开发机等真实会话里若已有
-    // com.deepin.dataserver.Calendar 在线，调用会成功返回而非走错误分支，
-    // 此时前提不成立，跳过（CI 无该服务，正常执行）。
-    if (QDBusConnection::sessionBus().interface()
-            && QDBusConnection::sessionBus().interface()->isServiceRegistered(
-                   QString::fromUtf8(kCalendarService))) {
-        GTEST_SKIP() << "calendar service registered; error-path premise unavailable";
-    }
+    // 必须由 mock 占住服务名：桌面会话中 com.deepin.dataserver.Calendar 是
+    // 可激活名字（产品安装了 dbus-1/services 激活文件）。若不占住而直接调用，
+    // 总线守护进程会尝试拉起真实日历服务而非立即回复 ServiceUnknown，
+    // 激活超时可达 25 秒，等待窗口内回调永远无法触发（CI 上复现的失败）。
+    BusGuard guard;
+    if (!guard.ensure()) GTEST_SKIP() << "Session bus unavailable or service owned";
 
     DbusAccountManagerRequest request;
     bool callbackInvoked = false;
@@ -245,21 +243,13 @@ TEST(SpDbusAccountManagerRequestTest, SlotCallFinished_ErrorPath)
         callbackInvoked = true;
         callbackCode = msg.code;
     });
-    // Call a method no Calendar service implements so the reply is always a D-Bus
-    // error: ServiceUnknown when the service name is unregistered, UnknownMethod
-    // when it is owned (e.g. a real service on a shared CI session bus). Relying
-    // on the service being absent is not deterministic, see the sibling
-    // SlotCallFinished_ErrorPath test in test_sp_dbusaccountrequest.cpp.
+    // 名字被 mock 占住后调用其未实现的任意方法，回复为立即送达的
+    // UnknownMethod 错误（与 SlotCallFinished_GetScheduleByID_EmitsSignal
+    // 已验证的路径一致），稳定进入 slotCallFinished 错误分支。
     // -fno-access-control allows calling protected asyncCall.
     request.asyncCall(QStringLiteral("methodThatNeverExistsForErrorPath"));
-    pumpEvents(2000);
-    // 前提复核：若等待期间有真实日历服务抢注了服务名（与 mock 注销存在
-    // 毫秒级竞态，调用会得到成功回复而非错误），则前提失效，跳过。
-    if (QDBusConnection::sessionBus().interface()
-            && QDBusConnection::sessionBus().interface()->isServiceRegistered(
-                   QString::fromUtf8(kCalendarService))) {
-        GTEST_SKIP() << "calendar service registered during wait; premise unavailable";
-    }
+    // 本地总线往返为毫秒级，3 秒仅为事件循环驱动的宽松上限
+    pumpUntil([&] { return callbackInvoked; }, 3000);
     // Error path: callback should have been invoked with ret=1
     EXPECT_TRUE(callbackInvoked);
     EXPECT_EQ(callbackCode, 1);
