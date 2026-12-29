@@ -9,6 +9,7 @@
 #include "daccountmanagerdatabase.h"
 #include "dcalendargeneralsettings.h"
 #include "units.h"
+#include <QDir>
 #include "dbus_call_stub.h"
 
 #include <QDateTime>
@@ -19,6 +20,7 @@
 #include <QTimer>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <memory>
 #include <QMap>
 #include <QSqlQuery>
 #include <memory>
@@ -86,6 +88,16 @@ class TestDAccountManageModule : public ::testing::Test
 protected:
     static void SetUpTestSuite()
     {
+        // 封闭化：模块的账户库/配置文件经 getDBPath() = $XDG_CONFIG_HOME/deepin/
+        // dde-calendar-service，CI 容器上默认配置目录不可写会使 SQLite prepare
+        // 失败、账户列表为空；把 XDG_CONFIG_HOME 指向临时目录后再构造模块
+        s_xdgDir.reset(new QTemporaryDir);
+        if (s_xdgDir->isValid()) {
+            qputenv("XDG_CONFIG_HOME", s_xdgDir->path().toUtf8());
+        // sqlite 打开前父目录必须存在（产品代码不建目录）
+        QDir().mkpath(getDBPath());
+        }
+
         // Construct once for all tests to avoid repeated heavy initialization
         s_module = new DAccountManageModule();
         // Stop the 2-second timer to prevent slotClientIsOpen from running
@@ -93,6 +105,20 @@ protected:
         s_module->m_timer.stop();
         s_module->m_calDavDailyTimer.stop();
         s_module->m_calDavRetryTimer.stop();
+
+        // 空库上模块不会自动种本地账户（GetAccountList_HasAtLeastOneAccount
+        // 原先隐式依赖开发机已有账户库），显式种一个并重新加载
+        DAccount::Ptr local(new DAccount(DAccount::Account_Local));
+        local->setAccountID(QStringLiteral("ut-local-seed"));
+        local->setAccountName(QStringLiteral("UTLocal"));
+        local->setDbName(QStringLiteral("ut_local_seed.db"));
+        // accountManager 表 dBusPath/dBusInterface 为 NOT NULL，必须给非空值
+        local->setDbusPath(QStringLiteral("/com/deepin/dataserver/Calendar/Local/ut"));
+        local->setDbusInterface(QStringLiteral("com.deepin.dde.calendar.Local"));
+        local->setAccountState(DAccount::Account_Open);
+        if (!s_module->m_accountManagerDB->addAccountInfo(local).isEmpty()) {
+            s_module->unionIDDataMerging();
+        }
     }
 
     static void TearDownTestSuite()
@@ -100,6 +126,8 @@ protected:
         delete s_module;
         s_module = nullptr;
     }
+
+    static std::unique_ptr<QTemporaryDir> s_xdgDir;
 
     void SetUp() override
     {
@@ -119,6 +147,8 @@ protected:
     int m_origFirstDay = 1;
     int m_origTimeFormat = 0;
 };
+
+std::unique_ptr<QTemporaryDir> TestDAccountManageModule::s_xdgDir;
 
 DAccountManageModule *TestDAccountManageModule::s_module = nullptr;
 
