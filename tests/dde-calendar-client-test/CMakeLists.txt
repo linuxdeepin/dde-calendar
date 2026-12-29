@@ -71,15 +71,10 @@ if(BUILD_LEGACY_CALENDAR_TESTS)
     # 以下为 master 上既有的、引用已删除调度 API（ScheduleDataInfo）的 legacy 测试，暂不参与编译
     list(REMOVE_ITEM LEGACY_CALENDAR_CLIENT_TEST_SRC
         ${CMAKE_CURRENT_SOURCE_DIR}/src/testmainwindowgui.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_widget/test_schedulesearchview.cpp
+        # 以下仍引用已删除的 ScheduleDataInfo 调度 API 或其专属桩，暂不参与编译
         ${CMAKE_CURRENT_SOURCE_DIR}/src/testscheduledata.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/cscheduledbusstub.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_cscheduleoperation.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_widget/test_monthWidget/test_monthscheduleview.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_widget/test_monthWidget/test_monthview.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_view/test_scheduleitem.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_customWidget/test_scheduleremindwidget.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_customWidget/test_monthbrefwidget.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/test_view/test_scheduleitem.cpp)
     list(APPEND CALENDAR_CLIENT_TEST_SRC ${LEGACY_CALENDAR_CLIENT_TEST_SRC})
 
     file(GLOB_RECURSE CALENDAR_CLIENT_SRC ${APP_CLIENT_DIR}/src/*.cpp)
