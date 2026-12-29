@@ -1,3 +1,14 @@
+dde-calendar (6.6.16) unstable; urgency=medium
+
+  * chore: Update version to 6.6.16
+  * fix(calendar): fix dtor leak, ODR test clash, sync notify
+  * chore(test): raise UT line coverage to 80% with offscreen-safe tests
+  * fix(test): make DAccountModule-family tests hermetic to XDG config dir
+  * fix(test): use QTemporaryDir for sync db and add CalDAV management tests
+  * fix(test): block registrar network discovery to prevent gcda loss on CI
+  * fix: sync calendar time formats and localize periods
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Tue, 29 Dec 2026 21:03:12 +0800
 dde-calendar (6.6.15) unstable; urgency=medium
 
   * chore: Update version to 6.6.15
