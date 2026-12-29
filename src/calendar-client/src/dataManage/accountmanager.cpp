@@ -494,6 +494,10 @@ void AccountManager::downloadByAccountID(const QString &accountID, CallbackFunc 
                 guard->m_pendingCalDavSyncAccounts.remove(accountID);
                 guard->m_manualCalDavSyncAccounts.remove(accountID);
                 emit guard->signalCalDavSyncPendingChanged(accountID);
+                // PMS 382579: 同步失败时也要通知状态变化，让主窗口能弹出
+                // 失败提示（slotCalDavAccountStatusChanged 内部有状态门控，
+                // 仅在状态为失败类时提示；成功路径不受影响）。
+                emit guard->signalCalDavAccountStatusChanged(accountID);
             }
             if (originalCallback) {
                 originalCallback(result);
