@@ -29,28 +29,30 @@ while [ $# -gt 0 ]; do
 done
 
 # ==================== 测试模块清单（下标对齐） ====================
-# 0=client 1=service 2=schedule 3=schedule-plugin 4=schedule-dbus
+# 0=client 1=service 2=schedule 3=schedule-plugin 4=schedule-dbus 5=kernel
 # 模块与源码目录的映射依据 tests/*/CMakeLists.txt 的 GLOB 范围：
 #   client-test    编译 src/calendar-client/** + src/calendar-common/**
 #   service-test   编译 src/calendar-service/**（+ common 单文件 dcalendareventlog）
 #   schedule-test / schedule-plugin-test 编译 src/schedule-plugin/**
 #   dbus-test      编译 src/schedule-plugin/src/dbus/**
-BINS=(dde-calendar-test dde-calendar-service-test dde-calendar-schedule-test dde-calendar-schedule-plugin-test dde-schedule-dbus-test)
-SUBDIRS=(dde-calendar-client-test dde-calendar-service-test dde-calendar-schedule-test dde-calendar-schedule-plugin-test dde-schedule-dbus-test)
-TIMEOUTS=(900 1200 600 600 300)
-XMLS=(report_dde-calendar-client.xml report_dde-calendar-service.xml report_dde-calendar-schedule.xml report_dde-calendar-schedule-plugin.xml report_dde-schedule-dbus.xml)
+#   kernel-test    链接 commondata 库（calendarcore/ics/rrule 黄金对拍）
+BINS=(dde-calendar-test dde-calendar-service-test dde-calendar-schedule-test dde-calendar-schedule-plugin-test dde-schedule-dbus-test dde-calendar-kernel-test)
+SUBDIRS=(dde-calendar-client-test dde-calendar-service-test dde-calendar-schedule-test dde-calendar-schedule-plugin-test dde-schedule-dbus-test dde-calendar-kernel-test)
+TIMEOUTS=(900 1200 600 600 300 300)
+XMLS=(report_dde-calendar-client.xml report_dde-calendar-service.xml report_dde-calendar-schedule.xml report_dde-calendar-schedule-plugin.xml report_dde-schedule-dbus.xml report_dde-calendar-kernel.xml)
 
 map_changed_file() {
     case "$1" in
         src/calendar-client/*)            echo 0 ;;
         src/calendar-service/*)           echo 1 ;;
         src/schedule-plugin/*)            echo "2 3 4" ;;
-        src/calendar-common/*)            echo "0 1 2" ;;
+        src/calendar-common/*)            echo "0 1 2 5" ;;
         tests/dde-calendar-client-test/*)          echo 0 ;;
         tests/dde-calendar-service-test/*)         echo 1 ;;
         tests/dde-calendar-schedule-test/*)        echo 2 ;;
         tests/dde-calendar-schedule-plugin-test/*) echo 3 ;;
         tests/dde-schedule-dbus-test/*)            echo 4 ;;
+        tests/dde-calendar-kernel-test/*)          echo 5 ;;
         # 构建配置/公共测试设施变更影响全部模块 → 全量
         *CMakeLists.txt|cmake/*|debian/*|tests/cmake/*|tests/third-party_stub/*|tests/at/*) echo ALL ;;
         # 其余（README/.md/资源等）不映射模块
@@ -100,7 +102,7 @@ if [ "${MODULE_MODE}" = true ]; then
         fi
     fi
     if [ "${ALL_FLAG}" = true ]; then
-        SELECTED="0 1 2 3 4"
+        SELECTED="0 1 2 3 4 5"
         echo "==> 模块分析结果：全量（构建配置变更或分析回退）"
     elif [ -z "$(echo ${SELECTED})" ]; then
         echo "==> 模块分析结果：变更均为非代码文件，跳过测试"
@@ -162,7 +164,7 @@ fi
 mkdir -p report
 set +e
 test_exit_code=0
-for i in ${SELECTED:-0 1 2 3 4}; do
+for i in ${SELECTED:-0 1 2 3 4 5}; do
     timeout ${TIMEOUTS[$i]} ./tests/${SUBDIRS[$i]}/${BINS[$i]} --gtest_output=xml:./report/${XMLS[$i]}
     test_exit_code=$((test_exit_code || $?))
 done

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2019 - 2026 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
@@ -11,17 +11,18 @@
 
 #include <QObject>
 
+// QObject 不可拷贝/赋值，用指针持有并在 SetUp 中于打桩完成后构造
 class test_cscheduleoperation : public QObject
     , public ::testing::Test
 {
 public:
-    test_cscheduleoperation();
-    ~test_cscheduleoperation();
+    test_cscheduleoperation() = default;
+    ~test_cscheduleoperation() override = default;
     void SetUp() override;
     void TearDown() override;
 
 public:
-    CScheduleOperation operation;
+    CScheduleOperation *operation = nullptr;
 
 public:
     Stub stub;

@@ -109,6 +109,11 @@ set(SCHEDULE_TEST_SRC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_sp_cdbuspendingcallwatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_sp_dbusaccountmanagerrequest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_sp_dbusaccountrequest.cpp
+    # 离屏（无 session bus）直调 slotCallFinished 的补充测试与 reply/querytask 分支测试
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/test_sp_dbusrequest_offscreen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/test_sp_dbusmanager_offscreen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/test_queryscheduletask_edges.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/test_reply.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/test_viewschedulewidget.cpp
 )
 
