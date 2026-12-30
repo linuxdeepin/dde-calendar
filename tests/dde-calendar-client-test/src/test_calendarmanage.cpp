@@ -334,4 +334,56 @@ TEST_F(TestCalendarManager, SetYearBeginAndEndDate)
     EXPECT_EQ(range.showYear, 2025);
 }
 
+// Capturing stub for resetSchedule(QDateTime, QDateTime)
+static QDateTime g_capturedStart;
+static QDateTime g_capturedEnd;
+static int g_resetScheduleCallCount = 0;
+// Member function stub: first param is the implicit 'this' pointer
+static void capturing_resetSchedule_dt(void * /*thisPtr*/, const QDateTime &start, const QDateTime &end)
+{
+    g_capturedStart = start;
+    g_capturedEnd = end;
+    ++g_resetScheduleCallCount;
+}
+
+// slotAccountUpdate re-queries schedules with the current show date range
+TEST_F(TestCalendarManager, SlotAccountUpdateRequeriesWithShowDateRange)
+{
+    // Set a known year range
+    manager->setSelectDate(QDate(2025, 6, 15), true);
+    ShowDateRange range = manager->getShowDateRange();
+    ASSERT_EQ(range.showYear, 2025);
+
+    // Replace the no-op stub with a capturing one
+    stub.set(static_cast<void(ScheduleManager::*)(const QDateTime&, const QDateTime&)>(
+                 &ScheduleManager::resetSchedule),
+             capturing_resetSchedule_dt);
+
+    int callsBefore = g_resetScheduleCallCount;
+    manager->slotAccountUpdate();
+
+    ASSERT_EQ(g_resetScheduleCallCount, callsBefore + 1);
+    EXPECT_EQ(g_capturedStart.date(), range.startDate);
+    EXPECT_EQ(g_capturedEnd.date(), range.stopDate);
+}
+
+// Emitting signalAccountUpdate triggers slotAccountUpdate (connection verification)
+TEST_F(TestCalendarManager, SignalAccountUpdateTriggersRequery)
+{
+    manager->setSelectDate(QDate(2027, 3, 1), true);
+    ShowDateRange range = manager->getShowDateRange();
+    ASSERT_EQ(range.showYear, 2027);
+
+    stub.set(static_cast<void(ScheduleManager::*)(const QDateTime&, const QDateTime&)>(
+                 &ScheduleManager::resetSchedule),
+             capturing_resetSchedule_dt);
+
+    int callsBefore = g_resetScheduleCallCount;
+    emit gAccountManager->signalAccountUpdate();
+
+    ASSERT_EQ(g_resetScheduleCallCount, callsBefore + 1);
+    EXPECT_EQ(g_capturedStart.date(), range.startDate);
+    EXPECT_EQ(g_capturedEnd.date(), range.stopDate);
+}
+
 #include "test_calendarmanage.moc"
