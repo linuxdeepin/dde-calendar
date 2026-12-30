@@ -184,6 +184,7 @@ const QString DDataBase::sql_create_caldavCategoryMapping =
     " calendarID TEXT NOT NULL,"
     " categoryKey TEXT NOT NULL,"
     " scheduleTypeID TEXT NOT NULL,"
+    " suppressed INTEGER NOT NULL DEFAULT 0,"
     " PRIMARY KEY(accountID, calendarID, categoryKey))";
 
 const QString DDataBase::sql_create_caldavOutbox =

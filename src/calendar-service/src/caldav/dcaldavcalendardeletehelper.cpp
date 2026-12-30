@@ -8,6 +8,7 @@
 #include "daccountmanagerdatabase.h"
 #include "dcaldavoutboxenqueuer.h"
 #include "dscheduletype.h"
+#include "dcaldavxmlreader.h"
 
 namespace DCalDavCalendarDeleteHelper {
 
@@ -111,9 +112,18 @@ bool persistLocalDeleteState(DAccountManagerDataBase *accountManagerDatabase,
 
     DCalDavCalendarInfo disabledCalendar = calendar;
     disabledCalendar.enabled = false;
-    return accountManagerDatabase->upsertCalDavCalendar(disabledCalendar)
-        && DCalDavOutboxEnqueuer::enqueueCalendarDelete(
-            accountManagerDatabase, accountID, calendar);
+    if (!accountManagerDatabase->upsertCalDavCalendar(disabledCalendar)) {
+        return false;
+    }
+    // Only queue a remote DELETE when the calendar is known to be writable.
+    // Read-only calendars are hidden locally without attempting a server-side
+    // delete that would fail and trigger a rollback restoring the type.
+    if (calendar.privilegesKnown
+        && !(calendar.privileges & DCalDavXmlReader::WritePrivilege)) {
+        return true;
+    }
+    return DCalDavOutboxEnqueuer::enqueueCalendarDelete(
+        accountManagerDatabase, accountID, calendar);
 }
 
 } // namespace DCalDavCalendarDeleteHelper

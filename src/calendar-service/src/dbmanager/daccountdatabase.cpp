@@ -1366,8 +1366,16 @@ void DAccountDataBase::initSysType()
 
 void DAccountDataBase::systemTypeTran(const DScheduleType::Ptr &type)
 {
-    //如果为本地帐户且类型为默认类型
+    // Only apply default translation for built-in types when the user has not
+    // customised the display name. If displayName is empty or still equals the
+    // raw typeName (the un-translated default), replace it with the translated
+    // text; otherwise preserve the user's customised name.
     if ((m_account->accountType() == DAccount::Account_Local || m_account->accountType() == DAccount::Account_UnionID) && type->privilege() == DScheduleType::Privilege::Read) {
+        const QString &displayName = type->displayName();
+        const bool needsTranslation = displayName.isEmpty() || displayName == type->typeName();
+        if (!needsTranslation) {
+            return;
+        }
         if (type->typeName() == "Work") {
             type->setDisplayName(tr("Work"));
         } else if (type->typeName() == "Life") {

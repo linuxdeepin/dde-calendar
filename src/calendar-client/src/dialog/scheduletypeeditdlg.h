@@ -80,6 +80,7 @@ private:
 private:
     DScheduleType m_jobTypeOld; //被修改的日程类型
     DScheduleType m_jobTypeNew; //修改后的日程类型
+    AccountItem::Ptr m_account; //关联账户（用于重名校验）
     QString m_title = "";   //弹窗名
     DLineEdit *m_lineEdit = nullptr; // 类型名编辑框
     DFileChooserEdit *m_fileEdit = nullptr; // ics文件编辑框

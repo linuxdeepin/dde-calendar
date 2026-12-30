@@ -45,7 +45,8 @@ void ColorSeletorWidget::resetColorButton(const AccountItem::Ptr &account)
 
     const bool isCalDav = account->getAccount()
         && account->getAccount()->accountType() == DAccount::Account_CalDav;
-    m_allowCustomColor = !isCalDav;
+    // Allow custom color selection for all account types, including CalDAV.
+    m_allowCustomColor = true;
     if (m_addColorButton) {
         m_addColorButton->setVisible(m_allowCustomColor);
     }
@@ -58,6 +59,10 @@ void ColorSeletorWidget::resetColorButton(const AccountItem::Ptr &account)
             color->setPrivilege(DTypeColor::PriSystem);
             addColor(color);
         }
+        // Add the custom-color button to the group and layout so that
+        // selecting a custom color triggers idClicked and updates m_colorInfo.
+        m_colorGroup->addButton(m_userColorBtn, m_userColorBtnId);
+        m_colorLayout->addWidget(m_userColorBtn);
     } else {
         DTypeColor::List colorList = account->getColorTypeList();
         qCDebug(ClientLogger) << "Got local color list with" << colorList.size() << "colors";

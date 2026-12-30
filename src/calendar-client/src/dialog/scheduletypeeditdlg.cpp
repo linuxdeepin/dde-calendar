@@ -70,6 +70,7 @@ DScheduleType ScheduleTypeEditDlg::newJsonType()
 void ScheduleTypeEditDlg::setAccount(AccountItem::Ptr account)
 {
     qCDebug(ClientLogger) << "Setting account for schedule type dialog";
+    m_account = account;
     m_colorSeletor->resetColorButton(account);
 
     //将用户上一次选择的自定义颜色添加进去
@@ -251,6 +252,23 @@ void ScheduleTypeEditDlg::slotEditTextChanged(const QString &strName)
         m_lineEdit->setAlert(true);
         return;
     }
+    // Check for duplicate name within the same account.
+    if (m_account) {
+        DScheduleType::List typeList = m_account->getScheduleTypeList();
+        for (const auto &t : typeList) {
+            if (m_dialogType == DialogEditType
+                && t->typeID() == m_jobTypeOld.typeID()) {
+                continue;
+            }
+            if (t->displayName().compare(tStitlename, Qt::CaseInsensitive) == 0) {
+                qCWarning(ClientLogger) << "Duplicate schedule type name:" << tStitlename;
+                m_lineEdit->showAlertMessage(tr("The name already exists"));
+                m_lineEdit->setAlert(true);
+                return;
+            }
+        }
+    }
+
     qCDebug(ClientLogger) << "Setting new type name:" << tStitlename;
     m_jobTypeNew.setDisplayName(tStitlename);
 

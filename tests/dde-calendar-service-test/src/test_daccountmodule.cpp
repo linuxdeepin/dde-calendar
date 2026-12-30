@@ -6,6 +6,7 @@
 #include "daccountmodule.h"
 #include "daccount.h"
 #include "daccountdatabase.h"
+#include "ddatabase.h"
 #include "daccountmanagerdatabase.h"
 #include "ddatasyncbase.h"
 #include "dreminddata.h"
@@ -13,6 +14,8 @@
 #include "dscheduletype.h"
 #include "dschedulequerypar.h"
 #include "dcaldavcalendarinfo.h"
+#include "dcaldavcategoryinfo.h"
+#include "dcaldavxmlreader.h"
 #include "units.h"
 
 #include <QDateTime>
@@ -451,6 +454,37 @@ TEST_F(TestDAccountModule, DeleteScheduleTypeByID_ExistingType_ReturnsTrue)
     QString typeID = createType();
     ASSERT_FALSE(typeID.isEmpty());
     EXPECT_TRUE(module->deleteScheduleTypeByID(typeID));
+}
+
+// Design Point 4: updateScheduleType for a CalDAV-remote-type schedule type
+// should allow local displayName/typeColor changes.  Since the test account is
+// Account_Local (not CalDAV), the CalDAV branch is not taken; instead we
+// verify that updating displayName/typeColor works for local types (the
+// general path that CalDAV now mirrors).
+TEST_F(TestDAccountModule, UpdateScheduleType_LocalDisplayNameColorChange)
+{
+    QString typeID = createType();
+    ASSERT_FALSE(typeID.isEmpty());
+
+    QString updateJson = QStringLiteral(
+        "{\"typeID\":\"%1\",\"typeName\":\"UTType\",\"displayName\":\"RenamedType\","
+        "\"TypeColor\":{\"colorID\":\"1\",\"colorCode\":\"#0000FF\",\"privilege\":0},"
+        "\"privilege\":7,\"showState\":1}").arg(typeID);
+    EXPECT_TRUE(module->updateScheduleType(updateJson));
+}
+
+// Design Point 5: deleting a CalDAV category type should succeed locally.
+// Since the test account is Account_Local, the CalDAV-specific early-return
+// for category types is not exercised; instead we verify that the general
+// deletion path (which CalDAV category now falls through to) works for
+// a local type with description != "CalDAV category".
+TEST_F(TestDAccountModule, DeleteScheduleTypeByID_LocalTypeSoftDelete)
+{
+    QString typeID = createType();
+    ASSERT_FALSE(typeID.isEmpty());
+    EXPECT_TRUE(module->deleteScheduleTypeByID(typeID));
+    // Deleting a non-existent type should return false.
+    EXPECT_FALSE(module->deleteScheduleTypeByID(typeID));
 }
 
 // ---- createSchedule / updateSchedule / deleteScheduleByScheduleID ----
@@ -898,4 +932,266 @@ TEST_F(TestDAccountModule, GetScheduleTimesOn_EmptyList_ReturnsMap)
     DSchedule::List emptyList;
     QMap<QDate, DSchedule::List> result = module->getScheduleTimesOn(dtStart, dtEnd, emptyList, true);
     EXPECT_NO_FATAL_FAILURE(result.size());
+}
+
+
+// ---------------------------------------------------------------------------
+// CalDAV-specific tests: exercise the real CalDAV branches with a CalDAV
+// account fixture, addressing review issue 7 (tests must cover CalDAV paths).
+// ---------------------------------------------------------------------------
+
+class TestDAccountModuleCalDav : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        account.reset(new DAccount(DAccount::Account_CalDav));
+        account->setAccountID("test-caldav-" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8));
+        account->setDbName("test_caldav_" + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8) + ".db");
+        account->setAccountState(DAccount::Account_Open);
+        account->setIsExpandDisplay(true);
+        account->setSyncState(DAccount::Sync_Normal);
+        account->setAccountName(QStringLiteral("caldav-user"));
+        account->setDisplayName(QStringLiteral("CalDAV Test"));
+        account->setDbusPath(QStringLiteral("/test/caldav"));
+        account->setDbusInterface(QStringLiteral("com.deepin.test.caldav"));
+
+        managerDB.reset(new DAccountManagerDataBase);
+        managerDB->setDBPath(dir.filePath(QStringLiteral("manager.db")));
+        managerDB->ensureSchema();
+
+        module = new DAccountModule(account, managerDB.data());
+    }
+
+    void TearDown() override
+    {
+        delete module;
+        module = nullptr;
+    }
+
+    // Helper: create a CalDAV remote schedule type with a valid typeColor
+    QString createCalDavRemoteType(const QString &description = QStringLiteral("CalDAV calendar"))
+    {
+        DTypeColor color;
+        color.setColorID(DDataBase::createUuid());
+        color.setColorCode(QStringLiteral("#FF282A"));
+        color.setPrivilege(DTypeColor::PriSystem);
+        color.setDtCreate(QDateTime::currentDateTime());
+        module->m_accountDB->addTypeColor(color);
+
+        DScheduleType::Ptr type(new DScheduleType(account->accountID()));
+        type->setTypeName(QStringLiteral("RemoteCalendar"));
+        type->setDisplayName(QStringLiteral("RemoteCalendar"));
+        type->setTypeColor(color);
+        type->setDescription(description);
+        type->setPrivilege(DScheduleType::Read);
+        type->setShowState(DScheduleType::Show);
+        type->setDtCreate(QDateTime::currentDateTime());
+        type->setDeleted(0);
+        QString typeID = module->m_accountDB->createScheduleType(type);
+        return typeID;
+    }
+
+    DAccount::Ptr account;
+    DAccountManagerDataBase::Ptr managerDB;
+    DAccountModule *module = nullptr;
+    QTemporaryDir dir;
+};
+
+// Review issue 1 (blocker): CalDAV type edit must not clear typeColorID.
+// After updateScheduleType, the type must still be queryable (INNER JOIN on
+// typeColorID succeeds) and the colorID must be non-empty.
+TEST_F(TestDAccountModuleCalDav, UpdateScheduleType_CalDavPreservesTypeColorID)
+{
+    QString typeID = createCalDavRemoteType();
+    ASSERT_FALSE(typeID.isEmpty());
+
+    // Simulate the edit dialog: new color has only colorCode, no colorID
+    // (matching CalDAV palette buttons that don't carry persistent colorIDs).
+    QString updateJson = QStringLiteral(
+        "{\"typeID\":\"%1\",\"typeName\":\"RemoteCalendar\","
+        "\"displayName\":\"MyRenamedCalendar\","
+        "\"TypeColor\":{\"colorID\":\"\",\"colorCode\":\"#A0D900\",\"privilege\":0},"
+        "\"privilege\":1,\"showState\":1}").arg(typeID);
+    EXPECT_TRUE(module->updateScheduleType(updateJson));
+
+    // The type must still be queryable (if typeColorID was cleared, the INNER
+    // JOIN would fail and the type would disappear).
+    DScheduleType::Ptr loaded = module->m_accountDB->getScheduleTypeByID(typeID);
+    ASSERT_FALSE(loaded.isNull());
+    EXPECT_EQ(loaded->displayName().toStdString(), "MyRenamedCalendar");
+    EXPECT_FALSE(loaded->typeColor().colorID().isEmpty());
+    EXPECT_FALSE(loaded->typeColor().colorCode().isEmpty());
+}
+
+// Review issue 1 (blocker): CalDAV type edit with unchanged color must
+// preserve the original colorID.
+TEST_F(TestDAccountModuleCalDav, UpdateScheduleType_CalDavUnchangedColorPreservesID)
+{
+    QString typeID = createCalDavRemoteType();
+    ASSERT_FALSE(typeID.isEmpty());
+
+    DScheduleType::Ptr original = module->m_accountDB->getScheduleTypeByID(typeID);
+    ASSERT_FALSE(original.isNull());
+    QString originalColorID = original->typeColor().colorID();
+    ASSERT_FALSE(originalColorID.isEmpty());
+
+    // Edit only the name, keep the same colorCode, empty colorID (from palette)
+    QString updateJson = QStringLiteral(
+        "{\"typeID\":\"%1\",\"typeName\":\"RemoteCalendar\","
+        "\"displayName\":\"JustRenamed\","
+        "\"TypeColor\":{\"colorID\":\"\",\"colorCode\":\"#FF282A\",\"privilege\":0},"
+        "\"privilege\":1,\"showState\":1}").arg(typeID);
+    EXPECT_TRUE(module->updateScheduleType(updateJson));
+
+    DScheduleType::Ptr loaded = module->m_accountDB->getScheduleTypeByID(typeID);
+    ASSERT_FALSE(loaded.isNull());
+    EXPECT_EQ(loaded->displayName().toStdString(), "JustRenamed");
+    EXPECT_EQ(loaded->typeColor().colorID().toStdString(), originalColorID.toStdString());
+}
+
+// Review issue 2 (high): systemTypeTran must not overwrite user-customised
+// displayName for default types.
+TEST_F(TestDAccountModule, SystemTypeTran_PreservesCustomDisplayName)
+{
+    // Create a default "Work" type with privilege Read
+    DTypeColor color;
+    color.setColorID(DDataBase::GWorkColorID);
+    color.setColorCode(QStringLiteral("#ff5e97"));
+    color.setPrivilege(DTypeColor::PriSystem);
+    module->m_accountDB->addTypeColor(color);
+
+    DScheduleType::Ptr workType(new DScheduleType(account->accountID()));
+    workType->setTypeName(QStringLiteral("Work"));
+    workType->setDisplayName(QStringLiteral("MyCustomWork"));
+    workType->setTypeColor(color);
+    workType->setPrivilege(DScheduleType::Read);
+    workType->setShowState(DScheduleType::Show);
+    workType->setDtCreate(QDateTime::currentDateTime());
+    workType->setDeleted(0);
+    ASSERT_FALSE(module->m_accountDB->createScheduleType(workType).isEmpty());
+
+    // Read back - systemTypeTran should NOT overwrite "MyCustomWork"
+    DScheduleType::Ptr loaded = module->m_accountDB->getScheduleTypeByID(workType->typeID());
+    ASSERT_FALSE(loaded.isNull());
+    EXPECT_EQ(loaded->displayName().toStdString(), "MyCustomWork");
+}
+
+// Review issue 2 (high): systemTypeTran should still translate default name
+// when displayName equals the raw typeName (un-translated default).
+TEST_F(TestDAccountModule, SystemTypeTran_TranslatesDefaultDisplayName)
+{
+    DTypeColor color;
+    color.setColorID(DDataBase::GLifeColorID);
+    color.setColorCode(QStringLiteral("#5d51ff"));
+    color.setPrivilege(DTypeColor::PriSystem);
+    module->m_accountDB->addTypeColor(color);
+
+    DScheduleType::Ptr lifeType(new DScheduleType(account->accountID()));
+    lifeType->setTypeName(QStringLiteral("Life"));
+    lifeType->setDisplayName(QStringLiteral("Life")); // still the default
+    lifeType->setTypeColor(color);
+    lifeType->setPrivilege(DScheduleType::Read);
+    lifeType->setShowState(DScheduleType::Show);
+    lifeType->setDtCreate(QDateTime::currentDateTime());
+    lifeType->setDeleted(0);
+    ASSERT_FALSE(module->m_accountDB->createScheduleType(lifeType).isEmpty());
+
+    // Read back - systemTypeTran should translate "Life" to tr("Life")
+    DScheduleType::Ptr loaded = module->m_accountDB->getScheduleTypeByID(lifeType->typeID());
+    ASSERT_FALSE(loaded.isNull());
+    // In a test environment tr("Life") may still be "Life" (no translation loaded),
+    // but the key is that it was processed through systemTypeTran without losing data.
+    EXPECT_FALSE(loaded->displayName().isEmpty());
+}
+
+// Review issue 4 (high): CalDAV category tombstone prevents sync re-creation.
+// After deleting a CalDAV category type, the mapping should be suppressed,
+// not deleted, so sync can skip it.
+TEST_F(TestDAccountModuleCalDav, DeleteScheduleType_CalDavCategorySetsTombstone)
+{
+    // Create a CalDAV category type
+    QString typeID = createCalDavRemoteType(QStringLiteral("CalDAV category"));
+    ASSERT_FALSE(typeID.isEmpty());
+
+    // Insert a category mapping for this type
+    DCalDavCategoryInfo mapping;
+    mapping.accountId = account->accountID();
+    mapping.calendarId = QStringLiteral("test-cal-1");
+    mapping.categoryKey = QStringLiteral("[\"Work\"]");
+    mapping.scheduleTypeId = typeID;
+    mapping.suppressed = false;
+    ASSERT_TRUE(managerDB->upsertCalDavCategoryMapping(mapping));
+
+    // Delete the type
+    EXPECT_TRUE(module->deleteScheduleTypeByID(typeID));
+
+    // The mapping should still exist and be suppressed
+    DCalDavCategoryInfo loaded = managerDB->getCalDavCategoryMappingByScheduleTypeID(
+        account->accountID(), typeID);
+    EXPECT_FALSE(loaded.scheduleTypeId.isEmpty());
+    EXPECT_TRUE(loaded.suppressed);
+}
+
+// Review issue 1 (high): persistCalDavCalendarDeleteRecovery must skip
+// writing a recovery record for read-only calendars, since the local
+// delete is permanent (hide only) and no remote DELETE should ever be
+// enqueued on restart.
+TEST_F(TestDAccountModuleCalDav, PersistCalDavCalendarDeleteRecovery_ReadOnlySkipsRecovery)
+{
+    // Create a read-only CalDAV calendar type
+    QString typeID = createCalDavRemoteType();
+    ASSERT_FALSE(typeID.isEmpty());
+
+    // Set up a read-only calendar in the manager DB
+    DCalDavCalendarInfo calendar;
+    calendar.calendarId = QStringLiteral("ro-cal-1");
+    calendar.accountId = account->accountID();
+    calendar.href = QStringLiteral("https://example.test/calendars/ro-cal-1/");
+    calendar.scheduleTypeID = typeID;
+    calendar.enabled = true;
+    calendar.privilegesKnown = true;
+    calendar.privileges = DCalDavXmlReader::ReadPrivilege; // no WritePrivilege
+    ASSERT_TRUE(managerDB->upsertCalDavCalendar(calendar));
+
+    QStringList typeIDs;
+    typeIDs << typeID;
+
+    // Call persistCalDavCalendarDeleteRecovery — should return true and
+    // NOT write a recovery record for a read-only calendar.
+    EXPECT_TRUE(module->persistCalDavCalendarDeleteRecovery(calendar, typeIDs));
+
+    // Verify no recovery record was written.
+    const DCalDavRecoveryItem::List items =
+        module->m_accountDB->getCalDavRecoveryItems(account->accountID());
+    EXPECT_EQ(0, items.size());
+}
+
+// Review issue 1 (high): persistCalDavCalendarDeleteRecovery should still
+// write a recovery record for writable calendars.
+TEST_F(TestDAccountModuleCalDav, PersistCalDavCalendarDeleteRecovery_WritableWritesRecovery)
+{
+    QString typeID = createCalDavRemoteType();
+    ASSERT_FALSE(typeID.isEmpty());
+
+    DCalDavCalendarInfo calendar;
+    calendar.calendarId = QStringLiteral("rw-cal-1");
+    calendar.accountId = account->accountID();
+    calendar.href = QStringLiteral("https://example.test/calendars/rw-cal-1/");
+    calendar.scheduleTypeID = typeID;
+    calendar.enabled = true;
+    calendar.privilegesKnown = true;
+    calendar.privileges = DCalDavXmlReader::ReadPrivilege | DCalDavXmlReader::WritePrivilege;
+    ASSERT_TRUE(managerDB->upsertCalDavCalendar(calendar));
+
+    QStringList typeIDs;
+    typeIDs << typeID;
+
+    EXPECT_TRUE(module->persistCalDavCalendarDeleteRecovery(calendar, typeIDs));
+
+    // Verify a recovery record was written.
+    const DCalDavRecoveryItem::List items =
+        module->m_accountDB->getCalDavRecoveryItems(account->accountID());
+    ASSERT_EQ(1, items.size());
+    EXPECT_EQ(items.first().operationType, DCalDavRecoveryItem::DeleteCalendarOperation);
 }

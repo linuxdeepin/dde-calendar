@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "dcaldavcalendardeletehelper.h"
+#include "dcaldavrecoveryhandler.h"
+#include "dcaldavrecoveryitem.h"
 #include "dcaldavprofile.h"
 #include "dcaldavcalendarinfo.h"
 #include "dcaldavcategoryinfo.h"
@@ -494,6 +496,115 @@ TEST(CalDavCalendarDeleteHelper, PersistLocalDeleteStateDisablesAndEnqueues)
     EXPECT_FALSE(disabledCalendar.calendarId.isEmpty());
     EXPECT_FALSE(disabledCalendar.enabled);
 
+    EXPECT_TRUE(database.hasPendingCalDavCalendarDelete(
+        account->accountID(), calendar.scheduleTypeID));
+}
+
+
+
+// Review issue 3 (high): Read-only CalDAV calendar delete should NOT enqueue
+// a remote DELETE. Only local disable/hide should happen.
+TEST(CalDavCalendarDeleteHelper, PersistLocalDeleteState_ReadOnlyCalendarNoOutbox)
+{
+    QTemporaryDir directory;
+    ASSERT_TRUE(directory.isValid());
+    DAccount::Ptr account(new DAccount(DAccount::Account_CalDav));
+    account->setAccountID(QStringLiteral("readonly-delete-account"));
+    account->setAccountName(QStringLiteral("user"));
+    account->setDisplayName(QStringLiteral("Calendar"));
+    account->setDbName(QStringLiteral("account.db"));
+    account->setDbusPath(QStringLiteral("/test/readonly"));
+    account->setDbusInterface(QStringLiteral("com.deepin.test.readonly"));
+    account->setDtCreate(QDateTime::currentDateTime());
+
+    DAccountManagerDataBase database;
+    database.setDBPath(directory.filePath(QStringLiteral("manager.db")));
+    database.setLoaclDB(directory.filePath(QStringLiteral("local.db")));
+    database.initDBData();
+    ASSERT_FALSE(database.addAccountInfo(account).isEmpty());
+
+    DCalDavAccountInfo accountInfo;
+    accountInfo.accountId = account->accountID();
+    accountInfo.providerType = DCalDavProviderProfile::Provider_Other;
+    accountInfo.serverUrl = QStringLiteral("https://example.test");
+    accountInfo.username = QStringLiteral("user");
+    accountInfo.credentialRef = QStringLiteral("secret-service:/mock");
+    ASSERT_TRUE(database.upsertCalDavAccountInfo(accountInfo));
+
+    DCalDavCalendarInfo calendar;
+    calendar.calendarId = QStringLiteral("readonly-cal-1");
+    calendar.accountId = account->accountID();
+    calendar.href = QStringLiteral("https://example.test/calendars/readonly-cal-1/");
+    calendar.scheduleTypeID = QStringLiteral("readonly-type-1");
+    calendar.enabled = true;
+    // Read-only calendar: privileges known but no write bit
+    calendar.privilegesKnown = true;
+    calendar.privileges = DCalDavXmlReader::ReadPrivilege;
+    ASSERT_TRUE(database.upsertCalDavCalendar(calendar));
+
+    QStringList scheduleIDs;
+    scheduleIDs << QStringLiteral("schedule-ro-1");
+    EXPECT_TRUE(DCalDavCalendarDeleteHelper::persistLocalDeleteState(
+        &database, account->accountID(), calendar, scheduleIDs));
+
+    // Calendar should be disabled locally
+    const DCalDavCalendarInfo disabledCalendar =
+        database.getCalDavCalendarByIDIncludingDisabled(
+            account->accountID(), calendar.calendarId);
+    EXPECT_FALSE(disabledCalendar.calendarId.isEmpty());
+    EXPECT_FALSE(disabledCalendar.enabled);
+
+    // No remote DELETE should be queued for a read-only calendar
+    EXPECT_FALSE(database.hasPendingCalDavCalendarDelete(
+        account->accountID(), calendar.scheduleTypeID));
+}
+
+// Review issue 3 (high): Writable CalDAV calendar delete SHOULD enqueue
+// a remote DELETE.
+TEST(CalDavCalendarDeleteHelper, PersistLocalDeleteState_WritableCalendarEnqueuesDelete)
+{
+    QTemporaryDir directory;
+    ASSERT_TRUE(directory.isValid());
+    DAccount::Ptr account(new DAccount(DAccount::Account_CalDav));
+    account->setAccountID(QStringLiteral("writable-delete-account"));
+    account->setAccountName(QStringLiteral("user"));
+    account->setDisplayName(QStringLiteral("Calendar"));
+    account->setDbName(QStringLiteral("account.db"));
+    account->setDbusPath(QStringLiteral("/test/writable"));
+    account->setDbusInterface(QStringLiteral("com.deepin.test.writable"));
+    account->setDtCreate(QDateTime::currentDateTime());
+
+    DAccountManagerDataBase database;
+    database.setDBPath(directory.filePath(QStringLiteral("manager.db")));
+    database.setLoaclDB(directory.filePath(QStringLiteral("local.db")));
+    database.initDBData();
+    ASSERT_FALSE(database.addAccountInfo(account).isEmpty());
+
+    DCalDavAccountInfo accountInfo;
+    accountInfo.accountId = account->accountID();
+    accountInfo.providerType = DCalDavProviderProfile::Provider_Other;
+    accountInfo.serverUrl = QStringLiteral("https://example.test");
+    accountInfo.username = QStringLiteral("user");
+    accountInfo.credentialRef = QStringLiteral("secret-service:/mock");
+    ASSERT_TRUE(database.upsertCalDavAccountInfo(accountInfo));
+
+    DCalDavCalendarInfo calendar;
+    calendar.calendarId = QStringLiteral("writable-cal-1");
+    calendar.accountId = account->accountID();
+    calendar.href = QStringLiteral("https://example.test/calendars/writable-cal-1/");
+    calendar.scheduleTypeID = QStringLiteral("writable-type-1");
+    calendar.enabled = true;
+    // Writable calendar: has write privilege
+    calendar.privilegesKnown = true;
+    calendar.privileges = DCalDavXmlReader::ReadPrivilege | DCalDavXmlReader::WritePrivilege;
+    ASSERT_TRUE(database.upsertCalDavCalendar(calendar));
+
+    QStringList scheduleIDs;
+    scheduleIDs << QStringLiteral("schedule-w-1");
+    EXPECT_TRUE(DCalDavCalendarDeleteHelper::persistLocalDeleteState(
+        &database, account->accountID(), calendar, scheduleIDs));
+
+    // Remote DELETE should be queued for a writable calendar
     EXPECT_TRUE(database.hasPendingCalDavCalendarDelete(
         account->accountID(), calendar.scheduleTypeID));
 }
@@ -1356,4 +1467,181 @@ TEST(CalDavAccountRegistrar, HeapDeleteInvokesDeletingDestructor)
     // Deleting via operator delete invokes the D0 (deleting) destructor.
     delete registrar;
     SUCCEED();
+}
+
+// ---------------------------------------------------------------------------
+// Review issue 1 (high): Read-only CalDAV calendar delete after restart.
+// recoverCalendarDelete must NOT enqueue a remote DELETE for read-only
+// calendars, even when a stale DeleteCalendarOperation recovery record
+// exists.  The calendar should be disabled locally but no outbox item
+// should be created.
+// ---------------------------------------------------------------------------
+TEST(CalDavCalendarDeleteHelper, RecoverCalendarDelete_ReadOnlyCalendarNoOutbox)
+{
+    QTemporaryDir directory;
+    ASSERT_TRUE(directory.isValid());
+    DAccount::Ptr account(new DAccount(DAccount::Account_CalDav));
+    account->setAccountID(QStringLiteral("ro-recover-account"));
+    account->setAccountName(QStringLiteral("user"));
+    account->setDisplayName(QStringLiteral("Calendar"));
+    account->setDbName(QStringLiteral("account.db"));
+    account->setDbusPath(QStringLiteral("/test/ro-recover"));
+    account->setDbusInterface(QStringLiteral("com.deepin.test.rorecover"));
+    account->setDtCreate(QDateTime::currentDateTime());
+
+    DAccountManagerDataBase database;
+    database.setDBPath(directory.filePath(QStringLiteral("manager.db")));
+    database.setLoaclDB(directory.filePath(QStringLiteral("local.db")));
+    database.initDBData();
+    ASSERT_FALSE(database.addAccountInfo(account).isEmpty());
+
+    DCalDavAccountInfo accountInfo;
+    accountInfo.accountId = account->accountID();
+    accountInfo.providerType = DCalDavProviderProfile::Provider_Other;
+    accountInfo.serverUrl = QStringLiteral("https://example.test");
+    accountInfo.username = QStringLiteral("user");
+    accountInfo.credentialRef = QStringLiteral("secret-service:/mock");
+    ASSERT_TRUE(database.upsertCalDavAccountInfo(accountInfo));
+
+    DCalDavCalendarInfo calendar;
+    calendar.calendarId = QStringLiteral("ro-recover-cal-1");
+    calendar.accountId = account->accountID();
+    calendar.href = QStringLiteral("https://example.test/calendars/ro-recover-cal-1/");
+    calendar.scheduleTypeID = QStringLiteral("ro-recover-type-1");
+    calendar.enabled = true;
+    // Read-only calendar: privileges known, no write bit
+    calendar.privilegesKnown = true;
+    calendar.privileges = DCalDavXmlReader::ReadPrivilege;
+    ASSERT_TRUE(database.upsertCalDavCalendar(calendar));
+
+    // Create a local schedule type so recoverCalendarDelete has something to clean up
+    DAccountDataBase localDatabase(account);
+    localDatabase.setDBPath(directory.filePath(QStringLiteral("local.db")));
+    localDatabase.initDBData();
+
+    DTypeColor color;
+    color.setColorID(DDataBase::createUuid());
+    color.setColorCode(QStringLiteral("#4381D5"));
+    color.setPrivilege(DTypeColor::PriSystem);
+    ASSERT_TRUE(localDatabase.addTypeColor(color));
+
+    DScheduleType::Ptr type(new DScheduleType(account->accountID()));
+    type->setTypeName(QStringLiteral("ReadOnlyType"));
+    type->setDisplayName(QStringLiteral("ReadOnlyType"));
+    type->setTypeColor(color);
+    type->setPrivilege(DScheduleType::Read);
+    type->setShowState(DScheduleType::Show);
+    type->setDtCreate(QDateTime::currentDateTime());
+    type->setDeleted(0);
+    ASSERT_FALSE(localDatabase.createScheduleType(type).isEmpty());
+
+    // Insert a stale DeleteCalendarOperation recovery record (simulating a
+    // recovery record left over from before the read-only fix).
+    DCalDavRecoveryItem recoveryItem;
+    recoveryItem.accountID = account->accountID();
+    recoveryItem.localScheduleID = calendar.scheduleTypeID;
+    recoveryItem.operationType = DCalDavRecoveryItem::DeleteCalendarOperation;
+    recoveryItem.scheduleIcs = QStringLiteral("CALDAV-CALENDAR-DELETE");
+    recoveryItem.calendarID = calendar.calendarId;
+    recoveryItem.href = calendar.href;
+    recoveryItem.originalIcs = QStringLiteral("[\"ro-recover-type-1\"]");
+    recoveryItem.createdAt = QDateTime::currentDateTimeUtc();
+    ASSERT_TRUE(localDatabase.upsertCalDavRecoveryItem(recoveryItem));
+
+    // Run the recovery handler — simulates service restart.
+    DCalDavRecoveryHandler::recover(&localDatabase, &database, account->accountID());
+
+    // No remote DELETE should be queued for a read-only calendar.
+    EXPECT_FALSE(database.hasPendingCalDavCalendarDelete(
+        account->accountID(), calendar.scheduleTypeID));
+
+    // The calendar should be disabled locally.
+    const DCalDavCalendarInfo disabledCalendar =
+        database.getCalDavCalendarByIDIncludingDisabled(
+            account->accountID(), calendar.calendarId);
+    EXPECT_FALSE(disabledCalendar.calendarId.isEmpty());
+    EXPECT_FALSE(disabledCalendar.enabled);
+
+    // The recovery record should have been cleaned up (recovery succeeded).
+    const DCalDavRecoveryItem::List remainingItems =
+        localDatabase.getCalDavRecoveryItems(account->accountID());
+    EXPECT_EQ(0, remainingItems.size());
+}
+
+// Review issue 1 (high): Writable CalDAV calendar delete after restart
+// SHOULD enqueue a remote DELETE when a recovery record exists.
+TEST(CalDavCalendarDeleteHelper, RecoverCalendarDelete_WritableCalendarEnqueuesDelete)
+{
+    QTemporaryDir directory;
+    ASSERT_TRUE(directory.isValid());
+    DAccount::Ptr account(new DAccount(DAccount::Account_CalDav));
+    account->setAccountID(QStringLiteral("rw-recover-account"));
+    account->setAccountName(QStringLiteral("user"));
+    account->setDisplayName(QStringLiteral("Calendar"));
+    account->setDbName(QStringLiteral("account.db"));
+    account->setDbusPath(QStringLiteral("/test/rw-recover"));
+    account->setDbusInterface(QStringLiteral("com.deepin.test.rwrecover"));
+    account->setDtCreate(QDateTime::currentDateTime());
+
+    DAccountManagerDataBase database;
+    database.setDBPath(directory.filePath(QStringLiteral("manager.db")));
+    database.setLoaclDB(directory.filePath(QStringLiteral("local.db")));
+    database.initDBData();
+    ASSERT_FALSE(database.addAccountInfo(account).isEmpty());
+
+    DCalDavAccountInfo accountInfo;
+    accountInfo.accountId = account->accountID();
+    accountInfo.providerType = DCalDavProviderProfile::Provider_Other;
+    accountInfo.serverUrl = QStringLiteral("https://example.test");
+    accountInfo.username = QStringLiteral("user");
+    accountInfo.credentialRef = QStringLiteral("secret-service:/mock");
+    ASSERT_TRUE(database.upsertCalDavAccountInfo(accountInfo));
+
+    DCalDavCalendarInfo calendar;
+    calendar.calendarId = QStringLiteral("rw-recover-cal-1");
+    calendar.accountId = account->accountID();
+    calendar.href = QStringLiteral("https://example.test/calendars/rw-recover-cal-1/");
+    calendar.scheduleTypeID = QStringLiteral("rw-recover-type-1");
+    calendar.enabled = true;
+    // Writable calendar: has write privilege
+    calendar.privilegesKnown = true;
+    calendar.privileges = DCalDavXmlReader::ReadPrivilege | DCalDavXmlReader::WritePrivilege;
+    ASSERT_TRUE(database.upsertCalDavCalendar(calendar));
+
+    DAccountDataBase localDatabase(account);
+    localDatabase.setDBPath(directory.filePath(QStringLiteral("local.db")));
+    localDatabase.initDBData();
+
+    DTypeColor color;
+    color.setColorID(DDataBase::createUuid());
+    color.setColorCode(QStringLiteral("#4381D5"));
+    color.setPrivilege(DTypeColor::PriSystem);
+    ASSERT_TRUE(localDatabase.addTypeColor(color));
+
+    DScheduleType::Ptr type(new DScheduleType(account->accountID()));
+    type->setTypeName(QStringLiteral("WritableType"));
+    type->setDisplayName(QStringLiteral("WritableType"));
+    type->setTypeColor(color);
+    type->setPrivilege(DScheduleType::Read);
+    type->setShowState(DScheduleType::Show);
+    type->setDtCreate(QDateTime::currentDateTime());
+    type->setDeleted(0);
+    ASSERT_FALSE(localDatabase.createScheduleType(type).isEmpty());
+
+    DCalDavRecoveryItem recoveryItem;
+    recoveryItem.accountID = account->accountID();
+    recoveryItem.localScheduleID = calendar.scheduleTypeID;
+    recoveryItem.operationType = DCalDavRecoveryItem::DeleteCalendarOperation;
+    recoveryItem.scheduleIcs = QStringLiteral("CALDAV-CALENDAR-DELETE");
+    recoveryItem.calendarID = calendar.calendarId;
+    recoveryItem.href = calendar.href;
+    recoveryItem.originalIcs = QStringLiteral("[\"rw-recover-type-1\"]");
+    recoveryItem.createdAt = QDateTime::currentDateTimeUtc();
+    ASSERT_TRUE(localDatabase.upsertCalDavRecoveryItem(recoveryItem));
+
+    DCalDavRecoveryHandler::recover(&localDatabase, &database, account->accountID());
+
+    // A remote DELETE SHOULD be queued for a writable calendar.
+    EXPECT_TRUE(database.hasPendingCalDavCalendarDelete(
+        account->accountID(), calendar.scheduleTypeID));
 }
