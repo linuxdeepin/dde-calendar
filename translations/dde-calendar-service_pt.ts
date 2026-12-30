@@ -1166,27 +1166,27 @@
     <message>
         <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="125"/>
         <source>[Original Type: %1]</source>
-        <translation type="unfinished"/>
+        <translation>[Tipo original: %1]</translation>
     </message>
         <message>
             <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="407"/>
             <source>Sync successful</source>
-            <translation type="unfinished"/>
+            <translation>Sincronização com sucesso</translation>
         </message>
         <message>
             <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="411"/>
             <source>Unable to connect to the server. Please check your network connection and server address.</source>
-            <translation type="unfinished"/>
+            <translation>Não foi possível ligar ao servidor. Verifique a sua ligação à rede e o endereço do servidor.</translation>
         </message>
         <message>
             <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="414"/>
             <source>Sync failed, please try later</source>
-            <translation type="unfinished"/>
+            <translation>Falha ao sincronizar, tente novamente mais tarde</translation>
         </message>
         <message>
             <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="425"/>
             <source>Calendar</source>
-            <translation type="unfinished"/>
+            <translation>Calendário</translation>
         </message>
     </context>
     <context>
@@ -1194,7 +1194,7 @@
     <message>
         <location filename="../src/calendar-service/src/caldav/dcaldavaccountregistrar.cpp" line="60"/>
         <source>Calendar</source>
-        <translation type="unfinished"/>
+        <translation>Calendário</translation>
     </message>
     </context>
     <context>
