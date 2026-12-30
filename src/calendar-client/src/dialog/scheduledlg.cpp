@@ -810,7 +810,7 @@ void CScheduleDlg::sloteRpeatactivated(int index)
         QFont mlabelF;
         mlabelF.setWeight(QFont::Medium);
         QFontMetrics fontWidth_endrepeattimesLabel(mlabelF);
-        QString endrepeattimesStr = fontWidth_endrepeattimesLabel.elidedText(tr("time(s)"), Qt::ElideRight,
+        QString endrepeattimesStr = fontWidth_endrepeattimesLabel.elidedText(tr("times"), Qt::ElideRight,
                                                                              m_endrepeattimesLabel->width());
         m_endrepeattimesLabel->setText(endrepeattimesStr);
     } else {
@@ -1076,7 +1076,7 @@ void CScheduleDlg::changeEvent(QEvent *event)
     if (m_endrepeattimesWidget->isVisible()) {
         //如果结束与次数显示,则根据label大小设置显示内容
         QFontMetrics fontWidth_endrepeattimesLabel(mlabelF);
-        QString endrepeattimesStr = fontWidth_endrepeattimesLabel.elidedText(tr("time(s)"), Qt::ElideRight,
+        QString endrepeattimesStr = fontWidth_endrepeattimesLabel.elidedText(tr("times"), Qt::ElideRight,
                                                                              m_endrepeattimesLabel->width());
         m_endrepeattimesLabel->setText(endrepeattimesStr);
     }
@@ -1492,8 +1492,8 @@ void CScheduleDlg::initUI()
         QRegularExpression rx("^[1-9]\\d{0,2}$");
         QValidator *validator = new QRegularExpressionValidator(rx, this);
         m_endrepeattimes->lineEdit()->setValidator(validator);
-        m_endrepeattimesLabel = new QLabel(tr("time(s)"));
-        m_endrepeattimesLabel->setToolTip(tr("time(s)"));
+        m_endrepeattimesLabel = new QLabel(tr("times"));
+        m_endrepeattimesLabel->setToolTip(tr("times"));
         m_endrepeattimesLabel->setFont(mlabelF);
         m_endrepeattimesLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         m_endrepeattimesLabel->setFixedHeight(item_Fixed_Height);
