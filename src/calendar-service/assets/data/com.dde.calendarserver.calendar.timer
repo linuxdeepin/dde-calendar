@@ -11,4 +11,4 @@ RandomizedDelaySec = 0
 OnBootSec = 1m
 
 [Install]
-WantedBy = timers.target
+WantedBy = dde-session.target
