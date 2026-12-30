@@ -92,6 +92,9 @@ public slots:
 
     void slotTimeFormatChanged(int value);
 
+    // Re-query schedules after accounts are loaded/updated (e.g. CalDAV on cold start)
+    void slotAccountUpdate();
+
 private:
     explicit CalendarManager(QObject *parent = nullptr);
     ~CalendarManager();

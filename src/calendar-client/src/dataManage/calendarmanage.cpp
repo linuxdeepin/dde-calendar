@@ -388,6 +388,7 @@ void CalendarManager::initConnection()
 {
     qCDebug(ClientLogger) << "Initializing calendar connections";
     connect(gAccountManager, &AccountManager::signalGeneralSettingsUpdate, this, &CalendarManager::slotGeneralSettingsUpdate);
+    connect(gAccountManager, &AccountManager::signalAccountUpdate, this, &CalendarManager::slotAccountUpdate);
     connect(m_timeDateDbus, &DaemonTimeDate::ShortTimeFormatChanged, this, &CalendarManager::signalTimeFormatChanged);
     connect(m_timeDateDbus, &DaemonTimeDate::ShortTimeFormatChanged, this, &CalendarManager::slotTimeFormatChanged);  // add time format slot.
     connect(m_timeDateDbus, &DaemonTimeDate::ShortDateFormatChanged, this, &CalendarManager::slotDateFormatChanged);
@@ -427,6 +428,19 @@ void CalendarManager::slotGeneralSettingsUpdate()
     qCDebug(ClientLogger) << "Setting first day of week to:" << setting->firstDayOfWeek() << "and time show type to:" << setting->timeShowType();
     setFirstDayOfWeek(setting->firstDayOfWeek());
     setTimeShowType(setting->timeShowType());
+}
+
+void CalendarManager::slotAccountUpdate()
+{
+    qCDebug(ClientLogger) << "Account update received, re-querying schedules for current date range";
+    // After accounts are loaded/updated (e.g. CalDAV accounts on cold start),
+    // re-query schedules using the current show date range so that third-party
+    // schedules appear immediately in all views without requiring user interaction.
+#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
+    gScheduleManager->resetSchedule(m_showDateRange.startDate.startOfDay(), m_showDateRange.stopDate.startOfDay());
+#else
+    gScheduleManager->resetSchedule(QDateTime(m_showDateRange.startDate), QDateTime(m_showDateRange.stopDate));
+#endif
 }
 
 /**
