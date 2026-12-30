@@ -1,3 +1,13 @@
+dde-calendar (6.6.17) unstable; urgency=medium
+
+  * chore: Update version to 6.6.17
+  * fix(search): support full-history search and native filter UI
+  * test: own service name in manager ErrorPath D-Bus test
+  * feat: add quick-add schedule via global shortcut
+  * feat(calendar): add holiday schedule toggle with native DTK switch
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Wed, 30 Dec 2026 22:47:06 +0800
+
 dde-calendar (6.6.16) unstable; urgency=medium
 
   * chore: Update version to 6.6.16
