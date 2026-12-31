@@ -550,7 +550,7 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/scheduledlg.cpp" line="1275"/>
         <source>On</source>
-        <translation>Wł</translation>
+        <translation>Wł.</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/scheduledlg.cpp" line="1345"/>
