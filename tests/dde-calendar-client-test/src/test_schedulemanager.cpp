@@ -639,6 +639,83 @@ TEST_F(test_schedulemanager, searchSchedulePage_MergesPagesAndFiltersAccountIds)
     g_stubSearchPages.clear();
 }
 
+TEST_F(test_schedulemanager, searchSchedulePage_FiltersTypeVisibilityPerAccountWhenTypeIdsCollide)
+{
+    DAccount::Ptr accountA(new DAccount(DAccount::Account_Local));
+    accountA->setAccountID(QStringLiteral("ut-account-a"));
+    DAccount::Ptr accountB(new DAccount(DAccount::Account_Local));
+    accountB->setAccountID(QStringLiteral("ut-account-b"));
+
+    AccountItem::Ptr itemA(new AccountItem(accountA));
+    AccountItem::Ptr itemB(new AccountItem(accountB));
+    const auto makeType = [](DScheduleType::ShowState state) {
+        DScheduleType::Ptr type(new DScheduleType());
+        type->setTypeID(QStringLiteral("shared-type-id"));
+        type->setShowState(state);
+        type->setPrivilege(DScheduleType::User);
+        return type;
+    };
+    DScheduleType::List typesA;
+    typesA.append(makeType(DScheduleType::Hide));
+    DScheduleType::List typesB;
+    typesB.append(makeType(DScheduleType::Show));
+    itemA->slotGetScheduleTypeListFinish(typesA);
+    itemB->slotGetScheduleTypeListFinish(typesB);
+
+    g_stubAccountList.clear();
+    g_stubAccountList.append(itemA);
+    g_stubAccountList.append(itemB);
+    g_stubSearchPages.clear();
+    g_stubPagedQueryCount = 0;
+
+    const auto makeSchedule = [](const QString &uid, const QDate &date) {
+        DSchedule::Ptr schedule(new DSchedule());
+        schedule->setUid(uid);
+        schedule->setScheduleTypeID(QStringLiteral("shared-type-id"));
+        const QDateTime start(date, QTime(9, 0));
+        schedule->setDtStart(start);
+        schedule->setDtEnd(start.addSecs(3600));
+        return schedule;
+    };
+    const QDate today = QDate::currentDate();
+    const QDate hiddenDate = today.addDays(1);
+    const QDate visibleDate = today.addDays(2);
+    DSchedule::SearchPageResult pageA;
+    pageA.normalSchedules[hiddenDate].append(makeSchedule(QStringLiteral("ut-hidden"), hiddenDate));
+    DSchedule::SearchPageResult pageB;
+    pageB.normalSchedules[visibleDate].append(makeSchedule(QStringLiteral("ut-visible"), visibleDate));
+    g_stubSearchPages.insert(QStringLiteral("ut-account-a"), pageA);
+    g_stubSearchPages.insert(QStringLiteral("ut-account-b"), pageB);
+
+    Stub stub;
+    stub.set((fptr_getAccountList)(&AccountManager::getAccountList), stub_getAccountList);
+    stub.set((fptr_queryParams)(static_cast<void (AccountItem::*)(const DScheduleQueryPar::Ptr &, CallbackFunc)>(&AccountItem::querySchedulesWithParameter)), stub_queryParamsPages);
+
+    QList<QMap<QDate, DSchedule::List>> pages;
+    const QMetaObject::Connection connection = QObject::connect(
+        manager, &ScheduleManager::signalSearchPageLoaded,
+        [&pages](const QMap<QDate, DSchedule::List> &page, bool, bool) {
+            pages.append(page);
+        });
+
+    DScheduleQueryPar::Ptr query(new DScheduleQueryPar);
+    query->setKey(QStringLiteral("paged"));
+    query->setDtStart(QDateTime(QDate(1900, 1, 1), QTime(0, 0)));
+    query->setDtEnd(QDateTime(QDate(2100, 12, 31), QTime(23, 59, 59)));
+    query->setMaxResults(10);
+    query->setPagedSearch(true);
+
+    manager->searchSchedulePage(query, QSet<DAccount::Type>(), QSet<QString>());
+    ASSERT_EQ(1, pages.size());
+    EXPECT_FALSE(pages.first().contains(hiddenDate));
+    EXPECT_TRUE(pages.first().contains(visibleDate));
+
+    QObject::disconnect(connection);
+    manager->clearSearchSchedule();
+    g_stubAccountList.clear();
+    g_stubSearchPages.clear();
+}
+
 TEST_F(test_schedulemanager, searchSchedulePage_ExpandsEveryRecurringOccurrence)
 {
     DAccount::Ptr local(new DAccount(DAccount::Account_Local));
