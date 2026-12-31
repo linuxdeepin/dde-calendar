@@ -46,8 +46,12 @@
         },
         "triggerValue": {
             "value": [
-                "dde-calendar",
-                "--quick-add"
+                "/usr/bin/dbus-send",
+                "--session",
+                "--dest=org.deepin.calendar.Shortcut",
+                "--type=method_call",
+                "/org/deepin/calendar/Shortcut",
+                "org.deepin.calendar.Shortcut.Activate"
             ],
             "serial": 0,
             "flags": [],
