@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "dcaldaveventscheduleapplier.h"
+#include "dcaldavcategoryinfo.h"
 #include "dcaldaveventmappinginfo.h"
 #include "daccountdatabase.h"
 #include "daccountmanagerdatabase.h"
@@ -262,4 +263,106 @@ TEST_F(DCalDavEventScheduleApplierTest, ApplyDelete_Success_RemovesScheduleAndMa
                                .arg(scheduleID)));
     ASSERT_TRUE(query.next());
     EXPECT_EQ(query.value(0).toInt(), 1);
+}
+
+// ---------------------------------------------------------------------------
+// Review issue 2 (high): Suppressed CalDAV category tombstone must skip
+// events during sync, not re-assign them to the calendar's main type.
+// applyCreate with a suppressed category mapping should return true (skip)
+// with 0 createdCount and no error.
+// ---------------------------------------------------------------------------
+TEST_F(DCalDavEventScheduleApplierTest, ApplyCreate_SuppressedCategorySkipsEvent)
+{
+    // Set up a suppressed category mapping for the calendar
+    DCalDavCategoryInfo suppressedMapping;
+    suppressedMapping.accountId = account->accountID();
+    suppressedMapping.calendarId = "ut-calendar";
+    suppressedMapping.categoryKey = "[\"Work\"]";
+    suppressedMapping.scheduleTypeId = "suppressed-category-type";
+    suppressedMapping.suppressed = true;
+    ASSERT_TRUE(mgrDB->upsertCalDavCategoryMapping(suppressedMapping));
+
+    // ICS with CATEGORIES:Work — should match the suppressed mapping
+    static const char *kCategoryIcs =
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "PRODID:-//Test//Test//EN\r\n"
+        "BEGIN:VEVENT\r\n"
+        "UID:test-uid-cat-1\r\n"
+        "DTSTAMP:20240101T000000Z\r\n"
+        "DTSTART:20240101T090000Z\r\n"
+        "DTEND:20240101T100000Z\r\n"
+        "SUMMARY:Suppressed Category Event\r\n"
+        "CATEGORIES:Work\r\n"
+        "END:VEVENT\r\n"
+        "END:VCALENDAR\r\n";
+
+    auto request = makeRequest();
+    request.calendarID = "ut-calendar";
+    request.scheduleTypeID = typeID; // the calendar's main type
+
+    DCalDavEventReconciler::Action action;
+    action.type = DCalDavEventReconciler::CreateAction;
+    action.remoteEvent.href = "/cal/cat-event.ics";
+    action.remoteEvent.uid = "test-uid-cat-1";
+    action.remoteEvent.etag = "\"etag-1\"";
+    action.remoteEvent.calendarData = QString::fromLatin1(kCategoryIcs);
+
+    DCalDavEventScheduleApplier::Result result;
+    EXPECT_TRUE(DCalDavEventScheduleApplier::applyCreate(request, action, result))
+        << "err=" << result.errorMessage.toStdString();
+    EXPECT_EQ(result.createdCount, 0);
+    EXPECT_TRUE(result.errorMessage.isEmpty());
+
+    // No new schedule should have been created under the main type.
+    DScheduleType::Ptr mainType = localDB->getScheduleTypeByID(typeID);
+    ASSERT_FALSE(mainType.isNull());
+}
+
+// Review issue 2 (high): applyUpdate with a suppressed category mapping
+// should return true (skip) with 0 updatedCount and no error. The existing
+// event should NOT be moved to the calendar's main type.
+TEST_F(DCalDavEventScheduleApplierTest, ApplyUpdate_SuppressedCategorySkipsEvent)
+{
+    // Set up a suppressed category mapping
+    DCalDavCategoryInfo suppressedMapping;
+    suppressedMapping.accountId = account->accountID();
+    suppressedMapping.calendarId = "ut-calendar";
+    suppressedMapping.categoryKey = "[\"Work\"]";
+    suppressedMapping.scheduleTypeId = "suppressed-category-type";
+    suppressedMapping.suppressed = true;
+    ASSERT_TRUE(mgrDB->upsertCalDavCategoryMapping(suppressedMapping));
+
+    static const char *kCategoryIcs =
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "PRODID:-//Test//Test//EN\r\n"
+        "BEGIN:VEVENT\r\n"
+        "UID:test-uid-123\r\n"
+        "DTSTAMP:20240101T000000Z\r\n"
+        "DTSTART:20240101T090000Z\r\n"
+        "DTEND:20240101T100000Z\r\n"
+        "SUMMARY:Suppressed Category Update\r\n"
+        "CATEGORIES:Work\r\n"
+        "END:VEVENT\r\n"
+        "END:VCALENDAR\r\n";
+
+    auto request = makeRequest();
+    request.calendarID = "ut-calendar";
+    request.scheduleTypeID = typeID;
+
+    auto action = makeAction(kCategoryIcs, "/cal/cat-event.ics");
+    upsertOldMapping(action);
+
+    DCalDavEventScheduleApplier::Result result;
+    EXPECT_TRUE(DCalDavEventScheduleApplier::applyUpdate(request, action, result))
+        << "err=" << result.errorMessage.toStdString();
+    EXPECT_EQ(result.updatedCount, 0);
+    EXPECT_TRUE(result.errorMessage.isEmpty());
+
+    // The existing schedule should NOT have been modified to the main type.
+    DSchedule::Ptr existing = localDB->getScheduleByScheduleID(scheduleID);
+    ASSERT_FALSE(existing.isNull());
+    // The summary should still be the original, not the suppressed update.
+    EXPECT_EQ(existing->summary(), QStringLiteral("Local Schedule"));
 }

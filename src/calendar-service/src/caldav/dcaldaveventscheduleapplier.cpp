@@ -87,6 +87,13 @@ QString scheduleTypeForRemoteEvent(const DCalDavEventScheduleApplier::Request &r
     const DCalDavCategoryInfo existing = request.accountManagerDatabase->getCalDavCategoryMapping(
         request.accountID, request.calendarID, key);
     if (!existing.scheduleTypeId.isEmpty()) {
+        if (existing.suppressed) {
+            // This category was locally deleted by the user (tombstone).
+            // Skip the event entirely so it is not re-created or moved to
+            // the calendar's main type.  Returning an empty string without
+            // setting an error tells the caller to treat this as "skip".
+            return QString();
+        }
         const DScheduleType::Ptr type = request.localDatabase->getScheduleTypeByID(existing.scheduleTypeId);
         if (type.isNull()) {
             if (errorMessage != nullptr) {
@@ -197,8 +204,14 @@ bool DCalDavEventScheduleApplier::applyCreate(const Request &request,
     if (!DCalDavEventMapper::toSchedule(action.remoteEvent, schedule, &result.errorMessage)) {
         return false;
     }
-    const QString scheduleTypeID = scheduleTypeForRemoteEvent(request, schedule, &result.errorMessage);
+    QString localError;
+    const QString scheduleTypeID = scheduleTypeForRemoteEvent(request, schedule, &localError);
     if (scheduleTypeID.isEmpty()) {
+        if (localError.isEmpty()) {
+            // Suppressed category — skip this event without error.
+            return true;
+        }
+        setError(result, localError);
         return false;
     }
     // Remote UIDs are only unique within a calendar collection. The local
@@ -243,8 +256,14 @@ bool DCalDavEventScheduleApplier::applyUpdate(const Request &request,
         return false;
     }
     remoteSchedule->setUid(action.existingMapping.localScheduleID);
-    const QString scheduleTypeID = scheduleTypeForRemoteEvent(request, remoteSchedule, &result.errorMessage);
+    QString localError;
+    const QString scheduleTypeID = scheduleTypeForRemoteEvent(request, remoteSchedule, &localError);
     if (scheduleTypeID.isEmpty()) {
+        if (localError.isEmpty()) {
+            // Suppressed category — skip this event without error.
+            return true;
+        }
+        setError(result, localError);
         return false;
     }
     remoteSchedule->setScheduleTypeID(scheduleTypeID);

@@ -420,6 +420,15 @@ bool DAccountModule::deleteCalDavCalendarByScheduleTypeID(const QString &typeID)
 bool DAccountModule::persistCalDavCalendarDeleteRecovery(
     const DCalDavCalendarInfo &calendar, const QStringList &typeIDs)
 {
+    // Read-only calendars never need a recovery record: the local delete is
+    // permanent (hide only) and no remote DELETE should ever be enqueued on
+    // restart.  Skipping the record prevents recoverCalendarDelete from
+    // queuing a doomed DELETE that would fail and restore the deleted type.
+    if (calendar.privilegesKnown
+        && !(calendar.privileges & DCalDavXmlReader::WritePrivilege)) {
+        return true;
+    }
+
     QJsonArray recoveryTypeIDs;
     for (const QString &typeID : typeIDs) {
         recoveryTypeIDs.append(typeID);
@@ -507,11 +516,9 @@ bool DAccountModule::deleteScheduleTypeByID(const QString &typeID)
         && scheduleType->description() == QStringLiteral("CalDAV calendar")) {
         return deleteCalDavCalendarByScheduleTypeID(typeID);
     }
-    if (m_account->accountType() == DAccount::Account_CalDav
-        && scheduleType->description() == QStringLiteral("CalDAV category")) {
-        qCWarning(ServiceLogger) << "CalDAV category types cannot be deleted independently.";
-        return false;
-    }
+    // CalDAV category types: allow local soft-delete only.
+    // The remote category is not modified; the type is hidden locally.
+    // Next sync may re-create it if the remote category still exists.
     qCDebug(ServiceLogger) << "Deleting schedule type by ID:" << typeID << "for account:" << m_account->accountID();
     //如果日程类型被使用需要删除对应到日程信息
     if (m_accountDB->scheduleTypeByUsed(typeID)) {
@@ -564,10 +571,19 @@ bool DAccountModule::deleteScheduleTypeByID(const QString &typeID)
             m_accountDB->deleteTypeColor(scheduleType->typeColor().colorID());
         }
         if (m_account->accountType() == DAccount::Account_CalDav
-            && m_calDavAccountManagerDatabase != nullptr
-            && !m_calDavAccountManagerDatabase->deleteCalDavCategoryMappingByScheduleTypeID(
-                   m_account->accountID(), typeID)) {
-            qCWarning(ServiceLogger) << "Failed to remove CalDAV category mapping for schedule type:" << typeID;
+            && m_calDavAccountManagerDatabase != nullptr) {
+            // Mark the CalDAV category mapping as suppressed (tombstone) instead
+            // of deleting it. This prevents the next sync from re-creating the
+            // schedule type when the remote category still exists.
+            DCalDavCategoryInfo mapping =
+                m_calDavAccountManagerDatabase->getCalDavCategoryMappingByScheduleTypeID(
+                    m_account->accountID(), typeID);
+            if (!mapping.scheduleTypeId.isEmpty()) {
+                mapping.suppressed = true;
+                if (!m_calDavAccountManagerDatabase->upsertCalDavCategoryMapping(mapping)) {
+                    qCWarning(ServiceLogger) << "Failed to mark CalDAV category mapping as suppressed for schedule type:" << typeID;
+                }
+            }
         }
     }
     if (scheduleType.isNull()) {
@@ -605,10 +621,33 @@ bool DAccountModule::updateScheduleType(const QString &typeInfo)
     }
 
     // Remote CalDAV collection/category metadata is read-only, but the local
-    // display state must remain user-configurable and persistent across restarts.
+    // displayName, typeColor and showState must remain user-configurable and
+    // persistent across restarts. Only local fields are updated; the remote
+    // protocol fields (typeName, typePath, description) are never modified.
     if (m_account->accountType() == DAccount::Account_CalDav
         && isCalDavRemoteScheduleType(*oldScheduleType)) {
         const DScheduleType::ShowState oldShowState = oldScheduleType->showState();
+        oldScheduleType->setDisplayName(scheduleType->displayName());
+
+        // CalDAV palette buttons carry only a colorCode, not a persistent
+        // colorID. Preserve the existing colorID when the color is unchanged;
+        // otherwise create a new typeColor record so the scheduleType row
+        // always joins to a valid typeColor row and the type never disappears.
+        DTypeColor newColor = scheduleType->typeColor();
+        if (newColor.colorID().isEmpty()) {
+            if (newColor.colorCode().compare(
+                    oldScheduleType->typeColor().colorCode(), Qt::CaseInsensitive) == 0) {
+                newColor.setColorID(oldScheduleType->typeColor().colorID());
+            } else {
+                DTypeColor::Ptr typeColor(new DTypeColor(newColor));
+                typeColor->setPrivilege(DTypeColor::PriSystem);
+                m_accountDB->addTypeColor(typeColor);
+                newColor.setColorID(typeColor->colorID());
+                newColor.setPrivilege(DTypeColor::PriSystem);
+            }
+        }
+        oldScheduleType->setTypeColor(newColor);
+
         oldScheduleType->setShowState(scheduleType->showState());
         oldScheduleType->setDtUpdate(QDateTime::currentDateTime());
         const bool isSucc = m_accountDB->updateScheduleType(oldScheduleType);
@@ -619,7 +658,7 @@ bool DAccountModule::updateScheduleType(const QString &typeInfo)
                 emit signalScheduleUpdate();
             }
         }
-        qCDebug(ServiceLogger) << "CalDAV schedule type display state update result:" << isSucc;
+        qCDebug(ServiceLogger) << "CalDAV schedule type local update result:" << isSucc;
         return isSucc;
     }
     qCDebug(ServiceLogger) << "oldScheduleType:" << oldScheduleType->typeID();

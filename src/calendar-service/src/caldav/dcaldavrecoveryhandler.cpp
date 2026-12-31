@@ -10,6 +10,7 @@
 #include "dcaldavrecoveryitem.h"
 #include "ddatabase.h"
 #include "dschedule.h"
+#include "dcaldavxmlreader.h"
 #include "commondef.h"
 
 #include <QJsonArray>
@@ -103,10 +104,18 @@ bool recoverCalendarDelete(DAccountDataBase *localDatabase,
         }
     }
     calendar.enabled = false;
+    // Read-only calendars are hidden locally without attempting a server-side
+    // DELETE that would fail and trigger a rollback restoring the type.
+    const bool isReadOnly = calendar.privilegesKnown
+        && !(calendar.privileges & DCalDavXmlReader::WritePrivilege);
     if (!accountManagerDatabase->deleteCalDavCalendarEventOutboxItems(
             item.accountID, calendar.calendarId)
-        || !accountManagerDatabase->upsertCalDavCalendar(calendar)
-        || !DCalDavOutboxEnqueuer::enqueueCalendarDelete(
+        || !accountManagerDatabase->upsertCalDavCalendar(calendar)) {
+        transaction.rollback();
+        return false;
+    }
+    if (!isReadOnly
+        && !DCalDavOutboxEnqueuer::enqueueCalendarDelete(
             accountManagerDatabase, item.accountID, calendar)) {
         transaction.rollback();
         return false;

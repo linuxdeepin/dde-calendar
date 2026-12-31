@@ -955,7 +955,7 @@ DCalDavCategoryInfo DAccountManagerDataBase::getCalDavCategoryMapping(
 
     SqliteQuery query(m_database);
     if (!query.prepare(QStringLiteral(
-            "SELECT accountID, calendarID, categoryKey, scheduleTypeID "
+            "SELECT accountID, calendarID, categoryKey, scheduleTypeID, suppressed "
             "FROM caldavCategoryMapping WHERE accountID = ? AND calendarID = ? AND categoryKey = ?"))) {
         return mapping;
     }
@@ -969,6 +969,7 @@ DCalDavCategoryInfo DAccountManagerDataBase::getCalDavCategoryMapping(
     mapping.calendarId = query.value("calendarID").toString();
     mapping.categoryKey = query.value("categoryKey").toString();
     mapping.scheduleTypeId = query.value("scheduleTypeID").toString();
+    mapping.suppressed = query.value("suppressed").toInt() != 0;
     return mapping;
 }
 
@@ -982,7 +983,7 @@ DCalDavCategoryInfo::List DAccountManagerDataBase::getCalDavCategoryMappings(
 
     SqliteQuery query(m_database);
     if (!query.prepare(QStringLiteral(
-            "SELECT accountID, calendarID, categoryKey, scheduleTypeID "
+            "SELECT accountID, calendarID, categoryKey, scheduleTypeID, suppressed "
             "FROM caldavCategoryMapping WHERE accountID = ? AND calendarID = ? "
             "ORDER BY categoryKey"))) {
         return mappings;
@@ -998,6 +999,7 @@ DCalDavCategoryInfo::List DAccountManagerDataBase::getCalDavCategoryMappings(
         mapping.calendarId = query.value("calendarID").toString();
         mapping.categoryKey = query.value("categoryKey").toString();
         mapping.scheduleTypeId = query.value("scheduleTypeID").toString();
+        mapping.suppressed = query.value("suppressed").toInt() != 0;
         mappings.append(mapping);
     }
     return mappings;
@@ -1013,7 +1015,7 @@ DCalDavCategoryInfo DAccountManagerDataBase::getCalDavCategoryMappingByScheduleT
 
     SqliteQuery query(m_database);
     if (!query.prepare(QStringLiteral(
-            "SELECT accountID, calendarID, categoryKey, scheduleTypeID "
+            "SELECT accountID, calendarID, categoryKey, scheduleTypeID, suppressed "
             "FROM caldavCategoryMapping WHERE accountID = ? AND scheduleTypeID = ?"))) {
         return mapping;
     }
@@ -1026,6 +1028,7 @@ DCalDavCategoryInfo DAccountManagerDataBase::getCalDavCategoryMappingByScheduleT
     mapping.calendarId = query.value("calendarID").toString();
     mapping.categoryKey = query.value("categoryKey").toString();
     mapping.scheduleTypeId = query.value("scheduleTypeID").toString();
+    mapping.suppressed = query.value("suppressed").toInt() != 0;
     return mapping;
 }
 
@@ -1057,13 +1060,14 @@ bool DAccountManagerDataBase::upsertCalDavCategoryMapping(
     SqliteQuery query(m_database);
     if (!query.prepare(QStringLiteral(
             "INSERT OR REPLACE INTO caldavCategoryMapping "
-            "(accountID, calendarID, categoryKey, scheduleTypeID) VALUES (?, ?, ?, ?)"))) {
+            "(accountID, calendarID, categoryKey, scheduleTypeID, suppressed) VALUES (?, ?, ?, ?, ?)"))) {
         return false;
     }
     query.addBindValue(mapping.accountId);
     query.addBindValue(mapping.calendarId);
     query.addBindValue(mapping.categoryKey);
     query.addBindValue(mapping.scheduleTypeId);
+    query.addBindValue(mapping.suppressed ? 1 : 0);
     return query.exec();
 }
 
@@ -1972,6 +1976,20 @@ void DAccountManagerDataBase::createDB()
         res = query.exec(sql_create_caldavCategoryMapping);
         if (!res) {
             qCWarning(ServiceLogger) << "Failed to create caldavCategoryMapping table:" << query.lastError().text();
+        }
+        if (res) {
+            QSet<QString> categoryColumns;
+            SqliteQuery categoryColumnQuery(m_database);
+            if (categoryColumnQuery.exec("PRAGMA table_info(caldavCategoryMapping)")) {
+                while (categoryColumnQuery.next()) {
+                    categoryColumns.insert(categoryColumnQuery.value("name").toString());
+                }
+            }
+            if (!categoryColumns.contains(QStringLiteral("suppressed"))
+                && !categoryColumnQuery.exec("ALTER TABLE caldavCategoryMapping ADD COLUMN suppressed INTEGER NOT NULL DEFAULT 0")) {
+                qCWarning(ServiceLogger) << "Failed to migrate caldavCategoryMapping suppressed column:"
+                                          << categoryColumnQuery.lastError().text();
+            }
         }
 
         res = query.exec(sql_create_caldavOutbox);

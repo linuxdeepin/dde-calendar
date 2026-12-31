@@ -6,6 +6,8 @@
 #include "../dialog_stub.h"
 #include "../third-party_stub/stub.h"
 #include <QSignalSpy>
+#include "dataManage/accountitem.h"
+#include "daccount.h"
 #include <QButtonGroup>
 #include <QAbstractButton>
 #include <QHBoxLayout>
@@ -369,4 +371,60 @@ TEST_F(test_colorseletorwidget, resetColorButton_NullAccount)
     mWidget->resetColorButton(AccountItem::Ptr());
     EXPECT_TRUE(mWidget->m_colorEntityMap.isEmpty());
     EXPECT_NE(mWidget->m_userColorBtn, nullptr);
+}
+
+// ---------------------------------------------------------------------------
+// Review issue 3 (medium): CalDAV custom color selection must work.
+// resetColorButton with a CalDAV account must add m_userColorBtn to
+// m_colorGroup so that selecting a custom color triggers idClicked and
+// updates m_colorInfo.
+// ---------------------------------------------------------------------------
+TEST_F(test_colorseletorwidget, resetColorButton_CalDavAccountHasUserColorBtnInGroup)
+{
+    // Create a CalDAV account
+    DAccount::Ptr caldavAccount(new DAccount(DAccount::Account_CalDav));
+    caldavAccount->setAccountID(QStringLiteral("test-caldav-color"));
+    caldavAccount->setAccountName(QStringLiteral("caldav-user"));
+    caldavAccount->setDisplayName(QStringLiteral("CalDAV Test"));
+    caldavAccount->setDbusPath(QStringLiteral("/test/caldav-color"));
+    caldavAccount->setDbusInterface(QStringLiteral("com.deepin.test.caldavcolor"));
+
+    AccountItem::Ptr accountItem(new AccountItem(caldavAccount));
+    mWidget->resetColorButton(accountItem);
+
+    // The user color button must be in the color group (so idClicked fires).
+    EXPECT_NE(mWidget->m_userColorBtn, nullptr);
+    EXPECT_TRUE(mWidget->m_colorGroup->buttons().contains(mWidget->m_userColorBtn));
+
+    // The user color button must be in the layout (visible in UI).
+    EXPECT_NE(mWidget->m_colorLayout->indexOf(mWidget->m_userColorBtn), -1);
+
+    // The add-color button should be visible (custom color allowed).
+    EXPECT_TRUE(mWidget->m_allowCustomColor);
+    EXPECT_FALSE(mWidget->m_addColorButton->isHidden());
+}
+
+// Review issue 3 (medium): After selecting a custom color in CalDAV mode,
+// getSelectedColorInfo should return the user-selected color, not the
+// default palette color.
+TEST_F(test_colorseletorwidget, setUserColor_CalDavUpdatesColorInfo)
+{
+    // Set up CalDAV palette via resetColorButton
+    DAccount::Ptr caldavAccount(new DAccount(DAccount::Account_CalDav));
+    caldavAccount->setAccountID(QStringLiteral("test-caldav-color2"));
+    caldavAccount->setAccountName(QStringLiteral("caldav-user"));
+    caldavAccount->setDisplayName(QStringLiteral("CalDAV Test"));
+    caldavAccount->setDbusPath(QStringLiteral("/test/caldav-color2"));
+    caldavAccount->setDbusInterface(QStringLiteral("com.deepin.test.caldavcolor2"));
+
+    AccountItem::Ptr accountItem(new AccountItem(caldavAccount));
+    mWidget->resetColorButton(accountItem);
+
+    // Set a custom user color
+    DTypeColor::Ptr customColor = makeColor("#AABBCC", DTypeColor::PriUser);
+    mWidget->setUserColor(customColor);
+
+    // m_colorInfo should now be the custom color, not the first palette color
+    EXPECT_EQ(mWidget->m_colorInfo->colorCode(), QString("#AABBCC"));
+    EXPECT_EQ(mWidget->m_colorInfo->privilege(), DTypeColor::PriUser);
 }

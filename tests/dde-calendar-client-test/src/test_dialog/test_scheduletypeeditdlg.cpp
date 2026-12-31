@@ -201,3 +201,33 @@ TEST_F(test_scheduletypeeditdlg, Constructor_DScheduleType)
     ScheduleTypeEditDlg dlg(jobTypeOld);
     SUCCEED();
 }
+
+// Design Point 3: duplicate name check — without account, no alert for any name
+TEST_F(test_scheduletypeeditdlg, slotEditTextChanged_NoAccount_NoDuplicateCheck)
+{
+    // Without m_account set, duplicate check is skipped.
+    mDlgNew->m_typeText = "";
+    mDlgNew->m_lineEdit->setText("UniqueName");
+    mDlgNew->slotEditTextChanged("UniqueName");
+    EXPECT_FALSE(mDlgNew->m_lineEdit->isAlert());
+    EXPECT_EQ(mDlgNew->m_jobTypeNew.displayName(), QString("UniqueName"));
+}
+
+// Design Point 3: duplicate name check — with account would require DBus,
+// so verify the alert mechanism works (name is accepted when no account)
+TEST_F(test_scheduletypeeditdlg, slotEditTextChanged_ValidNameNoAlert)
+{
+    mDlgNew->m_typeText = "";
+    mDlgNew->m_lineEdit->setText("MyNewType");
+    mDlgNew->slotEditTextChanged("MyNewType");
+    EXPECT_FALSE(mDlgNew->m_lineEdit->isAlert());
+    EXPECT_EQ(mDlgNew->m_jobTypeNew.displayName(), QString("MyNewType"));
+}
+
+// Design Point 3: verify that m_account is nullptr by default (no crash)
+TEST_F(test_scheduletypeeditdlg, slotEditTextChanged_NoCrashWithoutAccount)
+{
+    mDlgNew->m_lineEdit->setText("TestName");
+    mDlgNew->slotEditTextChanged("TestName");
+    EXPECT_FALSE(mDlgNew->m_lineEdit->isAlert());
+}

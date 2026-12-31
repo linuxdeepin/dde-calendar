@@ -17,6 +17,7 @@ public:
     QString calendarId;
     QString categoryKey;
     QString scheduleTypeId;
+    bool suppressed = false;
 };
 
 #endif // DCALDAVCATEGORYINFO_H
