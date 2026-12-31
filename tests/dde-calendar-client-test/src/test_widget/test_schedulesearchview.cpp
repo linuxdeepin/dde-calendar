@@ -567,6 +567,37 @@ TEST_F(test_schedulesearchview, PagedSearchResetWithOverlappingDatesKeepsDateHea
     EXPECT_TRUE(mScheduleSearchView->m_dateGroups.contains(secondDate));
 }
 
+TEST_F(test_schedulesearchview, PagedSearchEmptyResetClearsPreviousResults)
+{
+    mScheduleSearchView->resize(400, 600);
+    mScheduleSearchView->setMaxWidth(400);
+    mScheduleSearchView->show();
+    QCoreApplication::processEvents();
+    mScheduleSearchView->m_pagedSearchMode = true;
+    mScheduleSearchView->m_searchFirstPagePending = false;
+    mScheduleSearchView->m_searchHasMore = false;
+
+    QMap<QDate, DSchedule::List> page;
+    const QDate date(2030, 1, 1);
+    page[date].append(createTestSchedule());
+    mScheduleSearchView->slotSearchPageLoaded(page, false, true);
+    QCoreApplication::processEvents();
+    ASSERT_EQ(mScheduleSearchView->m_dateGroups.size(), 1);
+    ASSERT_FALSE(mScheduleSearchView->m_pagedScheduleRows.isEmpty());
+
+    mScheduleSearchView->slotSearchPageLoaded(QMap<QDate, DSchedule::List>(), false, true);
+    QCoreApplication::processEvents();
+
+    EXPECT_TRUE(mScheduleSearchView->m_dateGroups.isEmpty())
+        << "empty reset left previous date groups in the model";
+    EXPECT_TRUE(mScheduleSearchView->m_pagedScheduleRows.isEmpty())
+        << "empty reset left previous schedule rows in the model";
+    EXPECT_FALSE(mScheduleSearchView->hasScheduleShow)
+        << "empty reset kept the previous non-empty state";
+    EXPECT_EQ(1, mScheduleSearchView->m_gradientItemList->count())
+        << "empty reset should replace old rows with one empty-state item";
+}
+
 TEST_F(test_schedulesearchview, PagedSearchKeepsWidgetCountBounded)
 {
     mScheduleSearchView->resize(400, 600);

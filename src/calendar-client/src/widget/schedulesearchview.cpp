@@ -1059,6 +1059,14 @@ void CScheduleSearchView::appendSearchPage(const QMap<QDate, DSchedule::List> &p
         }
     }
     if (pendingRows.isEmpty()) {
+        if (treatAsReset) {
+            clearResultWidgets();
+            showEmptyResultState();
+            m_gradientItemList->setUpdatesEnabled(true);
+            m_gradientItemList->show();
+            m_gradientItemList->refreshLayout();
+            updateVisibleSearchWidgets();
+        }
         return;
     }
 

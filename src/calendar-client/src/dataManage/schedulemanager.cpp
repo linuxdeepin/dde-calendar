@@ -9,7 +9,26 @@
 
 namespace {
 
-bool isScheduleVisible(const DSchedule::Ptr &schedule)
+DScheduleType::Ptr scheduleTypeForAccount(const DSchedule::Ptr &schedule,
+                                           const AccountItem::Ptr &account)
+{
+    if (schedule.isNull()) {
+        return DScheduleType::Ptr();
+    }
+    if (!account.isNull()) {
+        const DScheduleType::Ptr accountType = account->getScheduleTypeByID(schedule->scheduleTypeID());
+        if (!accountType.isNull()) {
+            return accountType;
+        }
+    }
+    // Compatibility for snapshots where the account has not loaded its own type
+    // metadata yet. The account-scoped lookup above is authoritative when the
+    // two accounts happen to reuse the same type ID.
+    return gAccountManager->getScheduleTypeByScheduleTypeId(schedule->scheduleTypeID());
+}
+
+bool isScheduleVisible(const DSchedule::Ptr &schedule,
+                       const AccountItem::Ptr &account = AccountItem::Ptr())
 {
     if (schedule.isNull()) {
         return false;
@@ -20,8 +39,7 @@ bool isScheduleVisible(const DSchedule::Ptr &schedule)
         return false;
     }
 
-    const DScheduleType::Ptr type = gAccountManager->getScheduleTypeByScheduleTypeId(
-        schedule->scheduleTypeID());
+    const DScheduleType::Ptr type = scheduleTypeForAccount(schedule, account);
     if (type.isNull()) {
         return true;
     }
@@ -36,11 +54,12 @@ bool isScheduleVisible(const DSchedule::Ptr &schedule)
     return true;
 }
 
-DSchedule::List visibleSchedules(const DSchedule::List &schedules)
+DSchedule::List visibleSchedules(const DSchedule::List &schedules,
+                                 const AccountItem::Ptr &account = AccountItem::Ptr())
 {
     DSchedule::List visible;
     for (const DSchedule::Ptr &schedule : schedules) {
-        if (isScheduleVisible(schedule)) {
+        if (isScheduleVisible(schedule, account)) {
             visible.append(schedule);
         }
     }
@@ -71,7 +90,7 @@ void mergeAccountSchedules(QMap<QDate, DSchedule::List> &target,
             ? gAccountManager->getCalDavAccountStatus(accountData->accountID()).accountColor
             : QString();
         for (auto iterator = scheduleMap.cbegin(); iterator != scheduleMap.cend(); ++iterator) {
-            DSchedule::List visible = visibleSchedules(iterator.value());
+            DSchedule::List visible = visibleSchedules(iterator.value(), account);
             if (isCalDavAccount) {
                 for (const DSchedule::Ptr &schedule : visible) {
                     schedule->setAccountColor(accountColor);
@@ -171,8 +190,12 @@ void ScheduleManager::slotScheduleUpdate()
 {
     qCDebug(ClientLogger) << "Schedule update slot triggered";
     updateSchedule();
+    // Account/schedule refreshes can arrive while the user is paging through
+    // search results. Restarting the paged search here resets its cursor and
+    // makes the list jump back to earlier date headers. Keep the active paged
+    // search intact; it is refreshed on the next explicit search/filter change.
     if (m_pagedSearchActive && !m_pagedBaseQuery.isNull()) {
-        searchSchedulePage(m_pagedBaseQuery, m_pagedAccountTypes, m_pagedAccountIds);
+        qCDebug(ClientLogger) << "Keeping active paged search unchanged";
     }
 }
 
@@ -619,12 +642,13 @@ void ScheduleManager::finishSearchPage(const QSharedPointer<SearchPageRequest> &
         const QString accountColor = isCalDav
             ? gAccountManager->getCalDavAccountStatus(page.accountId).accountColor
             : QString();
+        const AccountItem::Ptr account = gAccountManager->getAccountItemByAccountId(page.accountId);
         for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
             for (const DSchedule::Ptr &schedule : it.value()) {
                 if (schedule.isNull()) {
                     continue;
                 }
-                const bool visible = isScheduleVisible(schedule);
+                const bool visible = isScheduleVisible(schedule, account);
                 if (visible && isCalDav) {
                     schedule->setAccountColor(accountColor);
                 }
@@ -692,6 +716,7 @@ void ScheduleManager::refillRecurringSource(RecurringSearchSource &source)
     const QString accountColor = isCalDav
         ? gAccountManager->getCalDavAccountStatus(source.accountId).accountColor
         : QString();
+    const AccountItem::Ptr account = gAccountManager->getAccountItemByAccountId(source.accountId);
     QDateTime lastStart;
     int count = 0;
     for (auto it = occurrences.constBegin(); it != occurrences.constEnd(); ++it) {
@@ -699,7 +724,7 @@ void ScheduleManager::refillRecurringSource(RecurringSearchSource &source)
             if (occurrence.isNull()) {
                 continue;
             }
-            const bool visible = isScheduleVisible(occurrence);
+            const bool visible = isScheduleVisible(occurrence, account);
             if (visible && isCalDav) {
                 occurrence->setAccountColor(accountColor);
             }
