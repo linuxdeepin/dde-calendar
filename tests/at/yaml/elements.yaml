@@ -1,0 +1,77 @@
+elements:
+  DayButton:
+    accessible_id: DayButton
+  DialogIconButton:
+    accessible_id: DialogIconButton
+  YearEdit:
+    accessible_id: YearEdit
+  MonthEdit:
+    accessible_id: MonthEdit
+  DayEdit:
+    accessible_id: DayEdit
+  JumpButton:
+    accessible_id: JumpButton
+  BottomSpacingLabel:
+    accessible_id: BottomSpacingLabel
+  YearButton:
+    accessible_id: YearButton
+  NewScheduleBtn:
+    accessible_id: NewScheduleBtn
+  LunarRadioBtn:
+    accessible_id: LunarRadioBtn
+  ScheduleEditDialog:
+    accessible_id: ScheduleEditDialog
+  ScheduleBeginTimeEdit:
+    accessible_id: ScheduleBeginTimeEdit
+  ScheduleEndTimeEdit:
+    accessible_id: ScheduleEndTimeEdit
+  ScheduleBeginDateEdit:
+    accessible_id: ScheduleBeginDateEdit
+  ScheduleEndDateEdit:
+    accessible_id: ScheduleEndDateEdit
+  ScheduleTitleEdit:
+    accessible_id: ScheduleTitleEdit
+  保存:
+    name: 保存
+  BeginRepeatComboBox:
+    accessible_id: BeginRepeatComboBox
+  EndRepeatComboBox:
+    accessible_id: EndRepeatComboBox
+  EndRepeatDateEdit:
+    accessible_id: EndRepeatDateEdit
+  SearchEdit:
+    accessible_id: SearchEdit
+  SearchPush:
+    accessible_id: SearchPush
+  ScheduleSearchWidget:
+    accessible_id: ScheduleSearchWidget
+  GradientItemList:
+    accessible_id: GradientItemList
+  MonthButton:
+    name: MonthButton
+    role: push button
+    accessible_id: MonthButton
+  WeekButton:
+    name: WeekButton
+    role: push button
+    accessible_id: WeekButton
+  DayMonthPrevButton:
+    name: DayMonthPrevButton
+    role: push button
+    accessible_id: DayMonthPrevButton
+  DayMonthNextButton:
+    name: DayMonthNextButton
+    role: push button
+    accessible_id: DayMonthNextButton
+  SolarRadioBtn:
+    name: SolarRadioBtn
+    role: radio button
+    accessible_id: SolarRadioBtn
+  AllDayCheckBox:
+    name: AllDayCheckBox
+    role: check box
+    accessible_id: AllDayCheckBox
+  EndRepeatDateWidget:
+    name: EndRepeatDateWidget
+    role: ''
+    accessible_id: EndRepeatDateWidget

@@ -1,0 +1,37 @@
+cases:
+  - source_id: "AT-42993-01"
+    status: complete
+    verification: 已核对前置条件、操作步骤及全部预期断言；日视图跳转+农历副标题文本断言+年视图口径视觉断言
+    implementations:
+      - suite: 农历年份展示/农历年份展示.suite.yaml
+        case_id: suite_农历年份展示_001_s1
+  - source_id: "AT-42993-02"
+    status: complete
+    verification: 已核对春节前后两个日期的跳转和农历副标题文本断言，严格以春节换年
+    implementations:
+      - suite: 农历年份展示/农历年份展示.suite.yaml
+        case_id: suite_农历年份展示_002_s1
+  - source_id: "AT-42993-03"
+    status: complete
+    verification: 已核对闰月日期跳转、农历模式切换、日期编辑框存在断言、保存后农历副标题文本断言、重复控件可见断言、详情搜索视觉断言
+    implementations:
+      - suite: 农历年份展示/农历年份展示.suite.yaml
+        case_id: suite_农历年份展示_003_s1
+  - source_id: "AT-42993-04"
+    status: complete
+    verification: 已核对搜索输入、搜索结果容器和列表断言、搜索条目副行和tooltip视觉断言
+    implementations:
+      - suite: 农历年份展示/农历年份展示.suite.yaml
+        case_id: suite_农历年份展示_004_s1
+  - source_id: "AT-42993-05"
+    status: complete
+    verification: 已核对英文环境启动、日视图跳转、农历副标题文本为空断言、不显示农历视觉断言
+    implementations:
+      - suite: 农历年份展示/农历年份展示.suite.yaml
+        case_id: suite_农历年份展示_005_s1
+  - source_id: "AT-42993-06"
+    status: complete
+    verification: 已核对日视图农历文本视觉断言、新建弹窗农历模式日期时间控件可见断言、弹窗布局视觉断言
+    implementations:
+      - suite: 农历年份展示/农历年份展示.suite.yaml
+        case_id: suite_农历年份展示_006_s1
