@@ -1394,7 +1394,7 @@
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="324" />
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="427" />
             <source>ICS files (*.ics)</source>
-            <translation>ICS 文件（*.ics）</translation>
+            <translation>ICS 文件 (*.ics)</translation>
         </message>
         <message>
             <location filename="../src/calendar-client/src/customWidget/jobtypelistview.cpp" line="426" />
