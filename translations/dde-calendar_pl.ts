@@ -334,7 +334,7 @@
     <message>
             <location filename="../src/calendar-client/src/dialog/scheduledlg.cpp" line="565"/>
         <source>At time of event</source>
-        <translation>W trakcie wydarzenia</translation>
+        <translation>W chwili rozpoczęcia</translation>
     </message>
     <message>
             <location filename="../src/calendar-client/src/dialog/scheduledlg.cpp" line="566"/>
@@ -960,7 +960,7 @@
             <location filename="../src/calendar-client/src/customWidget/ctitlewidget.cpp" line="97"/>
             <location filename="../src/calendar-client/src/customWidget/ctitlewidget.cpp" line="98"/>
         <source>Search events and festivals</source>
-        <translation>Szukaj wydarzeń i festiwalów</translation>
+        <translation>Szukaj wydarzeń i świąt</translation>
     </message>
 </context>
 <context>
