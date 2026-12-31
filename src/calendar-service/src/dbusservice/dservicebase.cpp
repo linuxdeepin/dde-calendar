@@ -84,9 +84,14 @@ bool DServiceBase::clientWhite(const int index)
     if (clientName.isEmpty()) {
         const QString caller = message().service();
         const bool calendarClient = isCallerServiceOwner(QStringLiteral("com.deepin.Calendar"), caller);
+        // In a separate Linglong PID namespace, --quick-add owns the shortcut
+        // service instead of the main com.deepin.Calendar service. Accept that
+        // app-owned identity as well, otherwise cold quick-add can show its
+        // dialog but every account/schedule request is denied.
+        const bool quickAddClient = isCallerServiceOwner(QStringLiteral("org.deepin.calendar.Shortcut"), caller);
         const bool assistantClient = index == 0
             && isCallerServiceOwner(QStringLiteral("com.iflytek.aiassistant"), caller);
-        if (calendarClient || assistantClient) {
+        if (calendarClient || quickAddClient || assistantClient) {
             qCDebug(ServiceLogger) << "Verified client by D-Bus name owner:" << caller;
             return true;
         }
