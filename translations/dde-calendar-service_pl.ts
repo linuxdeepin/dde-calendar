@@ -218,7 +218,7 @@
     <message>
         <location filename="../calendar-client/src/dialog/scheduledlg.cpp" line="507"/>
         <source>At time of event</source>
-        <translation>W trakcie wydarzenia</translation>
+        <translation>W chwili rozpoczęcia</translation>
     </message>
     <message>
         <location filename="../calendar-client/src/dialog/scheduledlg.cpp" line="508"/>
@@ -707,7 +707,7 @@
     <message>
         <location filename="../calendar-client/src/customWidget/ctitlewidget.cpp" line="92"/>
         <source>Search events and festivals</source>
-        <translation>Szukaj wydarzeń i festiwalów</translation>
+        <translation>Szukaj wydarzeń i świąt</translation>
     </message>
 </context>
 <context>
@@ -1171,7 +1171,7 @@
         <message>
             <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="407"/>
             <source>Sync successful</source>
-            <translation>Zynchronizowano</translation>
+            <translation>Zsynchronizowano</translation>
         </message>
         <message>
             <location filename="../src/calendar-service/src/calendarDataManager/daccountmanagemodule.cpp" line="411"/>
