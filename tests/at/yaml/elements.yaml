@@ -1,0 +1,15 @@
+elements:
+  SettingDialog:
+    accessible_id: SettingDialog
+  FirstDayofWeekCombobox:
+    accessible_id: FirstDayofWeekCombobox
+  TimeTypeCombobox:
+    accessible_id: TimeTypeCombobox
+  # 设置弹窗左侧导航 DListView（dtkwidget Navigation，objectName/accessibleName=NavigationBar）
+  # 行条目名称来自 Navigation::updateSettings 的 DisplayRole（zh_CN：通用设置 / 通用）。
+  GeneralSettingsNavItem:
+    name: 通用设置
+    parent: NavigationBar
+  GeneralSubGroupNavItem:
+    name: 通用
+    parent: NavigationBar

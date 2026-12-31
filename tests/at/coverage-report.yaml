@@ -1,0 +1,98 @@
+# AT 覆盖率报告 — 设置页跳转控制中心位置修复（V-11355 / PR #556）
+# 口径（三项严格分离，互不掩盖）：
+#   1) element_coverage：只统计 element-coverage-manifest.yaml 中 `elements`
+#      列出的持久可定位控件（locator=accessible_id 或 name），分母不含 unresolved、
+#      不含 transient 菜单项。
+#   2) unresolved_elements：ControlCenterLink 无 objectName/accessibleName，
+#      不计入元素分母，但必须在此单列并标注其阻塞的 AC，禁止被 100% 掩盖。
+#   3) ac_coverage / case_coverage：按验收标准与源用例统计，来源
+#      case_coverage_report.md（case_coverage.py 机检生成），不把元素引用覆盖当功能门禁。
+# 本报告不是运行通过率：未见真实桌面（dde-calendar + JEV + AT-SPI）运行通过证据，
+# functional_gate_ready 保持 false。
+
+element_coverage:
+  scope: element-coverage-manifest.yaml#elements（仅持久可定位控件）
+  scan_total: 5
+  denominator: 5
+  covered: 5
+  uncovered: 0
+  coverage: 100.0
+  passed: true
+  passed_scope_note: 仅表示 5 个可定位元素均被可执行 suite 引用，不代表功能门禁通过
+  uncovered_elements: []
+  referenced_by_suite:
+    - SettingDialog
+    - FirstDayofWeekCombobox
+    - TimeTypeCombobox
+    - GeneralSettingsNavItem
+    - GeneralSubGroupNavItem
+
+unresolved_elements:
+  - name: ControlCenterLink
+    ui_name: 控制中心链接
+    role: link
+    desc: 设置页底部 DLabel 富文本链接（settingdialog.cpp:1340-1354，无 setObjectName/setAccessibleName）
+    reason: id_name/object_name 未填（TBD），运行时无法按 AT-SPI 名定位
+    excluded_from_element_denominator: true
+    used_by:
+      - suite_设置页跳转控制中心_002_s1
+    locator_used: visual_action（JEV/VLM 文本定位，点击仍需 JEV，不计入元素引用分母）
+    blocking_acs:
+      - AC-04-1: 点击步骤无法 AT-SPI 按名定位，仍依赖 JEV visual_action（本地无 JEV 运行证据）
+      - AC-04-2: 跨应用激活切页需视觉定位 + 窗口管理，完全阻塞
+
+ac_coverage:
+  total_acs: 4
+  automated_acs: 1
+  manual_acs: 3
+  details:
+    - ac_id: AC-04-1
+      ac_desc: 控制中心未打开时点击控制中心链接，启动并进入系统/语言和区域（system/langAndFormat），而非系统/时间和日期
+      case_ids:
+        - suite_设置页跳转控制中心_001_s1
+        - suite_设置页跳转控制中心_002_s1
+      status: automated
+      deterministic_assertions:
+        - suite_002: assert_process_running (app=dde-control-center)
+        - suite_002: command control_center_guard.py verify -> ShowPage 参数 == system/langAndFormat（forbid datetime/region,system/datetime；无调用即失败）
+        - suite_002: command control_center_guard.py check-page -> ControlCenter1.Page == system/langAndFormat
+        - suite_001: assert_element_property showing/visible/enabled（SettingDialog、FirstDayofWeekCombobox、TimeTypeCombobox）
+      caveats:
+        - 链接点击为 visual_action（DLabel 无 accessibleName），依赖 JEV/VLM；本地 JEV 不可用，未取得实机运行通过证据
+        - 未断言“控制中心未运行”前置（共享/实机桌面中可能已运行）
+
+    - ac_id: AC-04-2
+      ac_desc: 控制中心已打开在其他页面时，点击日历链接后激活置顶并切到语言和区域
+      case_ids: []
+      status: manual
+      note: 跨应用窗口激活置顶 + 控制中心链接无 accessibleName，需人工验收；不再写入可执行 suite（避免 0 步骤假绿）
+
+    - ac_id: AC-04-3
+      ac_desc: 修改语言和区域的一周首日/短时间格式后，日历设置页与月/周/日视图实时同步
+      case_ids: []
+      status: manual
+      note: 破坏性修改共享系统设置 + 跨应用操作，需人工验收；不写入可执行 suite
+
+    - ac_id: AC-04-4
+      ac_desc: 版本边界兼容：V24/V25+ 使用 system/langAndFormat，V23- 保留 datetime/region
+      case_ids: []
+      status: manual
+      note: AT 环境无法切换系统版本；三分支已由 test_settingdialog.cpp UT 覆盖；不写入可执行 suite
+
+case_coverage:
+  source_cases_total: 4
+  source_cases_automation_applicable: 1
+  source_cases_complete: 0
+  source_cases_partial: 1
+  source_cases_manual: 3
+  executable_suite_cases: 2
+  unsupported_in_executable_suite: 0
+  report: case_coverage_report.md
+  traceability: case-traceability.yaml
+  baseline: normalized/设置页跳转控制中心.yaml
+
+functional_gate_ready: false
+functional_gate_blockers:
+  - ControlCenterLink 缺 setObjectName/setAccessibleName，点击依赖 JEV visual_action；本地 JEV 不可用，无实机运行证据
+  - AC-04-2/03/04 为人工验收场景（跨应用激活、破坏性系统设置、版本切换）
+  - 组件测试环境未具备 dde-calendar + JEV + AT-SPI 隔离桌面，smoke 为 local_gap（见 local-fix-report.md）
